@@ -1,0 +1,76 @@
+name: Android build
+
+on:
+  push:
+    branches:
+      - 'claude/**'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NDK_VERSION: 30.0.15729638
+  CMAKE_VERSION: 3.31.6
+  ANDROID_PLATFORM: android-37
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Verify verbatim GBA link files
+        run: sha256sum --check --strict core-gba/verbatim.sha256
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle (validates the wrapper)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Android platform, NDK and CMake
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null
+          "$SDKMANAGER" "platforms;${ANDROID_PLATFORM}" "ndk;${NDK_VERSION}" "cmake;${CMAKE_VERSION}"
+
+      - name: Build debug APK
+        run: ./gradlew --stacktrace :app:assembleDebug
+
+      - name: Check native exports (only JNI entry points allowed)
+        run: |
+          NM="$ANDROID_HOME/ndk/${NDK_VERSION}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          rm -rf apk-libs && mkdir apk-libs
+          unzip -q -o "$APK" 'lib/*' -d apk-libs
+          status=0
+          for so in apk-libs/lib/*/*.so; do
+            extra=$("$NM" -D --defined-only "$so" | awk '{print $NF}' | grep -Ev '^(Java_|JNI_On)' || true)
+            echo "$(basename "$so"): $("$NM" -D --defined-only "$so" | wc -l) exported symbols"
+            if [ -n "$extra" ]; then
+              echo "::error::$(basename "$so") exports non-JNI symbols:"
+              echo "$extra" | head -50
+              status=1
+            fi
+          done
+          exit $status
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: pocketlink-omni-debug-${{ github.sha }}
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14

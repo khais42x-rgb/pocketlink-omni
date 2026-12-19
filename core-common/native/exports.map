@@ -1,0 +1,19 @@
+/*
+ * PocketLink Omni: export whitelist for every core's native library.
+ *
+ * Each core links its third-party code (mGBA, melonDS, Dolphin and their
+ * externals) statically into its own .so. Only the JNI entry points are
+ * exported; everything else is local, so duplicate copies of the same library
+ * in different cores can never resolve against each other.
+ *
+ * Wildcards are used on purpose: LLD rejects version-script names that are not
+ * defined (--no-undefined-version is the default), and not every core defines
+ * JNI_OnLoad.
+ */
+{
+  global:
+    Java_*;
+    JNI_On*;
+  local:
+    *;
+};

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shell resources use the omni_ prefix so they never collide with a core's resources. -->
+<resources>
+    <string name="omni_app_name" translatable="false">PocketLink Omni</string>
+    <string name="omni_add_folder">Add folder</string>
+    <string name="omni_rescan">Rescan</string>
+    <string name="omni_remove">Remove</string>
+    <string name="omni_filter_all">All</string>
+    <string name="omni_folder_summary">Folders: %1$d · Games: %2$d (tap to manage folders)</string>
+    <string name="omni_empty_no_folders">Add the folder where you keep your games. Game Boy, GBA, DS and GameCube/Wii files are sorted to the right emulator.</string>
+    <string name="omni_empty_no_games">No games found in your folders for this filter.</string>
+    <string name="omni_core_coming">%1$s · coming soon</string>
+    <string name="omni_core_not_ready">%1$s support arrives in a later phase.</string>
+</resources>

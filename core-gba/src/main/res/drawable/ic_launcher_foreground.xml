@@ -1,0 +1,105 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Radiating Wireless Signal Arcs (above Upper GBA) -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M38,15 A16,16 0 0,1 70,15"
+        android:strokeColor="#FF10B981"
+        android:strokeWidth="3"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M44,19 A10,10 0 0,1 64,19"
+        android:strokeColor="#FF10B981"
+        android:strokeWidth="3"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M50,23 A4,4 0 0,1 58,23"
+        android:strokeColor="#FF10B981"
+        android:strokeWidth="3"
+        android:strokeLineCap="round" />
+
+    <!-- Wireless Link Connection Waves (between Upper and Lower GBA) -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M44,53 A10,10 0 0,0 64,53"
+        android:strokeColor="#FF10B981"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M48,56 A6,6 0 0,1 60,56"
+        android:strokeColor="#FF10B981"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M51,59 A3,3 0 0,0 57,59"
+        android:strokeColor="#FF10B981"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round" />
+
+    <!-- UPPER GBA CONSOLE (Original AGB-001 Handheld Silhouette) -->
+    <!-- L & R Shoulder Buttons -->
+    <path
+        android:fillColor="#FFD1D5DB"
+        android:pathData="M 23,28 L 31,28 L 33,30 L 24,30 Z M 85,28 L 77,28 L 75,30 L 84,30 Z" />
+    <!-- Handheld Body Shell -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M 24,30 Q 20,30 19,36 L 22,47 Q 24,50 32,50 H 76 Q 84,50 86,47 L 89,36 Q 88,30 84,30 Z" />
+    <!-- Screen Bezel -->
+    <path
+        android:fillColor="#FF1F2937"
+        android:pathData="M 37,32 H 71 V 48 H 37 Z" />
+    <!-- Active Green Display Screen -->
+    <path
+        android:fillColor="#FF10B981"
+        android:pathData="M 40,34 H 68 V 45 H 40 Z" />
+    <!-- D-Pad (Left Grip) -->
+    <path
+        android:fillColor="#FF111827"
+        android:pathData="M 26,39 H 32 V 43 H 26 Z M 28,37 H 30 V 45 H 28 Z" />
+    <!-- A & B Action Buttons (Right Grip) -->
+    <path
+        android:fillColor="#FF111827"
+        android:pathData="M 80,39 A 2.5,2.5 0 1 0 85,39 A 2.5,2.5 0 1 0 80,39" />
+    <path
+        android:fillColor="#FF111827"
+        android:pathData="M 75,43 A 2.5,2.5 0 1 0 80,43 A 2.5,2.5 0 1 0 75,43" />
+
+    <!-- LOWER GBA CONSOLE (Original AGB-001 Handheld Silhouette) -->
+    <!-- L & R Shoulder Buttons -->
+    <path
+        android:fillColor="#FFD1D5DB"
+        android:pathData="M 23,64 L 31,64 L 33,66 L 24,66 Z M 85,64 L 77,64 L 75,66 L 84,66 Z" />
+    <!-- Handheld Body Shell -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M 24,66 Q 20,66 19,72 L 22,83 Q 24,86 32,86 H 76 Q 84,86 86,83 L 89,72 Q 88,66 84,66 Z" />
+    <!-- Screen Bezel -->
+    <path
+        android:fillColor="#FF1F2937"
+        android:pathData="M 37,68 H 71 V 84 H 37 Z" />
+    <!-- Active Green Display Screen -->
+    <path
+        android:fillColor="#FF10B981"
+        android:pathData="M 40,70 H 68 V 81 H 40 Z" />
+    <!-- D-Pad (Left Grip) -->
+    <path
+        android:fillColor="#FF111827"
+        android:pathData="M 26,75 H 32 V 79 H 26 Z M 28,73 H 30 V 81 H 28 Z" />
+    <!-- A & B Action Buttons (Right Grip) -->
+    <path
+        android:fillColor="#FF111827"
+        android:pathData="M 80,75 A 2.5,2.5 0 1 0 85,75 A 2.5,2.5 0 1 0 80,75" />
+    <path
+        android:fillColor="#FF111827"
+        android:pathData="M 75,79 A 2.5,2.5 0 1 0 80,79 A 2.5,2.5 0 1 0 75,79" />
+
+</vector>

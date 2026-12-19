@@ -1,0 +1,17 @@
+# Normalise text files, but keep Windows scripts in CRLF.
+* text=auto
+*.bat text eol=crlf
+gradlew text eol=lf
+
+# Files guarded by core-gba/verbatim.sha256 must never be converted,
+# or the hash check fails on Windows checkouts with core.autocrlf.
+core-gba/src/main/cpp/** -text
+server/gba_relay_server.py -text
+
+# Vendored emulator sources stay byte-identical to their origin.
+cores/** -text
+
+# Binary files
+*.jar binary
+*.png binary
+*.bin binary

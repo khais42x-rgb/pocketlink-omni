@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    aGBA's manifest as an Omni core library.
+    Changes from the original:
+      * no <application android:name>: Omni has one Application class (in :app);
+      * no launcher intent filter: the Omni shell is the launcher;
+      * every activity runs in the ":gba" process and sets aGBA's theme itself;
+      * new GbaLaunchActivity, the entry point the shell uses.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <uses-feature
+        android:glEsVersion="0x00020000"
+        android:required="true" />
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="false" />
+
+    <application>
+
+        <activity
+            android:name="com.khais42x.pocketlink.omni.gba.GbaLaunchActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:process=":gba"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <activity
+            android:name="dev.neofodere.agba.library.MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density"
+            android:exported="false"
+            android:process=":gba"
+            android:theme="@style/Theme.Agba"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name="dev.neofodere.agba.emulator.EmulatorActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:process=":gba"
+            android:theme="@style/Theme.Agba" />
+
+        <activity
+            android:name="dev.neofodere.agba.settings.SettingsActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density"
+            android:exported="false"
+            android:label="Settings"
+            android:process=":gba"
+            android:theme="@style/Theme.Agba" />
+
+        <activity
+            android:name="dev.neofodere.agba.settings.LayoutEditorActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density"
+            android:exported="false"
+            android:label="Edit layout"
+            android:process=":gba"
+            android:theme="@style/Theme.Agba" />
+
+        <activity
+            android:name="dev.neofodere.agba.settings.CheatsActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density"
+            android:exported="false"
+            android:label="Cheats"
+            android:process=":gba"
+            android:theme="@style/Theme.Agba" />
+    </application>
+</manifest>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simple handheld with a link signal, inside the 66dp safe zone of a 108dp adaptive icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30,40h48v32h-48z" />
+    <!-- screen -->
+    <path
+        android:fillColor="#1F4E79"
+        android:pathData="M42,45h24v18h-24z" />
+    <!-- d-pad -->
+    <path
+        android:fillColor="#1F4E79"
+        android:pathData="M33,53h7v3h-7zM35,51h3v7h-3z" />
+    <!-- buttons -->
+    <path
+        android:fillColor="#1F4E79"
+        android:pathData="M69,54a2.5,2.5 0,1 0,5 0a2.5,2.5 0,1 0,-5 0zM72,50a2.5,2.5 0,1 0,5 0a2.5,2.5 0,1 0,-5 0z" />
+    <!-- link signal -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M48,32h12v3h-12zM44,26h20v3h-20z" />
+</vector>

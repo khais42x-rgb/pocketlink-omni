@@ -1,0 +1,42 @@
+# PocketLink Omni: one version catalogue for the whole build.
+# Toolchain decisions (approved in the Phase 1 plan):
+#   AGP 9.5.3, Kotlin 2.4.10, compileSdk/targetSdk 37, minSdk 26,
+#   NDK 30.0.15729638 everywhere (per-module fallback allowed), CMake 3.31.6,
+#   Java 21, arm64-v8a only.
+
+[versions]
+# Android build settings shared by every module
+compileSdk = "37"
+targetSdk = "37"
+minSdk = "26"
+ndk = "30.0.15729638"
+cmake = "3.31.6"
+
+# Plugins
+agp = "9.5.3"
+kotlin = "2.4.10"
+
+# Libraries (from aGBA; DS and Dolphin libraries are added in Phases 3 and 4)
+activity = "1.13.0"
+composeBom = "2026.08.00"
+core = "1.19.0"
+desugarJdkLibs = "2.1.5"
+kotlinxCoroutines = "1.11.0"
+lifecycle = "2.11.0"
+
+[libraries]
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
+androidx-core = { module = "androidx.core:core-ktx", version.ref = "core" }
+androidx-lifecycle-runtime = { module = "androidx.lifecycle:lifecycle-runtime", version.ref = "lifecycle" }
+androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+compose-foundation = { module = "androidx.compose.foundation:foundation" }
+compose-material3 = { module = "androidx.compose.material3:material3" }
+compose-ui = { module = "androidx.compose.ui:ui" }
+desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugarJdkLibs" }
+kotlin-coroutines = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "kotlinxCoroutines" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

@@ -1,0 +1,64 @@
+# Build output and IDE files
+*.iml
+.gradle/
+.idea/
+.cxx/
+.externalNativeBuild/
+.kotlin/
+.DS_Store
+build/
+/dist/
+captures/
+local.properties
+*.log
+
+# Never commit signing material
+*.jks
+*.keystore
+*.p12
+
+# Never commit built apps
+*.apk
+*.aab
+
+# Never commit ROMs, disc images, archives of them, or saves
+*.gb
+*.gbc
+*.gba
+*.agb
+*.nds
+*.ndz
+*.dsi
+*.iso
+*.rvz
+*.gcz
+*.gcm
+*.wbfs
+*.wia
+*.ciso
+*.wad
+*.zip
+*.7z
+*.sav
+*.dsv
+*.sgm
+*.state*
+*.gci
+*.raw
+
+# Never commit console BIOS, firmware or system dumps.
+# (melonDS's free replacement BIOS in cores/melonds/freebios/ is allowed
+# and is added explicitly in Phase 3.)
+gba_bios.bin
+bios7.bin
+bios9.bin
+dsi_bios7.bin
+dsi_bios9.bin
+firmware.bin
+dsi_firmware.bin
+dsi_nand.bin
+IPL.bin
+dsp_rom.bin
+dsp_coef.bin
+font_ansi.bin
+font_sjis.bin
