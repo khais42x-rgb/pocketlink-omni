@@ -19,7 +19,6 @@ concurrency:
 env:
   NDK_VERSION: 30.0.15729638
   CMAKE_VERSION: 3.31.6
-  ANDROID_PLATFORM: android-37
 
 jobs:
   build:
@@ -27,13 +26,13 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Verify verbatim GBA link files
         run: sha256sum --check --strict core-gba/verbatim.sha256
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -41,11 +40,17 @@ jobs:
       - name: Set up Gradle (validates the wrapper)
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Install Android platform, NDK and CMake
+      - name: Install NDK and CMake
+        # The compileSdk platform is installed by the Android Gradle Plugin itself
+        # once licences are accepted (its sdkmanager package name varies by release).
         run: |
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses > /dev/null
-          "$SDKMANAGER" "platforms;${ANDROID_PLATFORM}" "ndk;${NDK_VERSION}" "cmake;${CMAKE_VERSION}"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          if ! "$SDKMANAGER" "ndk;${NDK_VERSION}" "cmake;${CMAKE_VERSION}"; then
+            echo "::error::Could not install ndk;${NDK_VERSION} and/or cmake;${CMAKE_VERSION}. Available versions:"
+            "$SDKMANAGER" --list 2>/dev/null | grep -E '^\s*(ndk|cmake);' | sort -u
+            exit 1
+          fi
 
       - name: Build debug APK
         run: ./gradlew --stacktrace :app:assembleDebug
