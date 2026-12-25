@@ -11,10 +11,7 @@ android {
     // dev.neofodere.agba.core.NativeCore keep their original names.
     namespace = "dev.neofodere.agba"
     compileSdk = libs.versions.compileSdk.get().toInt()
-    val approvedNdk = libs.versions.ndk.get()
-    val fallbackNdk = "28.0.13004108"
-    val sdkPath = System.getenv("ANDROID_HOME") ?: System.getenv("ANDROID_SDK_ROOT") ?: "C:/Users/USER/AppData/Local/Android/Sdk"
-    ndkVersion = if (file("$sdkPath/ndk/$approvedNdk").exists()) approvedNdk else fallbackNdk
+    ndkVersion = libs.versions.ndk.get()
 
     defaultConfig {
         minSdk = libs.versions.minSdk.get().toInt()
