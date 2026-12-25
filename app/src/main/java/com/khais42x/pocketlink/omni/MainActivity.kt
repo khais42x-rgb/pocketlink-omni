@@ -1,5 +1,6 @@
 package com.khais42x.pocketlink.omni
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -13,6 +14,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
@@ -40,6 +42,8 @@ class MainActivity : ComponentActivity() {
     private var saveTargetGame: Game? = null
     private var exportTargetGame: Game? = null
     private var pendingSaveImport by mutableStateOf<Pair<Game, Uri>?>(null)
+    var coverRevision by mutableIntStateOf(0)
+        private set
 
     private val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
@@ -54,7 +58,10 @@ class MainActivity : ComponentActivity() {
         if (uri != null && game != null) {
             lifecycleScope.launch(Dispatchers.IO) {
                 app.library.setCover(game.id, uri)
-                runOnUiThread { viewModel.rescan() }
+                runOnUiThread {
+                    coverRevision++
+                    viewModel.rescan()
+                }
             }
         }
     }
@@ -88,6 +95,7 @@ class MainActivity : ComponentActivity() {
             OmniTheme {
                 LibraryScreen(
                     viewModel = viewModel,
+                    coverRevision = coverRevision,
                     onAddFolder = { folderPicker.launch(null) },
                     onLaunch = ::launch,
                     onOpenSettings = {
@@ -99,6 +107,7 @@ class MainActivity : ComponentActivity() {
                     },
                     onRemoveCover = { game ->
                         app.library.removeCover(game.id)
+                        coverRevision++
                         viewModel.rescan()
                     },
                     onShortcut = { game ->
@@ -123,6 +132,11 @@ class MainActivity : ComponentActivity() {
                         app.library.setTitle(game.id, newTitle)
                         viewModel.rescan()
                     },
+                    onToggleFavorite = { gameId ->
+                        toggleFavorite(gameId)
+                        viewModel.rescan()
+                    },
+                    isFavorite = ::isFavorite,
                 )
 
                 pendingSaveImport?.let { (game, uri) ->
@@ -143,6 +157,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.rescan()
     }
 
     private fun launch(entry: RomEntry) {
@@ -224,6 +243,17 @@ class MainActivity : ComponentActivity() {
                 ).show()
             }
         }
+    }
+
+    private fun isFavorite(gameId: String): Boolean {
+        val prefs = getSharedPreferences("omni_favorites", Context.MODE_PRIVATE)
+        return prefs.getBoolean(gameId, false)
+    }
+
+    private fun toggleFavorite(gameId: String) {
+        val prefs = getSharedPreferences("omni_favorites", Context.MODE_PRIVATE)
+        val current = prefs.getBoolean(gameId, false)
+        prefs.edit().putBoolean(gameId, !current).apply()
     }
 
     /** Keeps access to the folder after restarts; saves next to the game need write access too. */
