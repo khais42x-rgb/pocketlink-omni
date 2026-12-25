@@ -507,7 +507,7 @@ private fun SortPill(
 }
 
 @Composable
-private fun MultiplayerDialog(viewModel: LibraryViewModel, onDismiss: () -> Unit) {
+fun MultiplayerDialog(viewModel: LibraryViewModel, onDismiss: () -> Unit) {
     var mode by remember { mutableStateOf(viewModel.settings.linkMode) }
     var host by remember { mutableStateOf(viewModel.settings.linkHost) }
     var port by remember { mutableStateOf(viewModel.settings.linkPort.toString()) }
@@ -889,7 +889,7 @@ private fun GameArt(game: Game, viewModel: LibraryViewModel, modifier: Modifier)
 }
 
 @Composable
-private fun GameActionsDialog(
+fun GameActionsDialog(
     game: Game,
     hasCover: Boolean,
     onDismiss: () -> Unit,
@@ -901,6 +901,7 @@ private fun GameActionsDialog(
     onCheats: () -> Unit,
     onImportSave: () -> Unit,
     onExportSave: () -> Unit,
+    onMultiplayer: (() -> Unit)? = null,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -915,6 +916,7 @@ private fun GameActionsDialog(
                 ActionRow(stringResource(R.string.cheats), onCheats)
                 ActionRow(stringResource(R.string.import_save), onImportSave)
                 ActionRow(stringResource(R.string.export_save), onExportSave)
+                if (onMultiplayer != null) ActionRow(stringResource(R.string.multiplayer), onMultiplayer)
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
@@ -922,7 +924,7 @@ private fun GameActionsDialog(
 }
 
 @Composable
-private fun ActionRow(label: String, onClick: () -> Unit) {
+fun ActionRow(label: String, onClick: () -> Unit) {
     Text(
         text = label,
         style = MaterialTheme.typography.bodyLarge,
@@ -936,7 +938,7 @@ private fun ActionRow(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun RenameDialog(
+fun RenameDialog(
     game: Game,
     hasCustomTitle: Boolean,
     onDismiss: () -> Unit,

@@ -9,20 +9,64 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.lifecycle.lifecycleScope
+import com.khais42x.pocketlink.omni.core.CoreId
 import com.khais42x.pocketlink.omni.core.CoreRegistry
 import com.khais42x.pocketlink.omni.core.LaunchRequest
 import com.khais42x.pocketlink.omni.library.LibraryScreen
 import com.khais42x.pocketlink.omni.library.RomEntry
 import com.khais42x.pocketlink.omni.library.ShellViewModel
 import com.khais42x.pocketlink.omni.ui.OmniTheme
+import dev.neofodere.agba.AgbaApp
+import dev.neofodere.agba.app
+import dev.neofodere.agba.core.Platform
+import dev.neofodere.agba.data.Game
+import dev.neofodere.agba.settings.CheatsActivity
+import dev.neofodere.agba.settings.SettingsActivity
+import dev.neofodere.agba.shortcut.ShortcutHelper
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val viewModel: ShellViewModel by viewModels()
+
+    private var coverTargetGame: Game? = null
+    private var saveTargetGame: Game? = null
+    private var exportTargetGame: Game? = null
 
     private val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
             persistAccess(uri)
             viewModel.addFolder(uri)
+        }
+    }
+
+    private val coverPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val game = coverTargetGame
+        coverTargetGame = null
+        if (uri != null && game != null) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                app.library.setCover(game.id, uri)
+                runOnUiThread { viewModel.rescan() }
+            }
+        }
+    }
+
+    private val saveImportPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val game = saveTargetGame
+        saveTargetGame = null
+        if (uri != null && game != null) {
+            importSave(game, uri)
+        }
+    }
+
+    private val saveExportPicker = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri ->
+        val game = exportTargetGame
+        exportTargetGame = null
+        if (uri != null && game != null) {
+            exportSave(game, uri)
         }
     }
 
@@ -35,8 +79,38 @@ class MainActivity : ComponentActivity() {
                     viewModel = viewModel,
                     onAddFolder = { folderPicker.launch(null) },
                     onLaunch = ::launch,
-                    onOpenGbaHub = {
-                        startActivity(Intent(this, dev.neofodere.agba.library.MainActivity::class.java))
+                    onOpenSettings = {
+                        startActivity(SettingsActivity.intentFor(this))
+                    },
+                    onPickCover = { game ->
+                        coverTargetGame = game
+                        coverPicker.launch(arrayOf("image/*"))
+                    },
+                    onRemoveCover = { game ->
+                        app.library.removeCover(game.id)
+                        viewModel.rescan()
+                    },
+                    onShortcut = { game ->
+                        val requested = ShortcutHelper.requestPin(this, game)
+                        if (!requested) {
+                            Toast.makeText(this, "Shortcuts unsupported on this launcher", Toast.LENGTH_LONG).show()
+                        }
+                    },
+                    onCheats = { game ->
+                        startActivity(CheatsActivity.intentFor(this, game.id))
+                    },
+                    onImportSave = { game ->
+                        saveTargetGame = game
+                        saveImportPicker.launch(arrayOf("application/octet-stream", "application/x-srm", "*/*"))
+                    },
+                    onExportSave = { game ->
+                        exportTargetGame = game
+                        val name = game.title.replace('/', '_').replace('\\', '_') + ".sav"
+                        saveExportPicker.launch(name)
+                    },
+                    onRename = { game, newTitle ->
+                        app.library.setTitle(game.id, newTitle)
+                        viewModel.rescan()
                     },
                 )
             }
@@ -56,7 +130,51 @@ class MainActivity : ComponentActivity() {
             patch = entry.patch,
             patchName = entry.patchName,
         )
+
+        // Record played in GBA library if GBA
+        if (entry.core == CoreId.GBA) {
+            val gameId = entry.uri.toString().hashCode().toString()
+            app.library.recordPlayed(gameId)
+        }
+
         startActivity(core.launchIntent(this, request))
+    }
+
+    private fun importSave(game: Game, uri: Uri) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val success = runCatching {
+                val target = app.states.saveFile(game.id)
+                contentResolver.openInputStream(uri)?.use { input ->
+                    target.outputStream().use { output -> input.copyTo(output) }
+                } ?: error("Could not open selected save")
+            }.isSuccess
+            runOnUiThread {
+                Toast.makeText(
+                    this@MainActivity,
+                    if (success) "Save imported successfully" else "Could not import save file",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    private fun exportSave(game: Game, uri: Uri) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val success = runCatching {
+                val source = app.states.saveFile(game.id)
+                if (!source.isFile) error("No save file found")
+                contentResolver.openOutputStream(uri)?.use { output ->
+                    source.inputStream().use { input -> input.copyTo(output) }
+                } ?: error("Could not open destination")
+            }.isSuccess
+            runOnUiThread {
+                Toast.makeText(
+                    this@MainActivity,
+                    if (success) "Save exported successfully" else "No save file found to export",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
     }
 
     /** Keeps access to the folder after restarts; saves next to the game need write access too. */

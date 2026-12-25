@@ -1,7 +1,9 @@
 package com.khais42x.pocketlink.omni.library
 
 import android.net.Uri
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +20,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -30,21 +34,45 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.khais42x.pocketlink.omni.R
 import com.khais42x.pocketlink.omni.core.CoreId
 import com.khais42x.pocketlink.omni.core.CoreRegistry
+import dev.neofodere.agba.app
+import dev.neofodere.agba.core.Platform
+import dev.neofodere.agba.data.Game
+import dev.neofodere.agba.library.GameActionsDialog
+import dev.neofodere.agba.library.LibraryViewModel
+import dev.neofodere.agba.library.MultiplayerDialog
+import dev.neofodere.agba.library.RenameDialog
 
 @Composable
 fun LibraryScreen(
     viewModel: ShellViewModel,
     onAddFolder: () -> Unit,
     onLaunch: (RomEntry) -> Unit,
-    onOpenGbaHub: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onPickCover: (Game) -> Unit,
+    onRemoveCover: (Game) -> Unit,
+    onShortcut: (Game) -> Unit,
+    onCheats: (Game) -> Unit,
+    onImportSave: (Game) -> Unit,
+    onExportSave: (Game) -> Unit,
+    onRename: (Game, String) -> Unit,
 ) {
+    val context = LocalContext.current
     var showFolders by remember { mutableStateOf(false) }
+    var selectedActionEntry by remember { mutableStateOf<RomEntry?>(null) }
+    var selectedActionGame by remember { mutableStateOf<Game?>(null) }
+    var renameGameTarget by remember { mutableStateOf<Game?>(null) }
+    var showMultiplayerDialog by remember { mutableStateOf(false) }
+
+    val agbaApp = remember { context.app }
+    val agbaLibViewModel = remember { LibraryViewModel(context.applicationContext as android.app.Application) }
 
     Scaffold { padding ->
         Column(
@@ -63,8 +91,11 @@ fun LibraryScreen(
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.weight(1f),
                 )
-                OutlinedButton(onClick = onOpenGbaHub, modifier = Modifier.padding(end = 6.dp)) {
-                    Text("GBA Hub")
+                IconButton(onClick = onOpenSettings) {
+                    Icon(
+                        painter = painterResource(dev.neofodere.agba.R.drawable.ic_settings),
+                        contentDescription = "Settings",
+                    )
                 }
                 TextButton(onClick = viewModel::rescan, enabled = !viewModel.scanning) {
                     Text(stringResource(R.string.omni_rescan))
@@ -117,12 +148,112 @@ fun LibraryScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         items(viewModel.visibleGames, key = { it.uri.toString() }) { entry ->
-                            GameRow(entry, onClick = { onLaunch(entry) })
+                            GameRow(
+                                entry = entry,
+                                onClick = { onLaunch(entry) },
+                                onLongClick = {
+                                    if (entry.core == CoreId.GBA) {
+                                        val gameId = entry.uri.toString().hashCode().toString()
+                                        val game = Game(
+                                            id = gameId,
+                                            title = entry.title,
+                                            platform = Platform.GBA,
+                                            uri = entry.uri.toString(),
+                                            fileName = entry.name,
+                                            patchUri = entry.patch?.toString(),
+                                        )
+                                        agbaApp.library.upsert(game)
+                                        selectedActionEntry = entry
+                                        selectedActionGame = game
+                                    }
+                                },
+                            )
                         }
                     }
                 }
             }
         }
+    }
+
+    // Per-game Options Dialog
+    selectedActionGame?.let { game ->
+        val hasCover = agbaApp.library.coverFile(game.id).exists()
+        GameActionsDialog(
+            game = game,
+            hasCover = hasCover,
+            onDismiss = {
+                selectedActionGame = null
+                selectedActionEntry = null
+            },
+            onPlay = {
+                val entry = selectedActionEntry
+                selectedActionGame = null
+                selectedActionEntry = null
+                if (entry != null) onLaunch(entry)
+            },
+            onPickCover = {
+                selectedActionGame = null
+                selectedActionEntry = null
+                onPickCover(game)
+            },
+            onRename = {
+                renameGameTarget = game
+                selectedActionGame = null
+                selectedActionEntry = null
+            },
+            onRemoveCover = {
+                selectedActionGame = null
+                selectedActionEntry = null
+                onRemoveCover(game)
+            },
+            onShortcut = {
+                selectedActionGame = null
+                selectedActionEntry = null
+                onShortcut(game)
+            },
+            onCheats = {
+                selectedActionGame = null
+                selectedActionEntry = null
+                onCheats(game)
+            },
+            onImportSave = {
+                selectedActionGame = null
+                selectedActionEntry = null
+                onImportSave(game)
+            },
+            onExportSave = {
+                selectedActionGame = null
+                selectedActionEntry = null
+                onExportSave(game)
+            },
+            onMultiplayer = {
+                selectedActionGame = null
+                selectedActionEntry = null
+                showMultiplayerDialog = true
+            },
+        )
+    }
+
+    // Rename Dialog
+    renameGameTarget?.let { game ->
+        val hasCustom = agbaApp.library.hasCustomTitle(game.id)
+        RenameDialog(
+            game = game,
+            hasCustomTitle = hasCustom,
+            onDismiss = { renameGameTarget = null },
+            onConfirm = { newTitle ->
+                renameGameTarget = null
+                onRename(game, newTitle)
+            },
+        )
+    }
+
+    // Multiplayer Link Settings Dialog
+    if (showMultiplayerDialog) {
+        MultiplayerDialog(
+            viewModel = agbaLibViewModel,
+            onDismiss = { showMultiplayerDialog = false },
+        )
     }
 }
 
@@ -144,13 +275,21 @@ private fun FilterRow(selected: CoreId?, onSelect: (CoreId?) -> Unit) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun GameRow(entry: RomEntry, onClick: () -> Unit) {
+private fun GameRow(
+    entry: RomEntry,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
     val ready = CoreRegistry.isInstalled(entry.core)
     Card(
         Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+            ),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
