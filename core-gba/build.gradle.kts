@@ -11,7 +11,10 @@ android {
     // dev.neofodere.agba.core.NativeCore keep their original names.
     namespace = "dev.neofodere.agba"
     compileSdk = libs.versions.compileSdk.get().toInt()
-    ndkVersion = libs.versions.ndk.get()
+    val approvedNdk = libs.versions.ndk.get()
+    val fallbackNdk = "28.0.13004108"
+    val sdkPath = System.getenv("ANDROID_HOME") ?: System.getenv("ANDROID_SDK_ROOT") ?: "C:/Users/USER/AppData/Local/Android/Sdk"
+    ndkVersion = if (file("$sdkPath/ndk/$approvedNdk").exists()) approvedNdk else fallbackNdk
 
     defaultConfig {
         minSdk = libs.versions.minSdk.get().toInt()
@@ -20,7 +23,7 @@ android {
             abiFilters += "arm64-v8a"
         }
         // aGBA's Settings screen shows these; library BuildConfig has no version fields of its own.
-        buildConfigField("String", "VERSION_NAME", "\"1.0.0-omni\"")
+        buildConfigField("String", "VERSION_NAME", "\"${libs.versions.versionName.get()}\"")
         buildConfigField("int", "VERSION_CODE", "1")
         resValue("string", "build_number", "0")
     }

@@ -8,6 +8,10 @@ include(CheckCSourceCompiles)
 set(OMNI_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../../../..)
 set(MGBA_ROOT ${OMNI_ROOT}/cores/mgba)
 
+if(NOT EXISTS "${MGBA_ROOT}/src/core/core.c" OR NOT EXISTS "${MGBA_ROOT}/include/mgba/core/core.h")
+    message(FATAL_ERROR "mGBA source directory not found at MGBA_ROOT: ${MGBA_ROOT}")
+endif()
+
 set(MGBA_SOURCES
     src/arm/arm.c
     src/arm/decoder-arm.c

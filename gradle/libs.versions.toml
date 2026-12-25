@@ -11,6 +11,7 @@ targetSdk = "37"
 minSdk = "26"
 ndk = "30.0.15729638"
 cmake = "3.31.6"
+versionName = "1.0.0-omni"
 
 # Plugins
 agp = "9.5.3"
