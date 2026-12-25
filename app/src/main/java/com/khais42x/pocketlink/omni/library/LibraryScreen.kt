@@ -1,7 +1,9 @@
 package com.khais42x.pocketlink.omni.library
 
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,10 +15,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -30,13 +34,18 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.khais42x.pocketlink.omni.R
@@ -45,10 +54,14 @@ import com.khais42x.pocketlink.omni.core.CoreRegistry
 import dev.neofodere.agba.app
 import dev.neofodere.agba.core.Platform
 import dev.neofodere.agba.data.Game
+import dev.neofodere.agba.data.LibraryRepository
 import dev.neofodere.agba.library.GameActionsDialog
 import dev.neofodere.agba.library.LibraryViewModel
 import dev.neofodere.agba.library.MultiplayerDialog
 import dev.neofodere.agba.library.RenameDialog
+import dev.neofodere.agba.ui.ConsoleCover
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun LibraryScreen(
@@ -148,15 +161,20 @@ fun LibraryScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         items(viewModel.visibleGames, key = { it.uri.toString() }) { entry ->
+                            val baseName = entry.name.substringBeforeLast('.', entry.name)
+                            val gameId = LibraryRepository.gameId(Platform.GBA, baseName)
+                            val existingGame = remember(entry.uri, viewModel.scanning) { agbaApp.library.find(gameId) }
+
                             GameRow(
                                 entry = entry,
+                                displayTitle = existingGame?.title ?: entry.title,
+                                game = existingGame,
                                 onClick = { onLaunch(entry) },
                                 onLongClick = {
                                     if (entry.core == CoreId.GBA) {
-                                        val gameId = entry.uri.toString().hashCode().toString()
-                                        val game = Game(
+                                        val game = existingGame ?: Game(
                                             id = gameId,
-                                            title = entry.title,
+                                            title = baseName,
                                             platform = Platform.GBA,
                                             uri = entry.uri.toString(),
                                             fileName = entry.name,
@@ -279,10 +297,15 @@ private fun FilterRow(selected: CoreId?, onSelect: (CoreId?) -> Unit) {
 @Composable
 private fun GameRow(
     entry: RomEntry,
+    displayTitle: String,
+    game: Game?,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val agbaApp = remember { context.app }
     val ready = CoreRegistry.isInstalled(entry.core)
+
     Card(
         Modifier
             .fillMaxWidth()
@@ -291,11 +314,40 @@ private fun GameRow(
                 onLongClick = onLongClick,
             ),
     ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(10.dp))
+            ) {
+                if (game != null) {
+                    val coverBitmap by produceState<Bitmap?>(null, game.id) {
+                        value = withContext(Dispatchers.IO) { agbaApp.library.loadCover(game.id, 200) }
+                    }
+                    val bmp = coverBitmap
+                    if (bmp != null) {
+                        Image(
+                            bitmap = bmp.asImageBitmap(),
+                            contentDescription = displayTitle,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop,
+                        )
+                    } else {
+                        ConsoleCover(Platform.GBA)
+                    }
+                } else {
+                    ConsoleCover(Platform.GBA)
+                }
+            }
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    entry.title,
+                    displayTitle,
                     style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -305,7 +357,7 @@ private fun GameRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(8.dp))
             Text(
                 entry.name.substringAfterLast('.', "").uppercase(),
                 style = MaterialTheme.typography.labelMedium,

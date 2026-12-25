@@ -9,6 +9,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.khais42x.pocketlink.omni.core.CoreId
 import com.khais42x.pocketlink.omni.core.CoreRegistry
@@ -17,10 +23,10 @@ import com.khais42x.pocketlink.omni.library.LibraryScreen
 import com.khais42x.pocketlink.omni.library.RomEntry
 import com.khais42x.pocketlink.omni.library.ShellViewModel
 import com.khais42x.pocketlink.omni.ui.OmniTheme
-import dev.neofodere.agba.AgbaApp
 import dev.neofodere.agba.app
 import dev.neofodere.agba.core.Platform
 import dev.neofodere.agba.data.Game
+import dev.neofodere.agba.data.LibraryRepository
 import dev.neofodere.agba.settings.CheatsActivity
 import dev.neofodere.agba.settings.SettingsActivity
 import dev.neofodere.agba.shortcut.ShortcutHelper
@@ -33,6 +39,7 @@ class MainActivity : ComponentActivity() {
     private var coverTargetGame: Game? = null
     private var saveTargetGame: Game? = null
     private var exportTargetGame: Game? = null
+    private var pendingSaveImport by mutableStateOf<Pair<Game, Uri>?>(null)
 
     private val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
@@ -56,7 +63,11 @@ class MainActivity : ComponentActivity() {
         val game = saveTargetGame
         saveTargetGame = null
         if (uri != null && game != null) {
-            importSave(game, uri)
+            if (app.states.saveFile(game.id).exists()) {
+                pendingSaveImport = game to uri
+            } else {
+                performImportSave(game, uri)
+            }
         }
     }
 
@@ -113,6 +124,23 @@ class MainActivity : ComponentActivity() {
                         viewModel.rescan()
                     },
                 )
+
+                pendingSaveImport?.let { (game, uri) ->
+                    AlertDialog(
+                        onDismissRequest = { pendingSaveImport = null },
+                        title = { Text("Import Save") },
+                        text = { Text("An existing save file was found for this game. Do you want to replace it?") },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                pendingSaveImport = null
+                                performImportSave(game, uri)
+                            }) { Text("Replace") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { pendingSaveImport = null }) { Text("Cancel") }
+                        },
+                    )
+                }
             }
         }
     }
@@ -131,16 +159,30 @@ class MainActivity : ComponentActivity() {
             patchName = entry.patchName,
         )
 
-        // Record played in GBA library if GBA
         if (entry.core == CoreId.GBA) {
-            val gameId = entry.uri.toString().hashCode().toString()
-            app.library.recordPlayed(gameId)
+            val baseName = entry.name.substringBeforeLast('.', entry.name)
+            val gameId = LibraryRepository.gameId(Platform.GBA, baseName)
+            val existing = app.library.find(gameId)
+            val game = if (existing != null) {
+                existing.copy(uri = entry.uri.toString(), fileName = entry.name)
+            } else {
+                Game(
+                    id = gameId,
+                    title = baseName,
+                    platform = Platform.GBA,
+                    uri = entry.uri.toString(),
+                    fileName = entry.name,
+                    patchUri = entry.patch?.toString(),
+                )
+            }
+            app.library.upsert(game)
+            app.library.recordPlayed(game.id)
         }
 
         startActivity(core.launchIntent(this, request))
     }
 
-    private fun importSave(game: Game, uri: Uri) {
+    private fun performImportSave(game: Game, uri: Uri) {
         lifecycleScope.launch(Dispatchers.IO) {
             val success = runCatching {
                 val target = app.states.saveFile(game.id)
