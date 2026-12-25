@@ -100,6 +100,7 @@ fun LibraryScreen(
     onCheats: (Game) -> Unit,
     onImportSave: (Game) -> Unit,
     onExportSave: (Game) -> Unit,
+    onBackToOmni: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     LaunchedEffect(viewModel) {
@@ -140,6 +141,7 @@ fun LibraryScreen(
         topBar = {
             AgbaHeader(
                 title = stringResource(R.string.app_name),
+                onBack = onBackToOmni,
                 titleContent = if (searching) {
                     {
                         TextField(

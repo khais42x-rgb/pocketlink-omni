@@ -93,6 +93,7 @@ class MainActivity : BaseActivity() {
                         val name = game.title.replace('/', '_').replace(92.toChar(), '_') + ".sav"
                         saveExportPicker.launch(name)
                     },
+                    onBackToOmni = { finish() },
                 )
                 pendingSaveImport?.let { (game, uri) ->
                     AlertDialog(

@@ -35,6 +35,9 @@ class MainActivity : ComponentActivity() {
                     viewModel = viewModel,
                     onAddFolder = { folderPicker.launch(null) },
                     onLaunch = ::launch,
+                    onOpenGbaHub = {
+                        startActivity(Intent(this, dev.neofodere.agba.library.MainActivity::class.java))
+                    },
                 )
             }
         }

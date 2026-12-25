@@ -42,6 +42,7 @@ fun LibraryScreen(
     viewModel: ShellViewModel,
     onAddFolder: () -> Unit,
     onLaunch: (RomEntry) -> Unit,
+    onOpenGbaHub: () -> Unit,
 ) {
     var showFolders by remember { mutableStateOf(false) }
 
@@ -62,6 +63,9 @@ fun LibraryScreen(
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.weight(1f),
                 )
+                OutlinedButton(onClick = onOpenGbaHub, modifier = Modifier.padding(end = 6.dp)) {
+                    Text("GBA Hub")
+                }
                 TextButton(onClick = viewModel::rescan, enabled = !viewModel.scanning) {
                     Text(stringResource(R.string.omni_rescan))
                 }
