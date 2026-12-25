@@ -26,7 +26,7 @@ import com.khais42x.pocketlink.omni.ui.OmniTheme
 import dev.neofodere.agba.app
 import dev.neofodere.agba.core.Platform
 import dev.neofodere.agba.data.Game
-import dev.neofodere.agba.data.LibraryRepository
+import dev.neofodere.agba.data.GameIdResolver
 import dev.neofodere.agba.settings.CheatsActivity
 import dev.neofodere.agba.settings.SettingsActivity
 import dev.neofodere.agba.shortcut.ShortcutHelper
@@ -160,16 +160,19 @@ class MainActivity : ComponentActivity() {
         )
 
         if (entry.core == CoreId.GBA) {
-            val baseName = entry.name.substringBeforeLast('.', entry.name)
-            val gameId = LibraryRepository.gameId(Platform.GBA, baseName)
-            val existing = app.library.find(gameId)
+            val resolved = GameIdResolver.resolve(entry.name, entry.innerExtension)
+            val existing = app.library.find(resolved.gameId)
             val game = if (existing != null) {
-                existing.copy(uri = entry.uri.toString(), fileName = entry.name)
+                existing.copy(
+                    uri = entry.uri.toString(),
+                    fileName = entry.name,
+                    patchUri = entry.patch?.toString() ?: existing.patchUri,
+                )
             } else {
                 Game(
-                    id = gameId,
-                    title = baseName,
-                    platform = Platform.GBA,
+                    id = resolved.gameId,
+                    title = resolved.baseName,
+                    platform = resolved.platform ?: Platform.GBA,
                     uri = entry.uri.toString(),
                     fileName = entry.name,
                     patchUri = entry.patch?.toString(),

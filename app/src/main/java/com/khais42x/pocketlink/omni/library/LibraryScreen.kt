@@ -29,7 +29,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -61,10 +62,13 @@ import androidx.compose.ui.unit.sp
 import com.khais42x.pocketlink.omni.R
 import com.khais42x.pocketlink.omni.core.CoreId
 import com.khais42x.pocketlink.omni.core.CoreRegistry
+import com.khais42x.pocketlink.omni.ui.WatermelonCard
+import com.khais42x.pocketlink.omni.ui.WatermelonSectionLabel
+import com.khais42x.pocketlink.omni.ui.watermelon
 import dev.neofodere.agba.app
 import dev.neofodere.agba.core.Platform
 import dev.neofodere.agba.data.Game
-import dev.neofodere.agba.data.LibraryRepository
+import dev.neofodere.agba.data.GameIdResolver
 import dev.neofodere.agba.data.ViewMode
 import dev.neofodere.agba.library.GameActionsDialog
 import dev.neofodere.agba.library.LibraryViewModel
@@ -89,21 +93,37 @@ fun LibraryScreen(
     onRename: (Game, String) -> Unit,
 ) {
     val context = LocalContext.current
+    val colors = watermelon
     var showFolders by remember { mutableStateOf(false) }
     var selectedActionEntry by remember { mutableStateOf<RomEntry?>(null) }
     var selectedActionGame by remember { mutableStateOf<Game?>(null) }
     var renameGameTarget by remember { mutableStateOf<Game?>(null) }
     var showMultiplayerDialog by remember { mutableStateOf(false) }
+    var coverRevision by remember { mutableIntStateOf(0) }
 
     val agbaApp = remember { context.app }
     var viewMode by remember { mutableStateOf(agbaApp.settings.viewMode) }
     val agbaLibViewModel = remember { LibraryViewModel(context.applicationContext as android.app.Application) }
 
-    Scaffold { padding ->
+    // Load cached GBA library records asynchronously off UI thread
+    val gamesMap by produceState<Map<String, Game>>(
+        initialValue = emptyMap(),
+        key1 = viewModel.scanning,
+        key2 = coverRevision,
+    ) {
+        value = withContext(Dispatchers.IO) {
+            agbaApp.library.cachedGames().associateBy { it.id }
+        }
+    }
+
+    Scaffold(
+        containerColor = colors.bg,
+    ) { padding ->
         Column(
             Modifier
                 .padding(padding)
-                .fillMaxSize(),
+                .fillMaxSize()
+                .background(colors.bg),
         ) {
             Row(
                 Modifier
@@ -114,6 +134,8 @@ fun LibraryScreen(
                 Text(
                     stringResource(R.string.omni_app_name),
                     style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.text,
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = {
@@ -126,18 +148,23 @@ fun LibraryScreen(
                             else dev.neofodere.agba.R.drawable.ic_view_grid
                         ),
                         contentDescription = "Switch View",
+                        tint = colors.text,
                     )
                 }
                 IconButton(onClick = onOpenSettings) {
                     Icon(
                         painter = painterResource(dev.neofodere.agba.R.drawable.ic_settings),
                         contentDescription = "Settings",
+                        tint = colors.text,
                     )
                 }
                 TextButton(onClick = viewModel::rescan, enabled = !viewModel.scanning) {
-                    Text(stringResource(R.string.omni_rescan))
+                    Text(stringResource(R.string.omni_rescan), color = colors.green)
                 }
-                Button(onClick = onAddFolder) {
+                Button(
+                    onClick = onAddFolder,
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.green, contentColor = Color.Black),
+                ) {
                     Text(stringResource(R.string.omni_add_folder))
                 }
             }
@@ -146,6 +173,7 @@ fun LibraryScreen(
                 Text(
                     stringResource(R.string.omni_folder_summary, viewModel.folders.size, viewModel.games.size),
                     style = MaterialTheme.typography.bodySmall,
+                    color = colors.text2,
                     modifier = Modifier
                         .clickable { showFolders = !showFolders }
                         .padding(horizontal = 16.dp, vertical = 4.dp),
@@ -161,12 +189,13 @@ fun LibraryScreen(
                             Text(
                                 folderLabel(folder),
                                 style = MaterialTheme.typography.bodyMedium,
+                                color = colors.text,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )
                             TextButton(onClick = { viewModel.removeFolder(folder) }) {
-                                Text(stringResource(R.string.omni_remove))
+                                Text(stringResource(R.string.omni_remove), color = colors.red)
                             }
                         }
                     }
@@ -178,7 +207,7 @@ fun LibraryScreen(
                 when {
                     viewModel.folders.isEmpty() -> EmptyState(stringResource(R.string.omni_empty_no_folders))
                     viewModel.scanning && viewModel.games.isEmpty() ->
-                        CircularProgressIndicator(Modifier.align(Alignment.Center))
+                        CircularProgressIndicator(Modifier.align(Alignment.Center), color = colors.green)
                     viewModel.visibleGames.isEmpty() -> EmptyState(stringResource(R.string.omni_empty_no_games))
                     viewMode == ViewMode.COVERS -> LazyVerticalGrid(
                         columns = GridCells.Adaptive(120.dp),
@@ -189,25 +218,21 @@ fun LibraryScreen(
                     ) {
                         items(viewModel.visibleGames, key = { it.uri.toString() }) { entry ->
                             val isGba = entry.core == CoreId.GBA
-                            val game = if (isGba) {
-                                val baseName = entry.name.substringBeforeLast('.', entry.name)
-                                val gameId = LibraryRepository.gameId(Platform.GBA, baseName)
-                                remember(entry.uri, viewModel.scanning) { agbaApp.library.find(gameId) }
-                            } else null
+                            val resolved = if (isGba) GameIdResolver.resolve(entry.name, entry.innerExtension) else null
+                            val existingGame = resolved?.let { gamesMap[it.gameId] }
 
                             GameGridCard(
                                 entry = entry,
-                                displayTitle = game?.title ?: entry.title,
-                                game = game,
+                                displayTitle = existingGame?.title ?: entry.title,
+                                game = existingGame,
+                                coverRevision = coverRevision,
                                 onClick = { onLaunch(entry) },
                                 onLongClick = {
-                                    if (isGba) {
-                                        val baseName = entry.name.substringBeforeLast('.', entry.name)
-                                        val gameId = LibraryRepository.gameId(Platform.GBA, baseName)
-                                        val g = game ?: Game(
-                                            id = gameId,
-                                            title = baseName,
-                                            platform = Platform.GBA,
+                                    if (isGba && resolved != null) {
+                                        val g = existingGame ?: Game(
+                                            id = resolved.gameId,
+                                            title = resolved.baseName,
+                                            platform = resolved.platform ?: Platform.GBA,
                                             uri = entry.uri.toString(),
                                             fileName = entry.name,
                                             patchUri = entry.patch?.toString(),
@@ -226,25 +251,21 @@ fun LibraryScreen(
                     ) {
                         items(viewModel.visibleGames, key = { it.uri.toString() }) { entry ->
                             val isGba = entry.core == CoreId.GBA
-                            val game = if (isGba) {
-                                val baseName = entry.name.substringBeforeLast('.', entry.name)
-                                val gameId = LibraryRepository.gameId(Platform.GBA, baseName)
-                                remember(entry.uri, viewModel.scanning) { agbaApp.library.find(gameId) }
-                            } else null
+                            val resolved = if (isGba) GameIdResolver.resolve(entry.name, entry.innerExtension) else null
+                            val existingGame = resolved?.let { gamesMap[it.gameId] }
 
                             GameRow(
                                 entry = entry,
-                                displayTitle = game?.title ?: entry.title,
-                                game = game,
+                                displayTitle = existingGame?.title ?: entry.title,
+                                game = existingGame,
+                                coverRevision = coverRevision,
                                 onClick = { onLaunch(entry) },
                                 onLongClick = {
-                                    if (isGba) {
-                                        val baseName = entry.name.substringBeforeLast('.', entry.name)
-                                        val gameId = LibraryRepository.gameId(Platform.GBA, baseName)
-                                        val g = game ?: Game(
-                                            id = gameId,
-                                            title = baseName,
-                                            platform = Platform.GBA,
+                                    if (isGba && resolved != null) {
+                                        val g = existingGame ?: Game(
+                                            id = resolved.gameId,
+                                            title = resolved.baseName,
+                                            platform = resolved.platform ?: Platform.GBA,
                                             uri = entry.uri.toString(),
                                             fileName = entry.name,
                                             patchUri = entry.patch?.toString(),
@@ -281,6 +302,7 @@ fun LibraryScreen(
             onPickCover = {
                 selectedActionGame = null
                 selectedActionEntry = null
+                coverRevision++
                 onPickCover(game)
             },
             onRename = {
@@ -291,6 +313,7 @@ fun LibraryScreen(
             onRemoveCover = {
                 selectedActionGame = null
                 selectedActionEntry = null
+                coverRevision++
                 onRemoveCover(game)
             },
             onShortcut = {
@@ -346,6 +369,7 @@ fun LibraryScreen(
 
 @Composable
 private fun FilterRow(selected: CoreId?, onSelect: (CoreId?) -> Unit) {
+    val colors = watermelon
     val options: List<CoreId?> = listOf(null) + CoreId.entries
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
@@ -354,9 +378,12 @@ private fun FilterRow(selected: CoreId?, onSelect: (CoreId?) -> Unit) {
         items(options) { option ->
             val label = option?.label ?: stringResource(R.string.omni_filter_all)
             if (option == selected) {
-                Button(onClick = { onSelect(option) }) { Text(label) }
+                Button(
+                    onClick = { onSelect(option) },
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.green, contentColor = Color.Black),
+                ) { Text(label) }
             } else {
-                OutlinedButton(onClick = { onSelect(option) }) { Text(label) }
+                OutlinedButton(onClick = { onSelect(option) }) { Text(label, color = colors.text) }
             }
         }
     }
@@ -368,22 +395,25 @@ private fun GameGridCard(
     entry: RomEntry,
     displayTitle: String,
     game: Game?,
+    coverRevision: Int,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
     val context = LocalContext.current
     val agbaApp = remember { context.app }
+    val colors = watermelon
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(1f)
             .clip(RoundedCornerShape(15.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(15.dp))
+            .background(colors.surface)
+            .border(1.dp, colors.line, RoundedCornerShape(15.dp))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     ) {
         if (game != null) {
-            val coverBitmap by produceState<Bitmap?>(null, game.id) {
+            val coverBitmap by produceState<Bitmap?>(null, game.id, coverRevision) {
                 value = withContext(Dispatchers.IO) { agbaApp.library.loadCover(game.id, 400) }
             }
             val bmp = coverBitmap
@@ -395,8 +425,12 @@ private fun GameGridCard(
                     contentScale = ContentScale.Crop,
                 )
             } else {
-                ConsoleCover(Platform.GBA)
+                ConsoleCover(game.platform)
             }
+        } else if (entry.core == CoreId.DS) {
+            CorePlaceholderBadge("DS", colors.surface2, colors.green)
+        } else if (entry.core == CoreId.GC) {
+            CorePlaceholderBadge("GC", colors.surface2, colors.red)
         } else {
             ConsoleCover(Platform.GBA)
         }
@@ -431,15 +465,17 @@ private fun GameRow(
     entry: RomEntry,
     displayTitle: String,
     game: Game?,
+    coverRevision: Int,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
     val context = LocalContext.current
     val agbaApp = remember { context.app }
     val ready = CoreRegistry.isInstalled(entry.core)
+    val colors = watermelon
 
-    Card(
-        Modifier
+    WatermelonCard(
+        modifier = Modifier
             .fillMaxWidth()
             .combinedClickable(
                 onClick = onClick,
@@ -454,9 +490,10 @@ private fun GameRow(
                 Modifier
                     .size(56.dp)
                     .clip(RoundedCornerShape(10.dp))
+                    .background(colors.surface2)
             ) {
                 if (game != null) {
-                    val coverBitmap by produceState<Bitmap?>(null, game.id) {
+                    val coverBitmap by produceState<Bitmap?>(null, game.id, coverRevision) {
                         value = withContext(Dispatchers.IO) { agbaApp.library.loadCover(game.id, 200) }
                     }
                     val bmp = coverBitmap
@@ -468,8 +505,12 @@ private fun GameRow(
                             contentScale = ContentScale.Crop,
                         )
                     } else {
-                        ConsoleCover(Platform.GBA)
+                        ConsoleCover(game.platform)
                     }
+                } else if (entry.core == CoreId.DS) {
+                    CorePlaceholderBadge("DS", colors.surface2, colors.green)
+                } else if (entry.core == CoreId.GC) {
+                    CorePlaceholderBadge("GC", colors.surface2, colors.red)
                 } else {
                     ConsoleCover(Platform.GBA)
                 }
@@ -480,31 +521,51 @@ private fun GameRow(
                     displayTitle,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
+                    color = colors.text,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     if (ready) entry.core.label else stringResource(R.string.omni_core_coming, entry.core.label),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = colors.text2,
                 )
             }
             Spacer(Modifier.width(8.dp))
             Text(
                 entry.name.substringAfterLast('.', "").uppercase(),
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold,
+                color = colors.green,
             )
         }
     }
 }
 
 @Composable
+private fun CorePlaceholderBadge(text: String, bgColor: Color, textColor: Color) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(bgColor),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            color = textColor,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+        )
+    }
+}
+
+@Composable
 private fun EmptyState(message: String) {
+    val colors = watermelon
     Text(
         message,
         style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = colors.text2,
         modifier = Modifier.padding(24.dp),
     )
 }
