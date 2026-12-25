@@ -6,7 +6,7 @@ import android.widget.Toast
 import dev.neofodere.agba.app
 import dev.neofodere.agba.core.Platform
 import dev.neofodere.agba.data.Game
-import dev.neofodere.agba.data.LibraryRepository
+import dev.neofodere.agba.data.GameIdResolver
 import dev.neofodere.agba.emulator.EmulatorActivity
 
 /**
@@ -26,9 +26,9 @@ class GbaLaunchActivity : Activity() {
             return
         }
 
-        val extension = (intent.getStringExtra(EXTRA_INNER_EXTENSION)
-            ?: displayName.substringAfterLast('.', "")).lowercase()
-        val platform = platformFor(extension)
+        val innerExt = intent.getStringExtra(EXTRA_INNER_EXTENSION)
+        val resolved = GameIdResolver.resolve(displayName, innerExt)
+        val platform = resolved.platform
         if (platform == null) {
             Toast.makeText(this, "Not a Game Boy or GBA game: $displayName", Toast.LENGTH_LONG).show()
             finish()
@@ -38,10 +38,9 @@ class GbaLaunchActivity : Activity() {
         // GbaCore only passes IPS and UPS patches, the formats aGBA applies.
         val patch = intent.getStringExtra(EXTRA_PATCH)
 
-        val baseName = displayName.substringBeforeLast('.', displayName)
         val game = Game(
-            id = LibraryRepository.gameId(platform, baseName),
-            title = baseName,
+            id = resolved.gameId,
+            title = resolved.baseName,
             platform = platform,
             uri = rom.toString(),
             fileName = displayName,
@@ -50,13 +49,6 @@ class GbaLaunchActivity : Activity() {
         app.library.upsert(game)
         startActivity(EmulatorActivity.intentFor(this, game.id))
         finish()
-    }
-
-    private fun platformFor(extension: String): Platform? = when (extension) {
-        "gba", "agb" -> Platform.GBA
-        "gbc" -> Platform.GBC
-        "gb" -> Platform.GB
-        else -> null
     }
 
     companion object {
