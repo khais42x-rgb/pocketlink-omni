@@ -186,6 +186,10 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             val success = runCatching {
                 val target = app.states.saveFile(game.id)
+                if (target.exists()) {
+                    val backup = java.io.File(target.parentFile, "${game.id}_backup_${System.currentTimeMillis()}.sav.bak")
+                    target.copyTo(backup, overwrite = true)
+                }
                 contentResolver.openInputStream(uri)?.use { input ->
                     target.outputStream().use { output -> input.copyTo(output) }
                 } ?: error("Could not open selected save")
@@ -193,7 +197,7 @@ class MainActivity : ComponentActivity() {
             runOnUiThread {
                 Toast.makeText(
                     this@MainActivity,
-                    if (success) "Save imported successfully" else "Could not import save file",
+                    if (success) "Save imported successfully (backup created)" else "Could not import save file",
                     Toast.LENGTH_LONG
                 ).show()
             }

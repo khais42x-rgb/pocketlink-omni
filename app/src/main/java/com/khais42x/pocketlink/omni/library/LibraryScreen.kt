@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,13 +14,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -40,6 +47,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -48,6 +57,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.khais42x.pocketlink.omni.R
 import com.khais42x.pocketlink.omni.core.CoreId
 import com.khais42x.pocketlink.omni.core.CoreRegistry
@@ -55,6 +65,7 @@ import dev.neofodere.agba.app
 import dev.neofodere.agba.core.Platform
 import dev.neofodere.agba.data.Game
 import dev.neofodere.agba.data.LibraryRepository
+import dev.neofodere.agba.data.ViewMode
 import dev.neofodere.agba.library.GameActionsDialog
 import dev.neofodere.agba.library.LibraryViewModel
 import dev.neofodere.agba.library.MultiplayerDialog
@@ -85,6 +96,7 @@ fun LibraryScreen(
     var showMultiplayerDialog by remember { mutableStateOf(false) }
 
     val agbaApp = remember { context.app }
+    var viewMode by remember { mutableStateOf(agbaApp.settings.viewMode) }
     val agbaLibViewModel = remember { LibraryViewModel(context.applicationContext as android.app.Application) }
 
     Scaffold { padding ->
@@ -104,6 +116,18 @@ fun LibraryScreen(
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.weight(1f),
                 )
+                IconButton(onClick = {
+                    viewMode = if (viewMode == ViewMode.COVERS) ViewMode.LIST else ViewMode.COVERS
+                    agbaApp.settings.viewMode = viewMode
+                }) {
+                    Icon(
+                        painter = painterResource(
+                            if (viewMode == ViewMode.COVERS) dev.neofodere.agba.R.drawable.ic_view_list
+                            else dev.neofodere.agba.R.drawable.ic_view_grid
+                        ),
+                        contentDescription = "Switch View",
+                    )
+                }
                 IconButton(onClick = onOpenSettings) {
                     Icon(
                         painter = painterResource(dev.neofodere.agba.R.drawable.ic_settings),
@@ -156,23 +180,31 @@ fun LibraryScreen(
                     viewModel.scanning && viewModel.games.isEmpty() ->
                         CircularProgressIndicator(Modifier.align(Alignment.Center))
                     viewModel.visibleGames.isEmpty() -> EmptyState(stringResource(R.string.omni_empty_no_games))
-                    else -> LazyColumn(
+                    viewMode == ViewMode.COVERS -> LazyVerticalGrid(
+                        columns = GridCells.Adaptive(120.dp),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxSize(),
                     ) {
                         items(viewModel.visibleGames, key = { it.uri.toString() }) { entry ->
-                            val baseName = entry.name.substringBeforeLast('.', entry.name)
-                            val gameId = LibraryRepository.gameId(Platform.GBA, baseName)
-                            val existingGame = remember(entry.uri, viewModel.scanning) { agbaApp.library.find(gameId) }
+                            val isGba = entry.core == CoreId.GBA
+                            val game = if (isGba) {
+                                val baseName = entry.name.substringBeforeLast('.', entry.name)
+                                val gameId = LibraryRepository.gameId(Platform.GBA, baseName)
+                                remember(entry.uri, viewModel.scanning) { agbaApp.library.find(gameId) }
+                            } else null
 
-                            GameRow(
+                            GameGridCard(
                                 entry = entry,
-                                displayTitle = existingGame?.title ?: entry.title,
-                                game = existingGame,
+                                displayTitle = game?.title ?: entry.title,
+                                game = game,
                                 onClick = { onLaunch(entry) },
                                 onLongClick = {
-                                    if (entry.core == CoreId.GBA) {
-                                        val game = existingGame ?: Game(
+                                    if (isGba) {
+                                        val baseName = entry.name.substringBeforeLast('.', entry.name)
+                                        val gameId = LibraryRepository.gameId(Platform.GBA, baseName)
+                                        val g = game ?: Game(
                                             id = gameId,
                                             title = baseName,
                                             platform = Platform.GBA,
@@ -180,9 +212,46 @@ fun LibraryScreen(
                                             fileName = entry.name,
                                             patchUri = entry.patch?.toString(),
                                         )
-                                        agbaApp.library.upsert(game)
+                                        agbaApp.library.upsert(g)
                                         selectedActionEntry = entry
-                                        selectedActionGame = game
+                                        selectedActionGame = g
+                                    }
+                                },
+                            )
+                        }
+                    }
+                    else -> LazyColumn(
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(viewModel.visibleGames, key = { it.uri.toString() }) { entry ->
+                            val isGba = entry.core == CoreId.GBA
+                            val game = if (isGba) {
+                                val baseName = entry.name.substringBeforeLast('.', entry.name)
+                                val gameId = LibraryRepository.gameId(Platform.GBA, baseName)
+                                remember(entry.uri, viewModel.scanning) { agbaApp.library.find(gameId) }
+                            } else null
+
+                            GameRow(
+                                entry = entry,
+                                displayTitle = game?.title ?: entry.title,
+                                game = game,
+                                onClick = { onLaunch(entry) },
+                                onLongClick = {
+                                    if (isGba) {
+                                        val baseName = entry.name.substringBeforeLast('.', entry.name)
+                                        val gameId = LibraryRepository.gameId(Platform.GBA, baseName)
+                                        val g = game ?: Game(
+                                            id = gameId,
+                                            title = baseName,
+                                            platform = Platform.GBA,
+                                            uri = entry.uri.toString(),
+                                            fileName = entry.name,
+                                            patchUri = entry.patch?.toString(),
+                                        )
+                                        agbaApp.library.upsert(g)
+                                        selectedActionEntry = entry
+                                        selectedActionGame = g
                                     }
                                 },
                             )
@@ -290,6 +359,69 @@ private fun FilterRow(selected: CoreId?, onSelect: (CoreId?) -> Unit) {
                 OutlinedButton(onClick = { onSelect(option) }) { Text(label) }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun GameGridCard(
+    entry: RomEntry,
+    displayTitle: String,
+    game: Game?,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    val context = LocalContext.current
+    val agbaApp = remember { context.app }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(1f)
+            .clip(RoundedCornerShape(15.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(15.dp))
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+    ) {
+        if (game != null) {
+            val coverBitmap by produceState<Bitmap?>(null, game.id) {
+                value = withContext(Dispatchers.IO) { agbaApp.library.loadCover(game.id, 400) }
+            }
+            val bmp = coverBitmap
+            if (bmp != null) {
+                Image(
+                    bitmap = bmp.asImageBitmap(),
+                    contentDescription = displayTitle,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                )
+            } else {
+                ConsoleCover(Platform.GBA)
+            }
+        } else {
+            ConsoleCover(Platform.GBA)
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(60.dp)
+                .align(Alignment.BottomCenter)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.88f)),
+                    ),
+                ),
+        )
+        Text(
+            text = displayTitle,
+            color = Color.White,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+        )
     }
 }
 

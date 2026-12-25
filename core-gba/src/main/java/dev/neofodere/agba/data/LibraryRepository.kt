@@ -131,8 +131,18 @@ class LibraryRepository(private val context: Context, private val settings: Sett
      */
     @Synchronized
     fun upsert(game: Game) {
-        val games = runCatching { Game.listFromJson(libraryFile.readText()) }.getOrDefault(emptyList())
-            .filterNot { it.id == game.id } + game
+        val rawGames = runCatching { Game.listFromJson(libraryFile.readText()) }.getOrDefault(emptyList())
+        val existing = rawGames.firstOrNull { it.id == game.id }
+        val updatedGame = if (existing != null) {
+            existing.copy(
+                uri = game.uri,
+                fileName = game.fileName,
+                patchUri = game.patchUri ?: existing.patchUri,
+            )
+        } else {
+            game
+        }
+        val games = rawGames.filterNot { it.id == game.id } + updatedGame
         libraryFile.writeText(Game.listToJson(games.sortedBy { it.title.lowercase() }))
     }
 
