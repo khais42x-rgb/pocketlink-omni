@@ -67,7 +67,7 @@ object DsRomIconExtractor {
                 pfd.use { descriptor ->
                     val fileStream = FileInputStream(descriptor.fileDescriptor)
                     val sevenZFile = SevenZFile.builder()
-                        .setMaxMemoryLimitKb(32 * 1024)
+                        .setMaxMemoryLimitKb(calculateMaxMemoryLimitKb())
                         .setSeekableByteChannel(fileStream.channel)
                         .get()
                     sevenZFile.use { archive ->
@@ -84,7 +84,8 @@ object DsRomIconExtractor {
                         iconBitmap
                     }
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                android.util.Log.e("DsRomIconExtractor", "7z icon extraction error for $uri: ${e.javaClass.name}: ${e.message}", e)
                 null
             }
         } else {
@@ -116,6 +117,14 @@ object DsRomIconExtractor {
                 null
             }
         }
+    }
+
+    private fun calculateMaxMemoryLimitKb(): Int {
+        val runtime = Runtime.getRuntime()
+        val maxHeapBytes = runtime.maxMemory()
+        val usedHeapBytes = runtime.totalMemory() - runtime.freeMemory()
+        val availableHeapKb = ((maxHeapBytes - usedHeapBytes - 32L * 1024 * 1024) / 1024).coerceAtLeast(16 * 1024)
+        return availableHeapKb.coerceAtMost(256 * 1024).toInt()
     }
 
     private fun extractIcon(inputStream: InputStream): Bitmap? {

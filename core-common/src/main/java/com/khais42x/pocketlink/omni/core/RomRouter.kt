@@ -70,8 +70,12 @@ object RomRouter {
             }
             pfd.use { descriptor ->
                 val fileStream = FileInputStream(descriptor.fileDescriptor)
+                val runtime = Runtime.getRuntime()
+                val availableHeapKb = ((runtime.maxMemory() - (runtime.totalMemory() - runtime.freeMemory()) - 32L * 1024 * 1024) / 1024).coerceAtLeast(16 * 1024)
+                val maxMemoryLimitKb = availableHeapKb.coerceAtMost(256 * 1024).toInt()
+
                 val sevenZFile = SevenZFile.builder()
-                    .setMaxMemoryLimitKb(128 * 1024)
+                    .setMaxMemoryLimitKb(maxMemoryLimitKb)
                     .setSeekableByteChannel(fileStream.channel)
                     .get()
                 sevenZFile.use { archive ->
