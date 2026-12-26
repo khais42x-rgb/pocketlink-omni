@@ -37,6 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -533,6 +534,7 @@ private fun GamepadPage(settings: Settings, onRemap: () -> Unit) {
 @Composable
 private fun MultiplayerSettingsPage(settings: Settings) {
     val context = LocalContext.current
+    val colors = currentSettingsColors()
     var mode by remember { mutableStateOf(settings.linkMode) }
     var host by remember { mutableStateOf(settings.linkHost) }
     var portText by remember { mutableStateOf(settings.linkPort.toString()) }
@@ -613,48 +615,62 @@ private fun MultiplayerSettingsPage(settings: Settings) {
     if (pickingP2) {
         AlertDialog(
             onDismissRequest = { pickingP2 = false },
-            title = { Text(stringResource(R.string.player_2_rom)) },
+            containerColor = colors.card,
+            title = { Text(stringResource(R.string.player_2_rom), color = colors.text, fontWeight = FontWeight.Bold) },
             text = {
                 Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (localGameId == null) colors.iconBox else Color.Transparent)
                             .clickable {
                                 localGameId = null
                                 settings.linkLocalGameId = null
                                 pickingP2 = false
                             }
-                            .padding(vertical = 10.dp),
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        RadioButton(selected = localGameId == null, onClick = null)
-                        Text(stringResource(R.string.same_as_player_1), modifier = Modifier.padding(start = 10.dp))
+                        RadioButton(
+                            selected = localGameId == null,
+                            onClick = null,
+                            colors = RadioButtonDefaults.colors(selectedColor = colors.accent),
+                        )
+                        Text(stringResource(R.string.same_as_player_1), color = colors.text, modifier = Modifier.padding(start = 12.dp))
                     }
                     gbaGames.forEach { candidate ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (localGameId == candidate.id) colors.iconBox else Color.Transparent)
                                 .clickable {
                                     localGameId = candidate.id
                                     settings.linkLocalGameId = candidate.id
                                     pickingP2 = false
                                 }
-                                .padding(vertical = 10.dp),
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            RadioButton(selected = localGameId == candidate.id, onClick = null)
+                            RadioButton(
+                                selected = localGameId == candidate.id,
+                                onClick = null,
+                                colors = RadioButtonDefaults.colors(selectedColor = colors.accent),
+                            )
                             Text(
                                 candidate.title,
+                                color = colors.text,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(start = 10.dp),
+                                modifier = Modifier.padding(start = 12.dp),
                             )
                         }
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { pickingP2 = false }) { Text(stringResource(R.string.close)) }
+                TextButton(onClick = { pickingP2 = false }) { Text(stringResource(R.string.close), color = colors.accent) }
             },
         )
     }
