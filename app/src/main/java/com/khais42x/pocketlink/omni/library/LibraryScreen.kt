@@ -1026,17 +1026,11 @@ private fun GameGridCard(
             .border(1.dp, Color(0xFF232730), RoundedCornerShape(14.dp))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(bottom = 54.dp),
-        ) {
-            RomArtThumbnail(entry = entry, game = game, coverRevision = coverRevision, title = displayTitle)
-        }
+        RomArtThumbnail(entry = entry, game = game, coverRevision = coverRevision, title = displayTitle)
 
         PlatformBadge(
             text = shortPlatformBadge(entry),
-            modifier = Modifier.align(Alignment.TopStart).padding(6.dp)
+            modifier = Modifier.align(Alignment.TopStart).padding(4.dp)
         )
 
         if (isFavorite) {
@@ -1169,14 +1163,15 @@ private fun GameRow(
 private fun PlatformBadge(text: String, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(4.dp))
             .background(Color.Black.copy(alpha = 0.65f))
-            .padding(horizontal = 6.dp, vertical = 2.dp),
+            .padding(horizontal = 4.dp, vertical = 1.dp),
     ) {
         Text(
             text = text,
             color = Color.White,
-            fontSize = 10.sp,
+            fontSize = 8.sp,
+            lineHeight = 10.sp,
             fontFamily = SpaceGrotesk,
             fontWeight = FontWeight.Bold,
         )
@@ -1212,20 +1207,13 @@ private fun RomArtThumbnail(entry: RomEntry, game: Game?, coverRevision: Int, ti
         }
         val dsBmp = dsIconBitmap
         if (dsBmp != null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(8.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(
-                    bitmap = dsBmp.asImageBitmap(),
-                    contentDescription = title,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit,
-                    filterQuality = FilterQuality.None,
-                )
-            }
+            Image(
+                bitmap = dsBmp.asImageBitmap(),
+                contentDescription = title,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                filterQuality = FilterQuality.None,
+            )
         } else {
             CorePlaceholderBadge("DS", watermelon.surface2, watermelon.green)
         }
