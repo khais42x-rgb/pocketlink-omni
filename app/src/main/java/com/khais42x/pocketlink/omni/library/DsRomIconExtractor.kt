@@ -4,22 +4,50 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
+import android.util.Log
 import androidx.core.graphics.createBitmap
+import java.io.BufferedInputStream
 import java.io.InputStream
 import java.nio.ByteBuffer
+import java.util.zip.ZipInputStream
+import kotlin.math.min
 
 object DsRomIconExtractor {
+    private const val TAG = "DsRomIconExtractor"
+
     fun getRomIcon(context: Context, uri: Uri): Bitmap? {
         return try {
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                extractIcon(stream)
+            context.contentResolver.openInputStream(uri)?.use { rawStream ->
+                val buffered = BufferedInputStream(rawStream, 8192)
+                buffered.mark(8)
+                val magic = ByteArray(4)
+                val readMagic = buffered.read(magic, 0, 4)
+                buffered.reset()
+
+                if (readMagic == 4 && magic[0] == 0x50.toByte() && magic[1] == 0x4B.toByte() && magic[2] == 0x03.toByte() && magic[3] == 0x04.toByte()) {
+                    // ZIP archive stream
+                    val zipStream = ZipInputStream(buffered)
+                    var iconBitmap: Bitmap? = null
+                    while (true) {
+                        val entry = zipStream.nextEntry ?: break
+                        val ext = entry.name.substringAfterLast('.', "").lowercase()
+                        if (!entry.isDirectory && (ext == "nds" || ext == "ndz")) {
+                            iconBitmap = extractIcon(BufferedInputStream(zipStream, 8192), uri.toString())
+                            break
+                        }
+                    }
+                    iconBitmap
+                } else {
+                    extractIcon(buffered, uri.toString())
+                }
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to extract DS icon for $uri: ${e.message}", e)
             null
         }
     }
 
-    private fun extractIcon(inputStream: InputStream): Bitmap? {
+    private fun extractIcon(inputStream: InputStream, uriStr: String): Bitmap? {
         val header = ByteArray(0x70)
         var readBytes = 0
         while (readBytes < header.size) {
@@ -36,13 +64,8 @@ object DsRomIconExtractor {
 
         if (bannerOffset <= 0) return null
 
-        var skipped = 0x70L
-        val targetOffset = bannerOffset.toLong() + 32L
-        while (skipped < targetOffset) {
-            val skipCount = inputStream.skip(targetOffset - skipped)
-            if (skipCount <= 0) break
-            skipped += skipCount
-        }
+        // Skip to banner tile data (bannerOffset + 32)
+        skipStreamBytes(inputStream, bannerOffset.toLong() + 32L - 0x70L)
 
         val tileData = ByteArray(512)
         var tileRead = 0
@@ -95,6 +118,18 @@ object DsRomIconExtractor {
         val bitmap = createBitmap(32, 32)
         bitmap.copyPixelsFromBuffer(ByteBuffer.wrap(pixelsToByteArray(pixels)))
         return bitmap
+    }
+
+    private fun skipStreamBytes(inputStream: InputStream, bytes: Long) {
+        if (bytes <= 0) return
+        val buffer = ByteArray(1024)
+        var remaining = bytes
+        do {
+            val toRead = min(remaining, buffer.size.toLong()).toInt()
+            val read = inputStream.read(buffer, 0, toRead)
+            if (read <= 0) break
+            remaining -= read
+        } while (remaining > 0)
     }
 
     private fun pixelsToByteArray(pixels: IntArray): ByteArray {

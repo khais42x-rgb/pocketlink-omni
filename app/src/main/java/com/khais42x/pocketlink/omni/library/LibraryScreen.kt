@@ -111,20 +111,12 @@ enum class OmniSortMode {
 fun cleanRomTitle(rawTitle: String): String {
     if (rawTitle.isBlank()) return rawTitle
     var name = rawTitle.replace("-", " ").replace("_", " ")
+    name = name.replace(Regex("(?i)\\.(nkit|iso|gcz|rvz|wbfs|nds|agb|gba|gbc|gb|zip)$"), "")
     name = name.replace(Regex("(?i)\\b(usa|europe|japan|en|friends|v1\\.\\d+|v2\\.\\d+)\\b"), "")
     name = name.replace(Regex("[\\[(].*?[\\])]"), "")
     name = name.trim().split("\\s+".toRegex()).joinToString(" ") { word ->
         word.lowercase().replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
     }
-    if (name.contains("Pokemon Black Version 2", ignoreCase = true)) return "Pokémon Black Version 2"
-    if (name.contains("Pokemon White Version 2", ignoreCase = true)) return "Pokémon White Version 2"
-    if (name.contains("Pokemon Black", ignoreCase = true)) return "Pokémon Black"
-    if (name.contains("Pokemon White", ignoreCase = true)) return "Pokémon White"
-    if (name.contains("Pokemon Platinum", ignoreCase = true)) return "Pokémon Platinum"
-    if (name.contains("Pokemon Heartgold", ignoreCase = true)) return "Pokémon HeartGold"
-    if (name.contains("Pokemon Soulsilver", ignoreCase = true)) return "Pokémon SoulSilver"
-    if (name.contains("Pokemon Diamond", ignoreCase = true)) return "Pokémon Diamond"
-    if (name.contains("Pokemon Pearl", ignoreCase = true)) return "Pokémon Pearl"
     return name.ifBlank { rawTitle }
 }
 
@@ -902,6 +894,10 @@ private fun ContinuePlayingCard(
                 .border(1.dp, Color(0xFF232730), RoundedCornerShape(14.dp)),
         ) {
             RomArtThumbnail(entry = entry, game = game, coverRevision = coverRevision, title = displayTitle)
+            PlatformBadge(
+                text = entry.core.label,
+                modifier = Modifier.align(Alignment.TopStart).padding(6.dp)
+            )
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -973,6 +969,11 @@ private fun GameGridCard(
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     ) {
         RomArtThumbnail(entry = entry, game = game, coverRevision = coverRevision, title = displayTitle)
+
+        PlatformBadge(
+            text = entry.core.label,
+            modifier = Modifier.align(Alignment.TopStart).padding(6.dp)
+        )
 
         if (isFavorite) {
             Text(
@@ -1055,6 +1056,10 @@ private fun GameRow(
                     .background(colors.surface2)
             ) {
                 RomArtThumbnail(entry = entry, game = game, coverRevision = coverRevision, title = displayTitle)
+                PlatformBadge(
+                    text = entry.core.label,
+                    modifier = Modifier.align(Alignment.TopStart).padding(3.dp)
+                )
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -1093,6 +1098,24 @@ private fun GameRow(
                 color = colors.green,
             )
         }
+    }
+}
+
+@Composable
+private fun PlatformBadge(text: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(Color.Black.copy(alpha = 0.65f))
+            .padding(horizontal = 5.dp, vertical = 2.dp),
+    ) {
+        Text(
+            text = text,
+            color = Color.White,
+            fontSize = 9.sp,
+            fontFamily = SpaceGrotesk,
+            fontWeight = FontWeight.Bold,
+        )
     }
 }
 
@@ -1194,11 +1217,15 @@ private fun EmptyState(message: String) {
 }
 
 private fun formatPlayDuration(ms: Long): String {
-    if (ms < 60_000L) return "0m"
+    if (ms <= 0L) return "Not played"
     val totalMinutes = ms / 60_000L
     val hours = totalMinutes / 60L
     val minutes = totalMinutes % 60L
-    return if (hours > 0L) "%dh %02dm".format(hours, minutes) else "${minutes}m"
+    return when {
+        hours > 0L -> "%dh %02dm".format(hours, minutes)
+        minutes >= 1L -> "${minutes}m"
+        else -> "<1m"
+    }
 }
 
 private fun formatLastPlayed(timestampMs: Long): String {
