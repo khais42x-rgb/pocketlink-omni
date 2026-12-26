@@ -51,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -208,9 +209,10 @@ private fun SettingsScreen(
     var showRemap by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
     BackHandler(enabled = page != null) { page = null }
+    val colors = settingsColors(settings)
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = colors.bg,
         topBar = {
             AgbaHeader(
                 title = stringResource(page?.title ?: R.string.settings),
@@ -222,12 +224,13 @@ private fun SettingsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .background(colors.bg)
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 12.dp),
+                .padding(bottom = 16.dp),
         ) {
             when (page) {
-                null -> HomePage(versionName, onOpen = { page = it }, onAbout = { showAbout = true })
+                null -> HomePage(versionName, colors, onOpen = { page = it }, onAbout = { showAbout = true })
                 Page.APPEARANCE -> AppearancePage(settings, onLanguageChanged)
                 Page.ROM_FOLDERS -> RomFoldersPage(settings, revision, onPickDirectory, onClearDirectory)
                 Page.VIDEO -> VideoPage(settings)
@@ -242,118 +245,71 @@ private fun SettingsScreen(
     }
 
     if (showRemap) {
-        RemapDialog(settings, revision, capturing, onCapture, onDismiss = { showRemap = false })
+        RemapDialog(settings, revision, capturing, colors, onCapture, onDismiss = { showRemap = false })
     }
     if (showAbout) {
-        AboutDialog(versionName, onDismiss = { showAbout = false })
-    }
-}
-
-private data class SettingsTile(
-    val title: String,
-    val summary: String,
-    @DrawableRes val icon: Int,
-    val onClick: () -> Unit,
-)
-
-@Composable
-private fun HomePage(versionName: String, onOpen: (Page) -> Unit, onAbout: () -> Unit) {
-    val tiles = Page.entries.map { entry ->
-        SettingsTile(
-            title = stringResource(entry.title),
-            summary = stringResource(entry.summary),
-            icon = entry.icon,
-            onClick = { onOpen(entry) },
-        )
-    } + SettingsTile(
-        title = stringResource(R.string.app_version),
-        summary = versionName,
-        icon = R.drawable.ic_chip,
-        onClick = onAbout,
-    )
-
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-    ) {
-        val columns = if (maxWidth >= 360.dp) 2 else 1
-        val rows = tiles.chunked(columns)
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            rows.forEach { rowTiles ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    rowTiles.forEach { tile ->
-                        SettingsGridCard(
-                            tile = tile,
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
-                        )
-                    }
-                    if (rowTiles.size < columns) {
-                        Spacer(Modifier.weight(1f))
-                    }
-                }
-            }
-        }
+        AboutDialog(versionName, colors, onDismiss = { showAbout = false })
     }
 }
 
 @Composable
-private fun SettingsGridCard(tile: SettingsTile, modifier: Modifier = Modifier) {
-    Surface(
-        onClick = tile.onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = containerColor(),
-        modifier = modifier
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp)),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(iconBadgeContainerColor()),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(tile.icon),
-                    contentDescription = null,
-                    tint = iconBadgeContentColor(),
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = tile.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = tile.summary,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+private fun HomeRow(
+    page: Page,
+    onOpen: (Page) -> Unit,
+    colors: SettingsColors,
+) {
+    SettingRow(
+        title = stringResource(page.title),
+        subtitle = stringResource(page.summary),
+        onClick = { onOpen(page) },
+        icon = page.icon,
+        colors = colors,
+        trailing = {
             Icon(
                 painter = painterResource(R.drawable.ic_chevron),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = colors.subtext,
                 modifier = Modifier.size(16.dp),
+            )
+        },
+    )
+}
+
+@Composable
+private fun HomePage(versionName: String, colors: SettingsColors, onOpen: (Page) -> Unit, onAbout: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        // Section 1: General Settings
+        SectionTitle("General", colors)
+        SettingsCard(colors) {
+            HomeRow(Page.APPEARANCE, onOpen, colors)
+            HomeRow(Page.ROM_FOLDERS, onOpen, colors)
+        }
+
+        // Section 2: Game Boy Advance Settings
+        SectionTitle("Game Boy Advance", colors)
+        SettingsCard(colors) {
+            HomeRow(Page.VIDEO, onOpen, colors)
+            HomeRow(Page.AUDIO, onOpen, colors)
+            HomeRow(Page.EMULATION, onOpen, colors)
+            HomeRow(Page.BIOS, onOpen, colors)
+            HomeRow(Page.TOUCH, onOpen, colors)
+            HomeRow(Page.GAMEPAD, onOpen, colors)
+            HomeRow(Page.MULTIPLAYER, onOpen, colors)
+        }
+
+        // Section 3: App Version Footer
+        Spacer(Modifier.height(8.dp))
+        SettingsCard(colors) {
+            SettingRow(
+                title = stringResource(R.string.app_version),
+                subtitle = versionName,
+                onClick = onAbout,
+                icon = R.drawable.ic_chip,
+                colors = colors,
+                trailing = null,
             )
         }
     }
@@ -709,15 +665,19 @@ private fun RemapDialog(
     settings: Settings,
     revision: Int,
     capturing: PadAction?,
+    colors: SettingsColors,
     onCapture: (PadAction?) -> Unit,
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = { if (capturing == null) onDismiss() else onCapture(null) },
+        containerColor = colors.card,
         title = {
             Text(
                 if (capturing == null) stringResource(R.string.remap_title)
                 else stringResource(R.string.remap_press, stringResource(capturing.label)),
+                color = colors.text,
+                fontWeight = FontWeight.Bold,
             )
         },
         text = {
@@ -729,21 +689,22 @@ private fun RemapDialog(
                             title = stringResource(action.label),
                             subtitle = if (code == KeyEvent.KEYCODE_UNKNOWN) stringResource(R.string.unbound) else KeyEvent.keyCodeToString(code).removePrefix("KEYCODE_"),
                             onClick = { onCapture(action) },
+                            colors = colors,
                         )
                     }
                 }
             } else {
-                Text(stringResource(R.string.remap_hint))
+                Text(stringResource(R.string.remap_hint), color = colors.subtext)
             }
         },
         confirmButton = {
             if (capturing == null) {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.close), color = colors.subtext) }
             } else {
                 TextButton(onClick = {
                     settings.setPadBinding(capturing, KeyEvent.KEYCODE_UNKNOWN)
                     onCapture(null)
-                }) { Text(stringResource(R.string.unbind)) }
+                }) { Text(stringResource(R.string.unbind), color = colors.accent) }
             }
         },
         dismissButton = {
@@ -751,27 +712,28 @@ private fun RemapDialog(
                 TextButton(onClick = {
                     settings.resetPadBindings()
                     onDismiss()
-                }) { Text(stringResource(R.string.reset_all)) }
+                }) { Text(stringResource(R.string.reset_all), color = Color(0xFFF44336)) }
             } else {
-                TextButton(onClick = { onCapture(null) }) { Text(stringResource(R.string.cancel)) }
+                TextButton(onClick = { onCapture(null) }) { Text(stringResource(R.string.cancel), color = colors.subtext) }
             }
         },
     )
 }
 
 @Composable
-private fun AboutDialog(versionName: String, onDismiss: () -> Unit) {
+private fun AboutDialog(versionName: String, colors: SettingsColors, onDismiss: () -> Unit) {
     val links = LocalUriHandler.current
     var license by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = { if (license == null) onDismiss() else license = null },
-        title = { Text(if (license == null) stringResource(R.string.about_title) else stringResource(R.string.licenses)) },
+        containerColor = colors.card,
+        title = { Text(if (license == null) stringResource(R.string.about_title) else stringResource(R.string.licenses), color = colors.text, fontWeight = FontWeight.Bold) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 val text = license
                 if (text != null) {
-                    Text(text)
+                    Text(text, color = colors.text)
                 } else {
                     Image(
                         painter = painterResource(R.drawable.agba_logo),
@@ -779,18 +741,18 @@ private fun AboutDialog(versionName: String, onDismiss: () -> Unit) {
                         contentScale = ContentScale.Fit,
                         modifier = Modifier.width(150.dp).padding(bottom = 12.dp),
                     )
-                    Text(stringResource(R.string.about_version, versionName), fontWeight = FontWeight.SemiBold)
-                    Text(stringResource(R.string.about_text), modifier = Modifier.padding(top = 8.dp))
-                    TextButton(onClick = { links.openUri("https://github.com/neofodere/agba") }) { Text(stringResource(R.string.agba_repo)) }
-                    TextButton(onClick = { links.openUri("https://github.com/mgba-emu/mgba") }) { Text(stringResource(R.string.mgba_repo)) }
-                    TextButton(onClick = { license = readLicense(context, "mgba-MPL-2.0.txt") }) { Text(stringResource(R.string.license)) }
-                    TextButton(onClick = { license = readLicense(context, "inih-BSD-3-Clause.txt") }) { Text(stringResource(R.string.inih_license)) }
+                    Text(stringResource(R.string.about_version, versionName), color = colors.text, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.about_text), color = colors.subtext, modifier = Modifier.padding(top = 8.dp))
+                    TextButton(onClick = { links.openUri("https://github.com/neofodere/agba") }) { Text(stringResource(R.string.agba_repo), color = colors.accent) }
+                    TextButton(onClick = { links.openUri("https://github.com/mgba-emu/mgba") }) { Text(stringResource(R.string.mgba_repo), color = colors.accent) }
+                    TextButton(onClick = { license = readLicense(context, "mgba-MPL-2.0.txt") }) { Text(stringResource(R.string.license), color = colors.accent) }
+                    TextButton(onClick = { license = readLicense(context, "inih-BSD-3-Clause.txt") }) { Text(stringResource(R.string.inih_license), color = colors.accent) }
                 }
             }
         },
         confirmButton = {
             TextButton(onClick = { if (license == null) onDismiss() else license = null }) {
-                Text(stringResource(if (license == null) R.string.close else R.string.back))
+                Text(stringResource(if (license == null) R.string.close else R.string.back), color = colors.accent)
             }
         },
     )
