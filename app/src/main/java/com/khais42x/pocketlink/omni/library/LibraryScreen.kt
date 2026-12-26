@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -57,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -70,6 +72,8 @@ import androidx.compose.ui.unit.sp
 import com.khais42x.pocketlink.omni.R
 import com.khais42x.pocketlink.omni.core.CoreId
 import com.khais42x.pocketlink.omni.core.CoreRegistry
+import com.khais42x.pocketlink.omni.ui.Manrope
+import com.khais42x.pocketlink.omni.ui.SpaceGrotesk
 import com.khais42x.pocketlink.omni.ui.WatermelonCard
 import com.khais42x.pocketlink.omni.ui.WatermelonRowSeparator
 import com.khais42x.pocketlink.omni.ui.WatermelonSectionLabel
@@ -104,6 +108,26 @@ enum class OmniSortMode {
     MOST_PLAYED
 }
 
+fun cleanRomTitle(rawTitle: String): String {
+    if (rawTitle.isBlank()) return rawTitle
+    var name = rawTitle.replace("-", " ").replace("_", " ")
+    name = name.replace(Regex("(?i)\\b(usa|europe|japan|en|friends|v1\\.\\d+|v2\\.\\d+)\\b"), "")
+    name = name.replace(Regex("[\\[(].*?[\\])]"), "")
+    name = name.trim().split("\\s+".toRegex()).joinToString(" ") { word ->
+        word.lowercase().replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+    }
+    if (name.contains("Pokemon Black Version 2", ignoreCase = true)) return "Pokémon Black Version 2"
+    if (name.contains("Pokemon White Version 2", ignoreCase = true)) return "Pokémon White Version 2"
+    if (name.contains("Pokemon Black", ignoreCase = true)) return "Pokémon Black"
+    if (name.contains("Pokemon White", ignoreCase = true)) return "Pokémon White"
+    if (name.contains("Pokemon Platinum", ignoreCase = true)) return "Pokémon Platinum"
+    if (name.contains("Pokemon Heartgold", ignoreCase = true)) return "Pokémon HeartGold"
+    if (name.contains("Pokemon Soulsilver", ignoreCase = true)) return "Pokémon SoulSilver"
+    if (name.contains("Pokemon Diamond", ignoreCase = true)) return "Pokémon Diamond"
+    if (name.contains("Pokemon Pearl", ignoreCase = true)) return "Pokémon Pearl"
+    return name.ifBlank { rawTitle }
+}
+
 @Composable
 fun LibraryScreen(
     viewModel: ShellViewModel,
@@ -129,9 +153,11 @@ fun LibraryScreen(
     var searchQuery by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf(OmniFilter.ALL) }
     var sortMode by remember { mutableStateOf(OmniSortMode.ALPHA) }
+    var favoritesRevision by remember { mutableIntStateOf(0) }
 
     var selectedActionEntry by remember { mutableStateOf<RomEntry?>(null) }
     var selectedActionGame by remember { mutableStateOf<Game?>(null) }
+    var selectedNonGbaEntry by remember { mutableStateOf<RomEntry?>(null) }
     var renameGameTarget by remember { mutableStateOf<Game?>(null) }
     var showMultiplayerDialog by remember { mutableStateOf(false) }
 
@@ -169,7 +195,7 @@ fun LibraryScreen(
     }
 
     // Filter and Sort entries
-    val filteredGames = remember(viewModel.visibleGames, selectedFilter, searchQuery, gamesMap) {
+    val filteredGames = remember(viewModel.visibleGames, selectedFilter, searchQuery, gamesMap, favoritesRevision) {
         viewModel.visibleGames.filter { entry ->
             val resolved = GameIdResolver.resolve(entry.name, entry.innerExtension)
             val matchesFilter = when (selectedFilter) {
@@ -190,7 +216,8 @@ fun LibraryScreen(
         when (sortMode) {
             OmniSortMode.ALPHA -> filteredGames.sortedBy { entry ->
                 val resolved = GameIdResolver.resolve(entry.name, entry.innerExtension)
-                (gamesMap[resolved.gameId]?.title ?: entry.title).lowercase()
+                val title = gamesMap[resolved.gameId]?.title ?: entry.title
+                cleanRomTitle(title).lowercase()
             }
             OmniSortMode.RECENT -> filteredGames.sortedByDescending { entry ->
                 val resolved = GameIdResolver.resolve(entry.name, entry.innerExtension)
@@ -259,12 +286,14 @@ fun LibraryScreen(
                         Spacer(Modifier.width(10.dp))
                         Text(
                             text = "PocketLink ",
+                            fontFamily = SpaceGrotesk,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
                             color = colors.text,
                         )
                         Text(
                             text = "Omni",
+                            fontFamily = SpaceGrotesk,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF38BDF8), // Watermelon DS Sky Blue Accent
@@ -374,149 +403,230 @@ fun LibraryScreen(
                     viewModel.scanning && viewModel.games.isEmpty() ->
                         CircularProgressIndicator(Modifier.align(Alignment.Center), color = colors.green)
                     sortedGames.isEmpty() -> EmptyState(stringResource(R.string.omni_empty_no_games))
-                    else -> Column(Modifier.fillMaxSize()) {
-                        // "Continue playing" Section
+                    viewMode == ViewMode.COVERS -> LazyVerticalGrid(
+                        columns = GridCells.Adaptive(115.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        // Section 1: Continue playing header & horizontal row
                         if (recentEntries.isNotEmpty() && !searchOpen && selectedFilter == OmniFilter.ALL) {
-                            WatermelonSectionLabel("Continue playing", modifier = Modifier.padding(horizontal = 16.dp))
-                            LazyRow(
-                                contentPadding = PaddingValues(horizontal = 16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                items(recentEntries, key = { "recent-${it.uri}" }) { entry ->
-                                    val resolved = GameIdResolver.resolve(entry.name, entry.innerExtension)
-                                    val game = gamesMap[resolved.gameId]
-                                    val stats = playStatsMap[resolved.gameId]
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                WatermelonSectionLabel("Continue playing")
+                            }
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    items(recentEntries, key = { "recent-${it.uri}" }) { entry ->
+                                        val resolved = GameIdResolver.resolve(entry.name, entry.innerExtension)
+                                        val game = gamesMap[resolved.gameId]
+                                        val stats = playStatsMap[resolved.gameId]
+                                        val displayTitle = cleanRomTitle(game?.title ?: entry.title)
 
-                                    ContinuePlayingCard(
-                                        entry = entry,
-                                        displayTitle = game?.title ?: entry.title,
-                                        game = game,
-                                        stats = stats,
-                                        coverRevision = coverRevision,
-                                        onClick = { onLaunch(entry) },
-                                        onLongClick = {
-                                            if (entry.core == CoreId.GBA) {
-                                                val g = game ?: Game(
-                                                    id = resolved.gameId,
-                                                    title = resolved.baseName,
-                                                    platform = resolved.platform ?: Platform.GBA,
-                                                    uri = entry.uri.toString(),
-                                                    fileName = entry.name,
-                                                    patchUri = entry.patch?.toString(),
-                                                )
-                                                agbaApp.library.upsert(g)
-                                                selectedActionEntry = entry
-                                                selectedActionGame = g
-                                            }
-                                        },
-                                    )
+                                        ContinuePlayingCard(
+                                            entry = entry,
+                                            displayTitle = displayTitle,
+                                            game = game,
+                                            stats = stats,
+                                            coverRevision = coverRevision,
+                                            onClick = { onLaunch(entry) },
+                                            onLongClick = {
+                                                if (entry.core == CoreId.GBA) {
+                                                    val g = game ?: Game(
+                                                        id = resolved.gameId,
+                                                        title = resolved.baseName,
+                                                        platform = resolved.platform ?: Platform.GBA,
+                                                        uri = entry.uri.toString(),
+                                                        fileName = entry.name,
+                                                        patchUri = entry.patch?.toString(),
+                                                    )
+                                                    agbaApp.library.upsert(g)
+                                                    selectedActionEntry = entry
+                                                    selectedActionGame = g
+                                                } else {
+                                                    selectedNonGbaEntry = entry
+                                                }
+                                            },
+                                        )
+                                    }
                                 }
                             }
                         }
 
-                        // "All games" Section Header & Sort Controls
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            WatermelonSectionLabel("All games", modifier = Modifier.weight(1f))
+                        // Section 2: All games section header + sort pills + count
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                WatermelonSectionLabel("All games", modifier = Modifier.weight(1f))
 
-                            // Sort Pills
-                            SortPill("A-Z ↑", selected = sortMode == OmniSortMode.ALPHA) { sortMode = OmniSortMode.ALPHA }
-                            Spacer(Modifier.width(6.dp))
-                            SortPill("RECENT", selected = sortMode == OmniSortMode.RECENT) { sortMode = OmniSortMode.RECENT }
-                            Spacer(Modifier.width(6.dp))
-                            SortPill("MOST PLAYED", selected = sortMode == OmniSortMode.MOST_PLAYED) { sortMode = OmniSortMode.MOST_PLAYED }
+                                SortPill("A-Z ↑", selected = sortMode == OmniSortMode.ALPHA) { sortMode = OmniSortMode.ALPHA }
+                                Spacer(Modifier.width(6.dp))
+                                SortPill("RECENT", selected = sortMode == OmniSortMode.RECENT) { sortMode = OmniSortMode.RECENT }
+                                Spacer(Modifier.width(6.dp))
+                                SortPill("MOST PLAYED", selected = sortMode == OmniSortMode.MOST_PLAYED) { sortMode = OmniSortMode.MOST_PLAYED }
 
-                            Spacer(Modifier.width(10.dp))
-                            Text(
-                                text = "${sortedGames.size} games",
-                                color = colors.text3,
-                                fontSize = 11.sp,
-                                fontFamily = FontFamily.Monospace,
+                                Spacer(Modifier.width(10.dp))
+                                Text(
+                                    text = "${sortedGames.size} games",
+                                    color = colors.text3,
+                                    fontSize = 11.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                )
+                            }
+                        }
+
+                        // Section 3: Game Grid Cards
+                        items(sortedGames, key = { it.uri.toString() }) { entry ->
+                            val isGba = entry.core == CoreId.GBA
+                            val resolved = GameIdResolver.resolve(entry.name, entry.innerExtension)
+                            val existingGame = if (isGba) gamesMap[resolved.gameId] else null
+                            val isFav = isFavorite(resolved.gameId)
+                            val displayTitle = cleanRomTitle(existingGame?.title ?: entry.title)
+
+                            GameGridCard(
+                                entry = entry,
+                                displayTitle = displayTitle,
+                                game = existingGame,
+                                coverRevision = coverRevision,
+                                isFavorite = isFav,
+                                playTimeMs = playStatsMap[resolved.gameId]?.playTimeMs ?: 0L,
+                                onClick = { onLaunch(entry) },
+                                onLongClick = {
+                                    if (isGba) {
+                                        val g = existingGame ?: Game(
+                                            id = resolved.gameId,
+                                            title = resolved.baseName,
+                                            platform = resolved.platform ?: Platform.GBA,
+                                            uri = entry.uri.toString(),
+                                            fileName = entry.name,
+                                            patchUri = entry.patch?.toString(),
+                                        )
+                                        agbaApp.library.upsert(g)
+                                        selectedActionEntry = entry
+                                        selectedActionGame = g
+                                    } else {
+                                        selectedNonGbaEntry = entry
+                                    }
+                                },
                             )
                         }
+                    }
+                    else -> LazyColumn(
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        // Section 1: Continue playing
+                        if (recentEntries.isNotEmpty() && !searchOpen && selectedFilter == OmniFilter.ALL) {
+                            item {
+                                WatermelonSectionLabel("Continue playing")
+                            }
+                            item {
+                                LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    items(recentEntries, key = { "recent-${it.uri}" }) { entry ->
+                                        val resolved = GameIdResolver.resolve(entry.name, entry.innerExtension)
+                                        val game = gamesMap[resolved.gameId]
+                                        val stats = playStatsMap[resolved.gameId]
+                                        val displayTitle = cleanRomTitle(game?.title ?: entry.title)
 
-                        // Game List or Grid
-                        if (viewMode == ViewMode.COVERS) {
-                            LazyVerticalGrid(
-                                columns = GridCells.Adaptive(115.dp),
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                                modifier = Modifier.fillMaxSize(),
-                            ) {
-                                items(sortedGames, key = { it.uri.toString() }) { entry ->
-                                    val isGba = entry.core == CoreId.GBA
-                                    val resolved = GameIdResolver.resolve(entry.name, entry.innerExtension)
-                                    val existingGame = if (isGba) gamesMap[resolved.gameId] else null
-                                    val isFav = isFavorite(resolved.gameId)
-
-                                    GameGridCard(
-                                        entry = entry,
-                                        displayTitle = existingGame?.title ?: entry.title,
-                                        game = existingGame,
-                                        coverRevision = coverRevision,
-                                        isFavorite = isFav,
-                                        playTimeMs = playStatsMap[resolved.gameId]?.playTimeMs ?: 0L,
-                                        onClick = { onLaunch(entry) },
-                                        onLongClick = {
-                                            if (isGba) {
-                                                val g = existingGame ?: Game(
-                                                    id = resolved.gameId,
-                                                    title = resolved.baseName,
-                                                    platform = resolved.platform ?: Platform.GBA,
-                                                    uri = entry.uri.toString(),
-                                                    fileName = entry.name,
-                                                    patchUri = entry.patch?.toString(),
-                                                )
-                                                agbaApp.library.upsert(g)
-                                                selectedActionEntry = entry
-                                                selectedActionGame = g
-                                            }
-                                        },
-                                    )
+                                        ContinuePlayingCard(
+                                            entry = entry,
+                                            displayTitle = displayTitle,
+                                            game = game,
+                                            stats = stats,
+                                            coverRevision = coverRevision,
+                                            onClick = { onLaunch(entry) },
+                                            onLongClick = {
+                                                if (entry.core == CoreId.GBA) {
+                                                    val g = game ?: Game(
+                                                        id = resolved.gameId,
+                                                        title = resolved.baseName,
+                                                        platform = resolved.platform ?: Platform.GBA,
+                                                        uri = entry.uri.toString(),
+                                                        fileName = entry.name,
+                                                        patchUri = entry.patch?.toString(),
+                                                    )
+                                                    agbaApp.library.upsert(g)
+                                                    selectedActionEntry = entry
+                                                    selectedActionGame = g
+                                                } else {
+                                                    selectedNonGbaEntry = entry
+                                                }
+                                            },
+                                        )
+                                    }
                                 }
                             }
-                        } else {
-                            LazyColumn(
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                items(sortedGames, key = { it.uri.toString() }) { entry ->
-                                    val isGba = entry.core == CoreId.GBA
-                                    val resolved = GameIdResolver.resolve(entry.name, entry.innerExtension)
-                                    val existingGame = if (isGba) gamesMap[resolved.gameId] else null
-                                    val isFav = isFavorite(resolved.gameId)
+                        }
 
-                                    GameRow(
-                                        entry = entry,
-                                        displayTitle = existingGame?.title ?: entry.title,
-                                        game = existingGame,
-                                        coverRevision = coverRevision,
-                                        isFavorite = isFav,
-                                        playTimeMs = playStatsMap[resolved.gameId]?.playTimeMs ?: 0L,
-                                        onClick = { onLaunch(entry) },
-                                        onLongClick = {
-                                            if (isGba) {
-                                                val g = existingGame ?: Game(
-                                                    id = resolved.gameId,
-                                                    title = resolved.baseName,
-                                                    platform = resolved.platform ?: Platform.GBA,
-                                                    uri = entry.uri.toString(),
-                                                    fileName = entry.name,
-                                                    patchUri = entry.patch?.toString(),
-                                                )
-                                                agbaApp.library.upsert(g)
-                                                selectedActionEntry = entry
-                                                selectedActionGame = g
-                                            }
-                                        },
-                                    )
-                                }
+                        // Section 2: All games header + sort pills + count
+                        item {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                WatermelonSectionLabel("All games", modifier = Modifier.weight(1f))
+
+                                SortPill("A-Z ↑", selected = sortMode == OmniSortMode.ALPHA) { sortMode = OmniSortMode.ALPHA }
+                                Spacer(Modifier.width(6.dp))
+                                SortPill("RECENT", selected = sortMode == OmniSortMode.RECENT) { sortMode = OmniSortMode.RECENT }
+                                Spacer(Modifier.width(6.dp))
+                                SortPill("MOST PLAYED", selected = sortMode == OmniSortMode.MOST_PLAYED) { sortMode = OmniSortMode.MOST_PLAYED }
+
+                                Spacer(Modifier.width(10.dp))
+                                Text(
+                                    text = "${sortedGames.size} games",
+                                    color = colors.text3,
+                                    fontSize = 11.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                )
                             }
+                        }
+
+                        // Section 3: Game List Rows
+                        items(sortedGames, key = { it.uri.toString() }) { entry ->
+                            val isGba = entry.core == CoreId.GBA
+                            val resolved = GameIdResolver.resolve(entry.name, entry.innerExtension)
+                            val existingGame = if (isGba) gamesMap[resolved.gameId] else null
+                            val isFav = isFavorite(resolved.gameId)
+                            val displayTitle = cleanRomTitle(existingGame?.title ?: entry.title)
+
+                            GameRow(
+                                entry = entry,
+                                displayTitle = displayTitle,
+                                game = existingGame,
+                                coverRevision = coverRevision,
+                                isFavorite = isFav,
+                                playTimeMs = playStatsMap[resolved.gameId]?.playTimeMs ?: 0L,
+                                onClick = { onLaunch(entry) },
+                                onLongClick = {
+                                    if (isGba) {
+                                        val g = existingGame ?: Game(
+                                            id = resolved.gameId,
+                                            title = resolved.baseName,
+                                            platform = resolved.platform ?: Platform.GBA,
+                                            uri = entry.uri.toString(),
+                                            fileName = entry.name,
+                                            patchUri = entry.patch?.toString(),
+                                        )
+                                        agbaApp.library.upsert(g)
+                                        selectedActionEntry = entry
+                                        selectedActionGame = g
+                                    } else {
+                                        selectedNonGbaEntry = entry
+                                    }
+                                },
+                            )
                         }
                     }
                 }
@@ -524,13 +634,14 @@ fun LibraryScreen(
         }
     }
 
-    // Per-game Options Dialog
+    // Per-game Options Dialog (GBA)
     selectedActionGame?.let { game ->
         val hasCover = agbaApp.library.coverFile(game.id).exists()
         val fav = isFavorite(game.id)
         GameActionsDialog(
             game = game,
             hasCover = hasCover,
+            isFavorite = fav,
             onDismiss = {
                 selectedActionGame = null
                 selectedActionEntry = null
@@ -580,6 +691,66 @@ fun LibraryScreen(
                 selectedActionGame = null
                 selectedActionEntry = null
                 showMultiplayerDialog = true
+            },
+            onToggleFavorite = {
+                onToggleFavorite(game.id)
+                favoritesRevision++
+            },
+        )
+    }
+
+    // Small Options Dialog for Non-GBA Games (DS & GameCube)
+    selectedNonGbaEntry?.let { entry ->
+        val resolved = GameIdResolver.resolve(entry.name, entry.innerExtension)
+        val fav = isFavorite(resolved.gameId)
+        val displayTitle = cleanRomTitle(entry.title)
+
+        AlertDialog(
+            onDismissRequest = { selectedNonGbaEntry = null },
+            title = {
+                Text(
+                    displayTitle,
+                    fontFamily = SpaceGrotesk,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Play Game",
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(colors.surface2)
+                            .clickable {
+                                selectedNonGbaEntry = null
+                                onLaunch(entry)
+                            }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                    )
+                    Text(
+                        text = if (fav) "★ Remove from Favorites" else "★ Add to Favorites",
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(colors.surface2)
+                            .clickable {
+                                onToggleFavorite(resolved.gameId)
+                                favoritesRevision++
+                                selectedNonGbaEntry = null
+                            }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { selectedNonGbaEntry = null }) {
+                    Text("Close", color = colors.text2)
+                }
             },
         )
     }
@@ -639,6 +810,7 @@ private fun MultiplayerPillButton(onClick: () -> Unit) {
         Text(
             text = "Multiplayer",
             color = colors.text,
+            fontFamily = SpaceGrotesk,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
         )
@@ -673,6 +845,7 @@ private fun FilterChipsRow(selected: OmniFilter, onSelect: (OmniFilter) -> Unit)
                 Text(
                     text = label,
                     color = if (active) Color.White else watermelon.text,
+                    fontFamily = SpaceGrotesk,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                 )
@@ -694,6 +867,7 @@ private fun SortPill(label: String, selected: Boolean, onClick: () -> Unit) {
         Text(
             text = label,
             color = if (selected) Color.Black else colors.text2,
+            fontFamily = SpaceGrotesk,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
         )
@@ -760,6 +934,7 @@ private fun ContinuePlayingCard(
         Text(
             text = displayTitle,
             color = colors.text,
+            fontFamily = SpaceGrotesk,
             fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
@@ -830,6 +1005,7 @@ private fun GameGridCard(
             Text(
                 text = displayTitle,
                 color = Color.White,
+                fontFamily = SpaceGrotesk,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
@@ -886,6 +1062,7 @@ private fun GameRow(
                     Text(
                         displayTitle,
                         style = MaterialTheme.typography.titleMedium,
+                        fontFamily = SpaceGrotesk,
                         fontWeight = FontWeight.Bold,
                         color = colors.text,
                         maxLines = 1,
@@ -935,6 +1112,7 @@ private fun RomArtThumbnail(entry: RomEntry, game: Game?, coverRevision: Int, ti
                 contentDescription = title,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
+                filterQuality = FilterQuality.None,
             )
         } else {
             CorePlaceholderBadge("DS", watermelon.surface2, watermelon.green)
@@ -972,6 +1150,7 @@ private fun CorePlaceholderBadge(text: String, bgColor: Color, textColor: Color)
         Text(
             text = text,
             color = textColor,
+            fontFamily = SpaceGrotesk,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
         )

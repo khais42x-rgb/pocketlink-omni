@@ -892,6 +892,7 @@ private fun GameArt(game: Game, viewModel: LibraryViewModel, modifier: Modifier)
 fun GameActionsDialog(
     game: Game,
     hasCover: Boolean,
+    isFavorite: Boolean = false,
     onDismiss: () -> Unit,
     onPlay: () -> Unit,
     onPickCover: () -> Unit,
@@ -902,6 +903,7 @@ fun GameActionsDialog(
     onImportSave: () -> Unit,
     onExportSave: () -> Unit,
     onMultiplayer: (() -> Unit)? = null,
+    onToggleFavorite: (() -> Unit)? = null,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -909,6 +911,9 @@ fun GameActionsDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionRow(stringResource(R.string.play), onPlay)
+                if (onToggleFavorite != null) {
+                    ActionRow(if (isFavorite) "★ Remove from Favorites" else "★ Add to Favorites", onToggleFavorite)
+                }
                 ActionRow(stringResource(R.string.rename), onRename)
                 ActionRow(stringResource(R.string.set_cover), onPickCover)
                 if (hasCover) ActionRow(stringResource(R.string.remove_cover), onRemoveCover)
