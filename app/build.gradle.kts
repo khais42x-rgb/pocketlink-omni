@@ -71,6 +71,10 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.ui)
     implementation(libs.kotlin.coroutines)
+    implementation(libs.commons.compress)
+    implementation(libs.compose.material3)
+    implementation(libs.compose.ui)
+    implementation(libs.kotlin.coroutines)
 
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 }

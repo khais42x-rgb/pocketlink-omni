@@ -1,5 +1,7 @@
 package com.khais42x.pocketlink.omni.core
 
+import org.apache.commons.compress.archivers.sevenz.SevenZFile
+import java.io.File
 import java.io.InputStream
 import java.util.zip.ZipInputStream
 
@@ -18,7 +20,7 @@ object RomRouter {
     }
 
     /** Archive formats whose contents are checked to find the right core. */
-    val archiveExtensions: Set<String> = setOf("zip")
+    val archiveExtensions: Set<String> = setOf("zip", "7z")
 
     /** Soft-patch formats looked for next to a game file. */
     val patchExtensions: Set<String> = setOf("ips", "ups", "bps")
@@ -32,19 +34,41 @@ object RomRouter {
     fun isArchive(fileName: String): Boolean = extensionOf(fileName) in archiveExtensions
 
     /**
-     * Looks at the first few entries of a zip archive and returns the extension of the
+     * Looks at entries of a zip or 7z archive and returns the extension of the
      * first file that a core can open, or null. Reads entry headers only.
      */
-    fun sniffZip(input: InputStream, maxEntries: Int = 8): String? {
-        ZipInputStream(input.buffered()).use { zip ->
-            repeat(maxEntries) {
-                val entry = zip.nextEntry ?: return null
-                if (!entry.isDirectory) {
-                    val extension = extensionOf(entry.name.substringAfterLast('/'))
-                    if (coreFor(extension) != null) return extension
+    fun sniffZip(input: InputStream, maxEntries: Int = 100): String? {
+        runCatching {
+            ZipInputStream(input.buffered()).use { zip ->
+                var count = 0
+                while (count < maxEntries) {
+                    val entry = zip.nextEntry ?: break
+                    count++
+                    if (!entry.isDirectory) {
+                        val extension = extensionOf(entry.name.substringAfterLast('/'))
+                        if (coreFor(extension) != null) return extension
+                    }
                 }
             }
         }
         return null
+    }
+
+    fun sniff7z(file: File, maxEntries: Int = 100): String? {
+        return runCatching {
+            SevenZFile.Builder().setFile(file).get().use { sevenZ ->
+                var count = 0
+                var entry = sevenZ.nextEntry
+                while (entry != null && count < maxEntries) {
+                    count++
+                    if (!entry.isDirectory) {
+                        val extension = extensionOf(entry.name.substringAfterLast('/'))
+                        if (coreFor(extension) != null) return extension
+                    }
+                    entry = sevenZ.nextEntry
+                }
+            }
+            null
+        }.getOrNull()
     }
 }

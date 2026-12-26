@@ -4,8 +4,11 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import android.util.Log
 import com.khais42x.pocketlink.omni.core.CoreId
 import com.khais42x.pocketlink.omni.core.RomRouter
+import java.io.File
+import java.io.FileInputStream
 
 /** A game file found in one of the user's ROM folders. */
 data class RomEntry(
@@ -57,14 +60,33 @@ class RomScanner(private val context: Context) {
     }
 
     private fun route(name: String, uri: Uri): Pair<CoreId, String?>? {
+        val ext = RomRouter.extensionOf(name)
         if (RomRouter.isArchive(name)) {
-            val inner = runCatching {
-                context.contentResolver.openInputStream(uri)?.use(RomRouter::sniffZip)
-            }.getOrNull() ?: return null
+            var inner: String? = null
+            if (ext == "zip") {
+                inner = runCatching {
+                    context.contentResolver.openInputStream(uri)?.use(RomRouter::sniffZip)
+                }.getOrNull()
+            }
+            if (inner == null && (ext == "7z" || ext == "zip")) {
+                inner = runCatching {
+                    val pfd = context.contentResolver.openFileDescriptor(uri, "r") ?: return@runCatching null
+                    pfd.use { descriptor ->
+                        val tempFile = File(context.cacheDir, "scan_temp_${uri.toString().hashCode()}.$ext")
+                        FileInputStream(descriptor.fileDescriptor).use { input ->
+                            tempFile.outputStream().use { output -> input.copyTo(output) }
+                        }
+                        val result = RomRouter.sniff7z(tempFile)
+                        tempFile.delete()
+                        result
+                    }
+                }.getOrNull()
+            }
+            if (inner == null) return null
             val core = RomRouter.coreFor(inner) ?: return null
             return core to inner
         }
-        val core = RomRouter.coreFor(RomRouter.extensionOf(name)) ?: return null
+        val core = RomRouter.coreFor(ext) ?: return null
         return core to null
     }
 

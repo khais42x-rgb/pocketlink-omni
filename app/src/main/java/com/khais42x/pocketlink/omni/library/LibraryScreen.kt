@@ -111,7 +111,7 @@ enum class OmniSortMode {
 fun cleanRomTitle(rawTitle: String): String {
     if (rawTitle.isBlank()) return rawTitle
     var name = rawTitle.replace("-", " ").replace("_", " ")
-    name = name.replace(Regex("(?i)\\.(nkit|iso|gcz|rvz|wbfs|nds|agb|gba|gbc|gb|zip)$"), "")
+    name = name.replace(Regex("(?i)\\.(nkit|iso|gcz|rvz|wbfs|nds|agb|gba|gbc|gb|zip|7z)$"), "")
     name = name.replace(Regex("(?i)\\b(usa|europe|japan|en|friends|v1\\.\\d+|v2\\.\\d+)\\b"), "")
     name = name.replace(Regex("[\\[(].*?[\\])]"), "")
     name = name.trim().split("\\s+".toRegex()).joinToString(" ") { word ->
@@ -222,11 +222,15 @@ fun LibraryScreen(
         }
     }
 
-    val recentEntries = remember(viewModel.visibleGames, recentIds, gamesMap) {
-        val byId = viewModel.visibleGames.associateBy { entry ->
-            GameIdResolver.resolve(entry.name, entry.innerExtension).gameId
-        }
-        recentIds.mapNotNull(byId::get).take(10)
+    val recentEntries = remember(viewModel.visibleGames, recentIds, playStatsMap, gamesMap) {
+        viewModel.visibleGames.filter { entry ->
+            val resolved = GameIdResolver.resolve(entry.name, entry.innerExtension)
+            val stats = playStatsMap[resolved.gameId]
+            (stats?.lastPlayedMs ?: 0L) > 0L || recentIds.contains(resolved.gameId)
+        }.sortedByDescending { entry ->
+            val resolved = GameIdResolver.resolve(entry.name, entry.innerExtension)
+            playStatsMap[resolved.gameId]?.lastPlayedMs ?: 0L
+        }.take(10)
     }
 
     Scaffold(
@@ -271,7 +275,7 @@ fun LibraryScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Image(
-                            painter = painterResource(dev.neofodere.agba.R.drawable.ic_console_gba),
+                            painter = painterResource(R.mipmap.omni_ic_launcher),
                             contentDescription = null,
                             modifier = Modifier.size(24.dp),
                         )
@@ -691,10 +695,21 @@ fun LibraryScreen(
         )
     }
 
-    // Small Options Dialog for Non-GBA Games (DS & GameCube)
+    // Options Dialog for Non-GBA Games (DS & GameCube)
     selectedNonGbaEntry?.let { entry ->
         val resolved = GameIdResolver.resolve(entry.name, entry.innerExtension)
-        val fav = isFavorite(resolved.gameId)
+        val gameId = resolved.gameId
+        val baseName = entry.name.substringBeforeLast('.', entry.name)
+        val game = Game(
+            id = gameId,
+            title = baseName,
+            platform = resolved.platform ?: Platform.GBA,
+            uri = entry.uri.toString(),
+            fileName = entry.name,
+            patchUri = entry.patch?.toString(),
+        )
+        val hasCover = agbaApp.library.coverFile(gameId).exists()
+        val fav = isFavorite(gameId)
         val displayTitle = cleanRomTitle(entry.title)
 
         AlertDialog(
@@ -731,12 +746,40 @@ fun LibraryScreen(
                             .clip(RoundedCornerShape(14.dp))
                             .background(colors.surface2)
                             .clickable {
-                                onToggleFavorite(resolved.gameId)
+                                onToggleFavorite(gameId)
                                 favoritesRevision++
                                 selectedNonGbaEntry = null
                             }
                             .padding(horizontal = 16.dp, vertical = 14.dp),
                     )
+                    Text(
+                        text = "Set Custom Cover",
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(colors.surface2)
+                            .clickable {
+                                selectedNonGbaEntry = null
+                                onPickCover(game)
+                            }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                    )
+                    if (hasCover) {
+                        Text(
+                            text = "Remove Custom Cover",
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(colors.surface2)
+                                .clickable {
+                                    selectedNonGbaEntry = null
+                                    onRemoveCover(game)
+                                }
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                        )
+                    }
                 }
             },
             confirmButton = {
@@ -1123,8 +1166,26 @@ private fun PlatformBadge(text: String, modifier: Modifier = Modifier) {
 private fun RomArtThumbnail(entry: RomEntry, game: Game?, coverRevision: Int, title: String) {
     val context = LocalContext.current
     val agbaApp = remember { context.app }
+    val resolved = GameIdResolver.resolve(entry.name, entry.innerExtension)
+    val customCoverFile = remember(resolved.gameId, coverRevision) { agbaApp.library.coverFile(resolved.gameId) }
+    val hasCustomCover = customCoverFile.exists()
 
-    if (entry.core == CoreId.DS) {
+    if (hasCustomCover) {
+        val coverBitmap by produceState<Bitmap?>(null, resolved.gameId, coverRevision) {
+            value = withContext(Dispatchers.IO) { agbaApp.library.loadCover(resolved.gameId, 300) }
+        }
+        val bmp = coverBitmap
+        if (bmp != null) {
+            Image(
+                bitmap = bmp.asImageBitmap(),
+                contentDescription = title,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+        } else {
+            ConsoleCover(Platform.GBA)
+        }
+    } else if (entry.core == CoreId.DS) {
         val dsIconBitmap by produceState<Bitmap?>(null, entry.uri) {
             value = withContext(Dispatchers.IO) { DsRomIconExtractor.getRomIcon(context, entry.uri) }
         }

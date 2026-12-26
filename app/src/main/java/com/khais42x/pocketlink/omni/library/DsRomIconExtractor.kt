@@ -4,7 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
-import android.util.Log
+import android.util.LruCache
 import androidx.core.graphics.createBitmap
 import java.io.BufferedInputStream
 import java.io.InputStream
@@ -13,10 +13,18 @@ import java.util.zip.ZipInputStream
 import kotlin.math.min
 
 object DsRomIconExtractor {
-    private const val TAG = "DsRomIconExtractor"
+    private const val MAX_CACHE_BYTES = 16 * 1024 * 1024
+
+    private val iconCache = object : LruCache<String, Bitmap>(MAX_CACHE_BYTES) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount.coerceAtLeast(1)
+    }
 
     fun getRomIcon(context: Context, uri: Uri): Bitmap? {
-        return try {
+        val key = uri.toString()
+        val cached = iconCache.get(key)
+        if (cached != null) return cached
+
+        val bitmap = try {
             context.contentResolver.openInputStream(uri)?.use { rawStream ->
                 val buffered = BufferedInputStream(rawStream, 8192)
                 buffered.mark(8)
@@ -32,22 +40,26 @@ object DsRomIconExtractor {
                         val entry = zipStream.nextEntry ?: break
                         val ext = entry.name.substringAfterLast('.', "").lowercase()
                         if (!entry.isDirectory && (ext == "nds" || ext == "ndz")) {
-                            iconBitmap = extractIcon(BufferedInputStream(zipStream, 8192), uri.toString())
+                            iconBitmap = extractIcon(BufferedInputStream(zipStream, 8192))
                             break
                         }
                     }
                     iconBitmap
                 } else {
-                    extractIcon(buffered, uri.toString())
+                    extractIcon(buffered)
                 }
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to extract DS icon for $uri: ${e.message}", e)
+        } catch (_: Exception) {
             null
         }
+
+        if (bitmap != null) {
+            iconCache.put(key, bitmap)
+        }
+        return bitmap
     }
 
-    private fun extractIcon(inputStream: InputStream, uriStr: String): Bitmap? {
+    private fun extractIcon(inputStream: InputStream): Bitmap? {
         val header = ByteArray(0x70)
         var readBytes = 0
         while (readBytes < header.size) {
