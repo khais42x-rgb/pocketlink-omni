@@ -77,7 +77,7 @@ fun settingsColors(settings: Settings = LocalContext.current.app.settings): Sett
             iconBox = Color(0xFF2A2833),
             text = Color(0xFFF6F5F3),
             subtext = Color(0xFFB3B1BD),
-            accent = Color(0xFF6FBF4A),
+            accent = Color(0xFF38BDF8),
             border = Color(0x14FFFFFF),
         )
     } else {
@@ -87,7 +87,7 @@ fun settingsColors(settings: Settings = LocalContext.current.app.settings): Sett
             iconBox = Color(0xFFEEECE7),
             text = Color(0xFF1B1A1F),
             subtext = Color(0xFF5B5962),
-            accent = Color(0xFF4F8A2F),
+            accent = Color(0xFF0284C7),
             border = Color(0x14000000),
         )
     }

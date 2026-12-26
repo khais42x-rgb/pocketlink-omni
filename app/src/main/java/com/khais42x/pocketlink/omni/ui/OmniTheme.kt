@@ -10,10 +10,19 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
+import dev.neofodere.agba.app
+import dev.neofodere.agba.data.ThemeMode
+
 @Composable
 fun OmniTheme(content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
     val context = LocalContext.current
+    val mode = context.app.themeMode.value
+    val isSystemDark = isSystemInDarkTheme()
+    val dark = when (mode) {
+        ThemeMode.AUTO -> isSystemDark
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
     val colors = when {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
             if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
