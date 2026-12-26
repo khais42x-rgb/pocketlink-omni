@@ -907,9 +907,13 @@ fun GameActionsDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(game.title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold) },
+        containerColor = Color(0xFF1E1D24),
+        title = { Text(game.title, color = Color(0xFFF6F5F3), maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 ActionRow(stringResource(R.string.play), onPlay)
                 if (onToggleFavorite != null) {
                     ActionRow(if (isFavorite) "★ Remove from Favorites" else "★ Add to Favorites", onToggleFavorite)
@@ -924,7 +928,7 @@ fun GameActionsDialog(
                 if (onMultiplayer != null) ActionRow(stringResource(R.string.multiplayer), onMultiplayer)
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close), color = Color(0xFFB3B1BD)) } },
     )
 }
 
@@ -932,13 +936,15 @@ fun GameActionsDialog(
 fun ActionRow(label: String, onClick: () -> Unit) {
     Text(
         text = label,
-        style = MaterialTheme.typography.bodyLarge,
+        color = Color(0xFFF6F5F3),
+        fontSize = 14.sp,
+        fontWeight = FontWeight.Medium,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(containerColor())
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0xFF2A2833))
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
     )
 }
 
