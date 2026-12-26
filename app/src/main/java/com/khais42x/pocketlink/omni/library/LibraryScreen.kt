@@ -275,7 +275,7 @@ fun LibraryScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Image(
-                            painter = painterResource(R.mipmap.omni_ic_launcher),
+                            painter = painterResource(R.drawable.omni_ic_launcher_foreground),
                             contentDescription = null,
                             modifier = Modifier.size(24.dp),
                         )
