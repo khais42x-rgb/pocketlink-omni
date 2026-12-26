@@ -909,6 +909,18 @@ private fun SortPill(label: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
+fun shortPlatformBadge(entry: RomEntry): String {
+    val ext = (entry.innerExtension ?: entry.name.substringAfterLast('.', "")).lowercase()
+    return when {
+        ext == "gb" -> "GB"
+        ext == "gbc" -> "GBC"
+        entry.core == CoreId.GBA -> "GBA"
+        entry.core == CoreId.DS -> "DS"
+        entry.core == CoreId.GC -> "GC"
+        else -> entry.core.label
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ContinuePlayingCard(
@@ -938,7 +950,7 @@ private fun ContinuePlayingCard(
         ) {
             RomArtThumbnail(entry = entry, game = game, coverRevision = coverRevision, title = displayTitle)
             PlatformBadge(
-                text = entry.core.label,
+                text = shortPlatformBadge(entry),
                 modifier = Modifier.align(Alignment.TopStart).padding(6.dp)
             )
             Box(
@@ -1014,7 +1026,7 @@ private fun GameGridCard(
         RomArtThumbnail(entry = entry, game = game, coverRevision = coverRevision, title = displayTitle)
 
         PlatformBadge(
-            text = entry.core.label,
+            text = shortPlatformBadge(entry),
             modifier = Modifier.align(Alignment.TopStart).padding(6.dp)
         )
 
@@ -1100,7 +1112,7 @@ private fun GameRow(
             ) {
                 RomArtThumbnail(entry = entry, game = game, coverRevision = coverRevision, title = displayTitle)
                 PlatformBadge(
-                    text = entry.core.label,
+                    text = shortPlatformBadge(entry),
                     modifier = Modifier.align(Alignment.TopStart).padding(3.dp)
                 )
             }
@@ -1150,12 +1162,12 @@ private fun PlatformBadge(text: String, modifier: Modifier = Modifier) {
         modifier = modifier
             .clip(RoundedCornerShape(6.dp))
             .background(Color.Black.copy(alpha = 0.65f))
-            .padding(horizontal = 5.dp, vertical = 2.dp),
+            .padding(horizontal = 6.dp, vertical = 2.dp),
     ) {
         Text(
             text = text,
             color = Color.White,
-            fontSize = 9.sp,
+            fontSize = 10.sp,
             fontFamily = SpaceGrotesk,
             fontWeight = FontWeight.Bold,
         )
@@ -1191,13 +1203,20 @@ private fun RomArtThumbnail(entry: RomEntry, game: Game?, coverRevision: Int, ti
         }
         val dsBmp = dsIconBitmap
         if (dsBmp != null) {
-            Image(
-                bitmap = dsBmp.asImageBitmap(),
-                contentDescription = title,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-                filterQuality = FilterQuality.None,
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    bitmap = dsBmp.asImageBitmap(),
+                    contentDescription = title,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Fit,
+                    filterQuality = FilterQuality.None,
+                )
+            }
         } else {
             CorePlaceholderBadge("DS", watermelon.surface2, watermelon.green)
         }
