@@ -2,61 +2,120 @@ package com.khais42x.pocketlink.omni.library
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.net.Uri
 import android.util.LruCache
 import androidx.core.graphics.createBitmap
+import org.apache.commons.compress.archivers.sevenz.SevenZFile
 import java.io.BufferedInputStream
+import java.io.File
+import java.io.FileInputStream
 import java.io.InputStream
 import java.nio.ByteBuffer
 import java.util.zip.ZipInputStream
 import kotlin.math.min
 
 object DsRomIconExtractor {
-    private const val MAX_CACHE_BYTES = 16 * 1024 * 1024
+    private const val ICON_CACHE_DIR = "rom_icons"
+    private const val MAX_MEMORY_CACHE_BYTES = 16 * 1024 * 1024
 
-    private val iconCache = object : LruCache<String, Bitmap>(MAX_CACHE_BYTES) {
+    private val memoryCache = object : LruCache<String, Bitmap>(MAX_MEMORY_CACHE_BYTES) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount.coerceAtLeast(1)
     }
 
     fun getRomIcon(context: Context, uri: Uri): Bitmap? {
-        val key = uri.toString()
-        val cached = iconCache.get(key)
-        if (cached != null) return cached
+        val hash = uri.toString().hashCode().toString()
+        val memoryBmp = memoryCache.get(hash)
+        if (memoryBmp != null) return memoryBmp
 
-        val bitmap = try {
-            context.contentResolver.openInputStream(uri)?.use { rawStream ->
-                val buffered = BufferedInputStream(rawStream, 8192)
-                buffered.mark(8)
-                val magic = ByteArray(4)
-                val readMagic = buffered.read(magic, 0, 4)
-                buffered.reset()
-
-                if (readMagic == 4 && magic[0] == 0x50.toByte() && magic[1] == 0x4B.toByte() && magic[2] == 0x03.toByte() && magic[3] == 0x04.toByte()) {
-                    // ZIP archive stream
-                    val zipStream = ZipInputStream(buffered)
-                    var iconBitmap: Bitmap? = null
-                    while (true) {
-                        val entry = zipStream.nextEntry ?: break
-                        val ext = entry.name.substringAfterLast('.', "").lowercase()
-                        if (!entry.isDirectory && (ext == "nds" || ext == "ndz")) {
-                            iconBitmap = extractIcon(BufferedInputStream(zipStream, 8192))
-                            break
-                        }
-                    }
-                    iconBitmap
-                } else {
-                    extractIcon(buffered)
-                }
+        // Check disk cache
+        val cacheDir = File(context.cacheDir, ICON_CACHE_DIR)
+        val diskFile = File(cacheDir, "$hash.png")
+        if (diskFile.isFile) {
+            val diskBmp = BitmapFactory.decodeFile(diskFile.absolutePath)
+            if (diskBmp != null) {
+                memoryCache.put(hash, diskBmp)
+                return diskBmp
             }
-        } catch (_: Exception) {
-            null
         }
 
+        // Delete any leftover legacy scan_temp files
+        runCatching {
+            context.cacheDir.listFiles()?.filter { it.name.startsWith("scan_temp_") }?.forEach { it.delete() }
+        }
+
+        val bitmap = extractFromUri(context, uri)
         if (bitmap != null) {
-            iconCache.put(key, bitmap)
+            memoryCache.put(hash, bitmap)
+            if (cacheDir.isDirectory || cacheDir.mkdirs()) {
+                try {
+                    diskFile.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                } catch (_: Exception) {}
+            }
         }
         return bitmap
+    }
+
+    private fun extractFromUri(context: Context, uri: Uri): Bitmap? {
+        val name = uri.lastPathSegment ?: uri.toString()
+        val ext = name.substringAfterLast('.', "").lowercase()
+
+        return if (ext == "7z") {
+            try {
+                val pfd = context.contentResolver.openFileDescriptor(uri, "r") ?: return null
+                pfd.use { descriptor ->
+                    val fileStream = FileInputStream(descriptor.fileDescriptor)
+                    val sevenZFile = SevenZFile.builder()
+                        .setMaxMemoryLimitKb(32 * 1024)
+                        .setSeekableByteChannel(fileStream.channel)
+                        .get()
+                    sevenZFile.use { archive ->
+                        var iconBitmap: Bitmap? = null
+                        var entry = archive.nextEntry
+                        while (entry != null) {
+                            val innerExt = entry.name.substringAfterLast('.', "").lowercase()
+                            if (!entry.isDirectory && (innerExt == "nds" || innerExt == "ndz")) {
+                                iconBitmap = extractIcon(archive.getInputStream(entry))
+                                break
+                            }
+                            entry = archive.nextEntry
+                        }
+                        iconBitmap
+                    }
+                }
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            try {
+                context.contentResolver.openInputStream(uri)?.use { rawStream ->
+                    val buffered = BufferedInputStream(rawStream, 8192)
+                    buffered.mark(8)
+                    val magic = ByteArray(4)
+                    val readMagic = buffered.read(magic, 0, 4)
+                    buffered.reset()
+
+                    if (readMagic == 4 && magic[0] == 0x50.toByte() && magic[1] == 0x4B.toByte() && magic[2] == 0x03.toByte() && magic[3] == 0x04.toByte()) {
+                        val zipStream = ZipInputStream(buffered)
+                        var iconBitmap: Bitmap? = null
+                        while (true) {
+                            val entry = zipStream.nextEntry ?: break
+                            val innerExt = entry.name.substringAfterLast('.', "").lowercase()
+                            if (!entry.isDirectory && (innerExt == "nds" || innerExt == "ndz")) {
+                                iconBitmap = extractIcon(BufferedInputStream(zipStream, 8192))
+                                break
+                            }
+                        }
+                        iconBitmap
+                    } else {
+                        extractIcon(buffered)
+                    }
+                }
+            } catch (_: Exception) {
+                null
+            }
+        }
     }
 
     private fun extractIcon(inputStream: InputStream): Bitmap? {
@@ -76,7 +135,6 @@ object DsRomIconExtractor {
 
         if (bannerOffset <= 0) return null
 
-        // Skip to banner tile data (bannerOffset + 32)
         skipStreamBytes(inputStream, bannerOffset.toLong() + 32L - 0x70L)
 
         val tileData = ByteArray(512)

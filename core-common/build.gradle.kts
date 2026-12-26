@@ -27,5 +27,6 @@ kotlin {
 
 dependencies {
     implementation(libs.commons.compress)
+    implementation(libs.tukaani.xz)
     testImplementation("junit:junit:4.13.2")
 }

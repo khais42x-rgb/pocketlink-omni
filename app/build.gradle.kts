@@ -72,7 +72,7 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.kotlin.coroutines)
     implementation(libs.commons.compress)
-    implementation(libs.compose.material3)
+    implementation(libs.tukaani.xz)
     implementation(libs.compose.ui)
     implementation(libs.kotlin.coroutines)
 

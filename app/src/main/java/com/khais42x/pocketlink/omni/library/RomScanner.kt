@@ -4,10 +4,9 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import android.util.Log
 import com.khais42x.pocketlink.omni.core.CoreId
 import com.khais42x.pocketlink.omni.core.RomRouter
-import java.io.File
-import java.io.FileInputStream
 
 /** A game file found in one of the user's ROM folders. */
 data class RomEntry(
@@ -67,26 +66,9 @@ class RomScanner(private val context: Context) {
                     context.contentResolver.openInputStream(uri)?.use(RomRouter::sniffZip)
                 }.getOrNull()
             } else if (ext == "7z") {
-                inner = runCatching {
-                    val pfd = context.contentResolver.openFileDescriptor(uri, "r") ?: return@runCatching null
-                    pfd.use { descriptor ->
-                        val tempFile = File(context.cacheDir, "scan_temp_${uri.toString().hashCode()}.7z")
-                        FileInputStream(descriptor.fileDescriptor).use { input ->
-                            tempFile.outputStream().use { output -> input.copyTo(output) }
-                        }
-                        val result = RomRouter.sniff7z(tempFile)
-                        tempFile.delete()
-                        result
-                    }
-                }.getOrNull()
+                inner = RomRouter.sniff7z(context, uri)
                 if (inner == null) {
-                    inner = when {
-                        name.contains("nds", ignoreCase = true) || name.contains("black", ignoreCase = true) || name.contains("ds", ignoreCase = true) -> "nds"
-                        name.contains("gba", ignoreCase = true) -> "gba"
-                        name.contains("gbc", ignoreCase = true) -> "gbc"
-                        name.contains("gb", ignoreCase = true) -> "gb"
-                        else -> "nds"
-                    }
+                    Log.w("RomScanner", "7z archive $name could not be read via SevenZFile")
                 }
             }
             if (inner == null) return null

@@ -1,7 +1,9 @@
 package com.khais42x.pocketlink.omni.core
 
+import android.content.Context
+import android.net.Uri
 import org.apache.commons.compress.archivers.sevenz.SevenZFile
-import java.io.File
+import java.io.FileInputStream
 import java.io.InputStream
 import java.util.zip.ZipInputStream
 
@@ -34,7 +36,7 @@ object RomRouter {
     fun isArchive(fileName: String): Boolean = extensionOf(fileName) in archiveExtensions
 
     /**
-     * Looks at entries of a zip or 7z archive and returns the extension of the
+     * Looks at entries of a zip archive and returns the extension of the
      * first file that a core can open, or null. Reads entry headers only.
      */
     fun sniffZip(input: InputStream, maxEntries: Int = 100): String? {
@@ -54,18 +56,27 @@ object RomRouter {
         return null
     }
 
-    fun sniff7z(file: File, maxEntries: Int = 50): String? {
+    /**
+     * Reads a .7z archive through ParcelFileDescriptor FileChannel without copying the archive.
+     */
+    fun sniff7z(context: Context, uri: Uri): String? {
         return runCatching {
-            SevenZFile.builder().setFile(file).get().use { sevenZ ->
-                var count = 0
-                var entry = sevenZ.nextEntry
-                while (entry != null && count < maxEntries) {
-                    count++
-                    if (!entry.isDirectory) {
-                        val extension = extensionOf(entry.name.substringAfterLast('/'))
-                        if (coreFor(extension) != null) return extension
+            val pfd = context.contentResolver.openFileDescriptor(uri, "r") ?: return null
+            pfd.use { descriptor ->
+                val fileStream = FileInputStream(descriptor.fileDescriptor)
+                val sevenZFile = SevenZFile.builder()
+                    .setMaxMemoryLimitKb(32 * 1024)
+                    .setSeekableByteChannel(fileStream.channel)
+                    .get()
+                sevenZFile.use { archive ->
+                    var entry = archive.nextEntry
+                    while (entry != null) {
+                        if (!entry.isDirectory) {
+                            val extension = extensionOf(entry.name.substringAfterLast('/'))
+                            if (coreFor(extension) != null) return extension
+                        }
+                        entry = archive.nextEntry
                     }
-                    entry = sevenZ.nextEntry
                 }
             }
             null
