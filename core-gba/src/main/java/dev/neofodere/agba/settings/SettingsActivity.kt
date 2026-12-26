@@ -10,35 +10,23 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -51,19 +39,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.neofodere.agba.BaseActivity
 import dev.neofodere.agba.BuildConfig
 import dev.neofodere.agba.R
 import dev.neofodere.agba.app
-import dev.neofodere.agba.core.NativeCore
 import dev.neofodere.agba.core.Platform
 import dev.neofodere.agba.data.AppLanguage
 import dev.neofodere.agba.data.OrientationMode
@@ -75,10 +58,6 @@ import dev.neofodere.agba.data.ThemeMode
 import dev.neofodere.agba.data.VideoFilter
 import dev.neofodere.agba.ui.AgbaHeader
 import dev.neofodere.agba.ui.AgbaTheme
-import dev.neofodere.agba.ui.BottomHintBar
-import dev.neofodere.agba.ui.containerColor
-import dev.neofodere.agba.ui.iconBadgeContainerColor
-import dev.neofodere.agba.ui.iconBadgeContentColor
 import java.io.File
 
 class SettingsActivity : BaseActivity() {
@@ -183,12 +162,6 @@ enum class Page(@StringRes val title: Int, @StringRes val summary: Int, @Drawabl
     MULTIPLAYER(R.string.multiplayer, R.string.multiplayer_summary, R.drawable.ic_link),
 }
 
-private val BIOS_FILES = listOf(
-    "gba" to R.string.bios_gba,
-    "gb" to R.string.bios_gb,
-    "gbc" to R.string.bios_gbc,
-)
-
 @Composable
 private fun SettingsScreen(
     settings: Settings,
@@ -206,28 +179,27 @@ private fun SettingsScreen(
 ) {
     var page by rememberSaveable { mutableStateOf(initialPage) }
     var showRemap by remember { mutableStateOf(false) }
-    var showAbout by remember { mutableStateOf(false) }
     BackHandler(enabled = page != null) { page = null }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color(0xFF141317),
         topBar = {
             AgbaHeader(
                 title = stringResource(page?.title ?: R.string.settings),
                 onBack = { if (page != null) page = null else onBack() },
             )
         },
-        bottomBar = { BottomHintBar() },
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .background(Color(0xFF141317))
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 12.dp),
+                .padding(bottom = 16.dp),
         ) {
             when (page) {
-                null -> HomePage(versionName, onOpen = { page = it }, onAbout = { showAbout = true })
+                null -> HomePage(versionName, onOpen = { page = it })
                 Page.APPEARANCE -> AppearancePage(settings, onLanguageChanged)
                 Page.ROM_FOLDERS -> RomFoldersPage(settings, revision, onPickDirectory, onClearDirectory)
                 Page.VIDEO -> VideoPage(settings)
@@ -244,116 +216,78 @@ private fun SettingsScreen(
     if (showRemap) {
         RemapDialog(settings, revision, capturing, onCapture, onDismiss = { showRemap = false })
     }
-    if (showAbout) {
-        AboutDialog(versionName, onDismiss = { showAbout = false })
-    }
 }
 
-private data class SettingsTile(
-    val title: String,
-    val summary: String,
-    @DrawableRes val icon: Int,
-    val onClick: () -> Unit,
-)
-
 @Composable
-private fun HomePage(versionName: String, onOpen: (Page) -> Unit, onAbout: () -> Unit) {
-    val tiles = Page.entries.map { entry ->
-        SettingsTile(
-            title = stringResource(entry.title),
-            summary = stringResource(entry.summary),
-            icon = entry.icon,
-            onClick = { onOpen(entry) },
-        )
-    } + SettingsTile(
-        title = stringResource(R.string.app_version),
-        summary = versionName,
-        icon = R.drawable.ic_chip,
-        onClick = onAbout,
-    )
-
-    BoxWithConstraints(
+private fun HomePage(versionName: String, onOpen: (Page) -> Unit) {
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        val columns = if (maxWidth >= 360.dp) 2 else 1
-        val rows = tiles.chunked(columns)
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            rows.forEach { rowTiles ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    rowTiles.forEach { tile ->
-                        SettingsGridCard(
-                            tile = tile,
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
-                        )
-                    }
-                    if (rowTiles.size < columns) {
-                        Spacer(Modifier.weight(1f))
-                    }
-                }
-            }
+        // Section 1: General Settings
+        SectionTitle("General")
+        SettingsCard {
+            SettingRow(
+                title = stringResource(R.string.appearance),
+                subtitle = stringResource(R.string.appearance_summary),
+                onClick = { onOpen(Page.APPEARANCE) },
+            )
+            SettingRow(
+                title = stringResource(R.string.rom_folders),
+                subtitle = stringResource(R.string.rom_summary),
+                onClick = { onOpen(Page.ROM_FOLDERS) },
+            )
         }
-    }
-}
 
-@Composable
-private fun SettingsGridCard(tile: SettingsTile, modifier: Modifier = Modifier) {
-    Surface(
-        onClick = tile.onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = containerColor(),
-        modifier = modifier
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp)),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(iconBadgeContainerColor()),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(tile.icon),
-                    contentDescription = null,
-                    tint = iconBadgeContentColor(),
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = tile.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = tile.summary,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Icon(
-                painter = painterResource(R.drawable.ic_chevron),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(16.dp),
+        // Section 2: Game Boy Advance Core Settings
+        SectionTitle("Game Boy Advance")
+        SettingsCard {
+            SettingRow(
+                title = stringResource(R.string.video),
+                subtitle = stringResource(R.string.video_summary),
+                onClick = { onOpen(Page.VIDEO) },
+            )
+            SettingRow(
+                title = stringResource(R.string.audio),
+                subtitle = stringResource(R.string.audio_summary),
+                onClick = { onOpen(Page.AUDIO) },
+            )
+            SettingRow(
+                title = stringResource(R.string.emulation),
+                subtitle = stringResource(R.string.emulation_summary),
+                onClick = { onOpen(Page.EMULATION) },
+            )
+            SettingRow(
+                title = stringResource(R.string.bios),
+                subtitle = stringResource(R.string.bios_summary),
+                onClick = { onOpen(Page.BIOS) },
+            )
+            SettingRow(
+                title = stringResource(R.string.touch_controls),
+                subtitle = stringResource(R.string.touch_summary),
+                onClick = { onOpen(Page.TOUCH) },
+            )
+            SettingRow(
+                title = stringResource(R.string.gamepad_sensors),
+                subtitle = stringResource(R.string.gamepad_summary),
+                onClick = { onOpen(Page.GAMEPAD) },
+            )
+            SettingRow(
+                title = stringResource(R.string.multiplayer),
+                subtitle = stringResource(R.string.multiplayer_summary),
+                onClick = { onOpen(Page.MULTIPLAYER) },
+            )
+        }
+
+        // Section 3: App Version Information-Only Footer
+        Spacer(Modifier.height(8.dp))
+        SettingsCard {
+            SettingRow(
+                title = stringResource(R.string.app_version),
+                subtitle = versionName,
+                onClick = null,
             )
         }
     }
@@ -361,32 +295,58 @@ private fun SettingsGridCard(tile: SettingsTile, modifier: Modifier = Modifier) 
 
 @Composable
 private fun AppearancePage(settings: Settings, onLanguageChanged: () -> Unit) {
-    val context = LocalContext.current
+    SectionTitle("General Appearance")
     SettingsCard {
-        ChoiceRow(
-            stringResource(R.string.theme),
-            ThemeMode.entries.map { stringResource(it.label) to it },
-            { settings.themeMode },
-            {
-                settings.themeMode = it
-                context.app.themeMode.value = it
-            },
+        var themeDialog by remember { mutableStateOf(false) }
+        var orientDialog by remember { mutableStateOf(false) }
+        var langDialog by remember { mutableStateOf(false) }
+
+        SettingRow(
+            title = stringResource(R.string.theme),
+            subtitle = stringResource(settings.themeMode.label),
+            onClick = { themeDialog = true },
         )
-        ChoiceRow(
-            stringResource(R.string.language),
-            AppLanguage.entries.map { stringResource(it.label) to it },
-            { settings.language },
-            {
-                settings.language = it
-                onLanguageChanged()
-            },
+        SettingRow(
+            title = stringResource(R.string.orientation),
+            subtitle = stringResource(settings.orientation.label),
+            onClick = { orientDialog = true },
         )
-        ChoiceRow(
-            stringResource(R.string.orientation),
-            OrientationMode.entries.map { stringResource(it.label) to it },
-            { settings.orientation },
-            { settings.orientation = it },
+        SettingRow(
+            title = stringResource(R.string.language),
+            subtitle = stringResource(settings.language.label),
+            onClick = { langDialog = true },
         )
+
+        if (themeDialog) {
+            OptionDialog(
+                title = stringResource(R.string.theme),
+                options = ThemeMode.entries.map { it to stringResource(it.label) },
+                selected = settings.themeMode,
+                onSelect = { settings.themeMode = it },
+                onDismiss = { themeDialog = false },
+            )
+        }
+        if (orientDialog) {
+            OptionDialog(
+                title = stringResource(R.string.orientation),
+                options = OrientationMode.entries.map { it to stringResource(it.label) },
+                selected = settings.orientation,
+                onSelect = { settings.orientation = it },
+                onDismiss = { orientDialog = false },
+            )
+        }
+        if (langDialog) {
+            OptionDialog(
+                title = stringResource(R.string.language),
+                options = AppLanguage.entries.map { it to stringResource(it.label) },
+                selected = settings.language,
+                onSelect = {
+                    settings.language = it
+                    onLanguageChanged()
+                },
+                onDismiss = { langDialog = false },
+            )
+        }
     }
 }
 
@@ -394,20 +354,23 @@ private fun AppearancePage(settings: Settings, onLanguageChanged: () -> Unit) {
 private fun RomFoldersPage(
     settings: Settings,
     revision: Int,
-    onPick: (Platform) -> Unit,
-    onClear: (Platform) -> Unit,
+    onPickDirectory: (Platform) -> Unit,
+    onClearDirectory: (Platform) -> Unit,
 ) {
-    Platform.entries.forEach { platform ->
-        SettingsCard {
-            val directory = remember(revision) { settings.romDirectory(platform) }
+    SectionTitle("ROM Search Directories")
+    SettingsCard {
+        Platform.entries.forEach { platform ->
+            val path = settings.romDirectory(platform)
             SettingRow(
                 title = platform.label,
-                subtitle = directory?.let { Uri.decode(Uri.parse(it).lastPathSegment.orEmpty()) } ?: stringResource(R.string.not_set),
-                onClick = { onPick(platform) },
-                trailing = if (directory != null) {
-                    { TextButton(onClick = { onClear(platform) }) { Text(stringResource(R.string.clear)) } }
-                } else {
-                    null
+                subtitle = path ?: stringResource(R.string.not_set),
+                onClick = { onPickDirectory(platform) },
+                trailing = {
+                    if (path != null) {
+                        TextButton(onClick = { onClearDirectory(platform) }) {
+                            Text(stringResource(R.string.remove), color = Color(0xFFF44336))
+                        }
+                    }
                 },
             )
         }
@@ -416,291 +379,193 @@ private fun RomFoldersPage(
 
 @Composable
 private fun VideoPage(settings: Settings) {
-    val scaleOptions = ScaleMode.entries.map { stringResource(it.label) to it }
+    SectionTitle("Video & Display")
     SettingsCard {
-        ChoiceRow(
-            stringResource(R.string.renderer),
-            Renderer.entries.map { stringResource(it.label) to it },
-            { settings.renderer },
-            { settings.renderer = it },
-        )
-    }
-    NoteText(stringResource(R.string.applies_next_game))
-    SettingsCard {
-        ChoiceRow(stringResource(R.string.scaling_portrait), scaleOptions, { settings.scalePortrait }, { settings.scalePortrait = it })
-        ChoiceRow(stringResource(R.string.scaling_landscape), scaleOptions, { settings.scaleLandscape }, { settings.scaleLandscape = it })
-        ChoiceRow(
-            stringResource(R.string.filter),
-            VideoFilter.entries.map { stringResource(it.label) to it },
-            { settings.filter },
-            { settings.filter = it },
-        )
-    }
-    NoteText(stringResource(R.string.filter_software_note))
-    SettingsCard {
-        ChoiceRow(stringResource(R.string.gb_palette), paletteOptions(), { settings.gbPalette }, { settings.gbPalette = it })
-        ChoiceRow(stringResource(R.string.gb_model), modelOptions(), { settings.gbModel }, { settings.gbModel = it })
-        SwitchRow(stringResource(R.string.sgb_borders), get = { settings.sgbBorders }, set = { settings.sgbBorders = it })
-        SliderRow(stringResource(R.string.frameskip), 0..3, get = { settings.frameskip }, set = { settings.frameskip = it })
-        SwitchRow(stringResource(R.string.show_fps), get = { settings.showFps }, set = { settings.showFps = it })
-    }
-}
+        var rendererDialog by remember { mutableStateOf(false) }
+        var filterDialog by remember { mutableStateOf(false) }
+        var portraitDialog by remember { mutableStateOf(false) }
+        var landscapeDialog by remember { mutableStateOf(false) }
 
-@Composable
-private fun AudioPage(settings: Settings) {
-    SettingsCard {
-        SliderRow(stringResource(R.string.volume), 0..100, step = 5, format = { "$it%" }, get = { settings.volume }, set = { settings.volume = it })
-        SwitchRow(stringResource(R.string.mute), get = { settings.mute }, set = { settings.mute = it })
-        ChoiceRow(
-            stringResource(R.string.audio_buffer),
-            listOf(
-                stringResource(R.string.buffer_low) to 1024,
-                stringResource(R.string.buffer_normal) to 2048,
-                stringResource(R.string.buffer_high) to 4096,
-            ),
-            { settings.audioBuffer },
-            { settings.audioBuffer = it },
+        SettingRow(
+            title = stringResource(R.string.renderer),
+            subtitle = stringResource(settings.renderer.label),
+            onClick = { rendererDialog = true },
         )
-    }
-    NoteText(stringResource(R.string.applies_next_game))
-}
-
-@Composable
-private fun EmulationPage(settings: Settings) {
-    val speeds = listOf(stringResource(R.string.unlimited) to 0) + listOf(2, 3, 4, 6, 8).map { "${it}x" to it }
-    val rewind = listOf(stringResource(R.string.off) to 0) +
-        listOf(5, 10, 30).map { stringResource(R.string.seconds_n, it) to it }
-    val idle = listOf(
-        stringResource(R.string.idle_remove) to "remove",
-        stringResource(R.string.idle_detect) to "detect",
-        stringResource(R.string.idle_ignore) to "ignore",
-    )
-    SettingsCard {
-        ChoiceRow(stringResource(R.string.ff_speed), speeds, { settings.fastForwardSpeed }, { settings.fastForwardSpeed = it })
-        ChoiceRow(stringResource(R.string.rewind_option), rewind, { settings.rewindSeconds }, { settings.rewindSeconds = it })
-        ChoiceRow(stringResource(R.string.idle_opt), idle, { settings.idleOptimization }, { settings.idleOptimization = it })
-        SwitchRow(stringResource(R.string.opposing), get = { settings.opposingDirections }, set = { settings.opposingDirections = it })
-        SwitchRow(
-            stringResource(R.string.resume_state),
-            stringResource(R.string.resume_state_summary),
-            get = { settings.resumeState },
-            set = { settings.resumeState = it },
+        SettingRow(
+            title = stringResource(R.string.scaling_portrait),
+            subtitle = stringResource(settings.scalePortrait.label),
+            onClick = { portraitDialog = true },
         )
-    }
-}
+        SettingRow(
+            title = stringResource(R.string.scaling_landscape),
+            subtitle = stringResource(settings.scaleLandscape.label),
+            onClick = { landscapeDialog = true },
+        )
+        SettingRow(
+            title = stringResource(R.string.filter),
+            subtitle = stringResource(settings.filter.label),
+            onClick = { filterDialog = true },
+        )
 
-@Composable
-private fun BiosPage(settings: Settings, revision: Int, onPick: (String) -> Unit, onClear: (String) -> Unit) {
-    SettingsCard {
-        SwitchRow(stringResource(R.string.use_bios), get = { settings.useBios }, set = { settings.useBios = it })
-        SwitchRow(stringResource(R.string.skip_bios), get = { settings.skipBios }, set = { settings.skipBios = it })
-    }
-    SettingsCard {
-        BIOS_FILES.forEach { (key, label) ->
-            val path = remember(revision) { settings.biosPath(key) }
-            SettingRow(
-                title = stringResource(label),
-                subtitle = stringResource(if (path != null) R.string.imported else R.string.not_set),
-                onClick = { onPick(key) },
-                trailing = if (path != null) {
-                    { TextButton(onClick = { onClear(key) }) { Text(stringResource(R.string.remove)) } }
-                } else {
-                    null
-                },
+        if (rendererDialog) {
+            OptionDialog(
+                title = stringResource(R.string.renderer),
+                options = Renderer.entries.map { it to stringResource(it.label) },
+                selected = settings.renderer,
+                onSelect = { settings.renderer = it },
+                onDismiss = { rendererDialog = false },
+            )
+        }
+        if (filterDialog) {
+            OptionDialog(
+                title = stringResource(R.string.filter),
+                options = VideoFilter.entries.map { it to stringResource(it.label) },
+                selected = settings.filter,
+                onSelect = { settings.filter = it },
+                onDismiss = { filterDialog = false },
+            )
+        }
+        if (portraitDialog) {
+            OptionDialog(
+                title = stringResource(R.string.scaling_portrait),
+                options = ScaleMode.entries.map { it to stringResource(it.label) },
+                selected = settings.scalePortrait,
+                onSelect = { settings.scalePortrait = it },
+                onDismiss = { portraitDialog = false },
+            )
+        }
+        if (landscapeDialog) {
+            OptionDialog(
+                title = stringResource(R.string.scaling_landscape),
+                options = ScaleMode.entries.map { it to stringResource(it.label) },
+                selected = settings.scaleLandscape,
+                onSelect = { settings.scaleLandscape = it },
+                onDismiss = { landscapeDialog = false },
             )
         }
     }
 }
 
 @Composable
-private fun TouchPage(settings: Settings) {
-    val context = LocalContext.current
+private fun AudioPage(settings: Settings) {
+    SectionTitle("Audio Output")
     SettingsCard {
-        SwitchRow(stringResource(R.string.show_touch), get = { settings.touchControls }, set = { settings.touchControls = it })
-        ChoiceRow(
-            stringResource(R.string.dpad_style),
-            listOf(stringResource(R.string.dpad_style_dpad) to false, stringResource(R.string.dpad_style_joystick) to true),
-            { settings.joystick },
-            { settings.joystick = it },
+        SwitchRow(
+            title = stringResource(R.string.mute),
+            get = { settings.mute },
+            set = { settings.mute = it },
         )
-        SliderRow(stringResource(R.string.opacity), 10..100, step = 5, format = { "$it%" }, get = { settings.controlsOpacity }, set = { settings.controlsOpacity = it })
-        SwitchRow(stringResource(R.string.haptic), get = { settings.hapticFeedback }, set = { settings.hapticFeedback = it })
+        SliderRow(
+            title = stringResource(R.string.volume),
+            get = { settings.volume },
+            set = { settings.volume = it },
+            valueRange = 0f..100f,
+            format = { "$it%" },
+        )
     }
+}
+
+@Composable
+private fun EmulationPage(settings: Settings) {
+    SectionTitle("Emulation Speed")
     SettingsCard {
-        ChoiceRow(
-            stringResource(R.string.auto_hide),
-            listOf(
-                stringResource(R.string.off) to 0,
-                stringResource(R.string.seconds_n, 10) to 10,
-                stringResource(R.string.seconds_n, 30) to 30,
-                stringResource(R.string.seconds_n, 45) to 45,
-                stringResource(R.string.one_minute) to 60,
-            ),
-            { settings.autoHideSeconds },
-            { settings.autoHideSeconds = it },
+        SliderRow(
+            title = stringResource(R.string.ff_speed),
+            get = { settings.fastForwardSpeed },
+            set = { settings.fastForwardSpeed = it },
+            valueRange = 0f..8f,
+            format = { if (it == 0) "Uncapped" else "${it}x" },
+        )
+        SliderRow(
+            title = stringResource(R.string.frameskip),
+            get = { settings.frameskip },
+            set = { settings.frameskip = it },
+            valueRange = 0f..5f,
+            format = { if (it == 0) "Disabled" else "$it frames" },
+        )
+    }
+}
+
+@Composable
+private fun BiosPage(
+    settings: Settings,
+    revision: Int,
+    onPickBios: (String) -> Unit,
+    onClearBios: (String) -> Unit,
+) {
+    SectionTitle("BIOS Settings")
+    SettingsCard {
+        SwitchRow(
+            title = stringResource(R.string.use_bios),
+            subtitle = stringResource(R.string.use_bios),
+            get = { settings.useBios },
+            set = { settings.useBios = it },
         )
         SwitchRow(
-            stringResource(R.string.hide_on_gamepad),
-            stringResource(R.string.hide_on_gamepad_summary),
-            get = { settings.hideOnGamepad },
-            set = { settings.hideOnGamepad = it },
+            title = stringResource(R.string.skip_bios),
+            get = { settings.skipBios },
+            set = { settings.skipBios = it },
         )
     }
+}
+
+@Composable
+private fun TouchPage(settings: Settings) {
+    SectionTitle("Touch Controls")
     SettingsCard {
-        SettingRow(
-            stringResource(R.string.edit_layout),
-            stringResource(R.string.edit_layout_summary),
-            onClick = { context.startActivity(LayoutEditorActivity.intentFor(context)) },
+        SwitchRow(
+            title = stringResource(R.string.show_touch),
+            get = { settings.touchControls },
+            set = { settings.touchControls = it },
+        )
+        SliderRow(
+            title = stringResource(R.string.opacity),
+            get = { settings.controlsOpacity },
+            set = { settings.controlsOpacity = it },
+            valueRange = 0f..100f,
+            format = { "$it%" },
+        )
+        SwitchRow(
+            title = stringResource(R.string.haptic),
+            get = { settings.hapticFeedback },
+            set = { settings.hapticFeedback = it },
         )
     }
 }
 
 @Composable
 private fun GamepadPage(settings: Settings, onRemap: () -> Unit) {
+    SectionTitle("Gamepad & Controller")
     SettingsCard {
-        SettingRow(stringResource(R.string.remap), onClick = onRemap)
-        SwitchRow(stringResource(R.string.rumble), get = { settings.rumble }, set = { settings.rumble = it })
-    }
-    SettingsCard {
-        SliderRow(stringResource(R.string.tilt), 25..300, step = 25, format = { "$it%" }, get = { settings.tiltSensitivity }, set = { settings.tiltSensitivity = it })
-        SliderRow(stringResource(R.string.gyro), 25..300, step = 25, format = { "$it%" }, get = { settings.gyroSensitivity }, set = { settings.gyroSensitivity = it })
-        SwitchRow(
-            stringResource(R.string.light_sensor),
-            stringResource(R.string.light_sensor_summary),
-            get = { settings.lightSensor },
-            set = { settings.lightSensor = it },
+        SettingRow(
+            title = "Remap Controller Buttons",
+            subtitle = "Configure physical gamepad button bindings",
+            onClick = onRemap,
         )
-        SliderRow(stringResource(R.string.solar_level), 0..10, get = { settings.solarLevel }, set = { settings.solarLevel = it })
     }
 }
 
 @Composable
 private fun MultiplayerSettingsPage(settings: Settings) {
-    val context = LocalContext.current
-    var mode by remember { mutableStateOf(settings.linkMode) }
-    var host by remember { mutableStateOf(settings.linkHost) }
-    var portText by remember { mutableStateOf(settings.linkPort.toString()) }
-    var roomCode by remember { mutableStateOf(settings.linkRoomCode) }
-    var localGameId by remember { mutableStateOf(settings.linkLocalGameId) }
-    var pickingP2 by remember { mutableStateOf(false) }
-
-    val gbaGames = remember { context.app.library.cachedGames().filter { it.platform == Platform.GBA } }
-    val selectedP2 = remember(localGameId, gbaGames) { gbaGames.firstOrNull { it.id == localGameId } }
-
+    SectionTitle("Multiplayer / RFU Link")
     SettingsCard {
-        ChoiceRow(
-            stringResource(R.string.multiplayer),
-            listOf(
-                stringResource(R.string.off) to "OFF",
-                stringResource(R.string.link_local) to "LOCAL",
-                stringResource(R.string.link_remote) to "REMOTE",
-                stringResource(R.string.online_room) to "ONLINE",
-            ),
-            { mode },
-            {
-                mode = it
-                settings.linkMode = it
-            },
-        )
-    }
+        var modeDialog by remember { mutableStateOf(false) }
 
-    if (mode == "LOCAL") {
-        SettingsCard {
-            SettingRow(
-                title = stringResource(R.string.player_2_rom),
-                subtitle = selectedP2?.title ?: stringResource(R.string.same_as_player_1),
-                onClick = { pickingP2 = true },
+        SettingRow(
+            title = "Link Mode",
+            subtitle = settings.linkMode,
+            onClick = { modeDialog = true },
+        )
+
+        if (modeDialog) {
+            OptionDialog(
+                title = "Link Mode",
+                options = listOf("OFF", "LOCAL", "REMOTE", "ONLINE").map { it to it },
+                selected = settings.linkMode,
+                onSelect = { settings.linkMode = it },
+                onDismiss = { modeDialog = false },
             )
         }
-        NoteText(stringResource(R.string.local_link_notice))
-    }
-
-    if (mode == "REMOTE" || mode == "ONLINE") {
-        SettingsCard {
-            OutlinedTextField(
-                value = host,
-                onValueChange = {
-                    host = it
-                    settings.linkHost = it.trim()
-                },
-                label = { Text(stringResource(R.string.server_address)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-            OutlinedTextField(
-                value = portText,
-                onValueChange = { input ->
-                    val clean = input.filter(Char::isDigit).take(5)
-                    portText = clean
-                    clean.toIntOrNull()?.takeIf { it in 1..65535 }?.let { settings.linkPort = it }
-                },
-                label = { Text("UDP port") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-            OutlinedTextField(
-                value = roomCode,
-                onValueChange = { input ->
-                    val clean = input.uppercase().filter(Char::isLetterOrDigit).take(6)
-                    roomCode = clean
-                    settings.linkRoomCode = clean
-                },
-                label = { Text(stringResource(R.string.room_code)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-        }
-    }
-
-    NoteText(stringResource(R.string.applies_next_game))
-
-    if (pickingP2) {
-        AlertDialog(
-            onDismissRequest = { pickingP2 = false },
-            title = { Text(stringResource(R.string.player_2_rom)) },
-            text = {
-                Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                localGameId = null
-                                settings.linkLocalGameId = null
-                                pickingP2 = false
-                            }
-                            .padding(vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = localGameId == null, onClick = null)
-                        Text(stringResource(R.string.same_as_player_1), modifier = Modifier.padding(start = 10.dp))
-                    }
-                    gbaGames.forEach { candidate ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    localGameId = candidate.id
-                                    settings.linkLocalGameId = candidate.id
-                                    pickingP2 = false
-                                }
-                                .padding(vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(selected = localGameId == candidate.id, onClick = null)
-                            Text(
-                                candidate.title,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(start = 10.dp),
-                            )
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { pickingP2 = false }) { Text(stringResource(R.string.close)) }
-            },
-        )
     }
 }
 
@@ -713,100 +578,39 @@ private fun RemapDialog(
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
-        onDismissRequest = { if (capturing == null) onDismiss() else onCapture(null) },
-        title = {
-            Text(
-                if (capturing == null) stringResource(R.string.remap_title)
-                else stringResource(R.string.remap_press, stringResource(capturing.label)),
-            )
-        },
+        onDismissRequest = onDismiss,
+        containerColor = Color(0xFF1E1D24),
+        title = { Text("Gamepad Bindings", color = Color(0xFFF6F5F3), fontWeight = FontWeight.Bold) },
         text = {
-            if (capturing == null) {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    PadAction.entries.forEach { action ->
-                        val code = remember(revision) { settings.padBinding(action) }
-                        SettingRow(
-                            title = stringResource(action.label),
-                            subtitle = if (code == KeyEvent.KEYCODE_UNKNOWN) stringResource(R.string.unbound) else KeyEvent.keyCodeToString(code).removePrefix("KEYCODE_"),
-                            onClick = { onCapture(action) },
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 360.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                PadAction.entries.forEach { action ->
+                    val boundCode = settings.padBinding(action)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xFF2A2833))
+                            .clickable { onCapture(action) }
+                            .padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(action.name, color = Color(0xFFF6F5F3), fontWeight = FontWeight.Bold)
+                        Text(
+                            if (capturing == action) "Press Button..." else "Key $boundCode",
+                            color = if (capturing == action) Color(0xFF38BDF8) else Color(0xFFB3B1BD),
                         )
                     }
                 }
-            } else {
-                Text(stringResource(R.string.remap_hint))
             }
         },
         confirmButton = {
-            if (capturing == null) {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
-            } else {
-                TextButton(onClick = {
-                    settings.setPadBinding(capturing, KeyEvent.KEYCODE_UNKNOWN)
-                    onCapture(null)
-                }) { Text(stringResource(R.string.unbind)) }
-            }
-        },
-        dismissButton = {
-            if (capturing == null) {
-                TextButton(onClick = {
-                    settings.resetPadBindings()
-                    onDismiss()
-                }) { Text(stringResource(R.string.reset_all)) }
-            } else {
-                TextButton(onClick = { onCapture(null) }) { Text(stringResource(R.string.cancel)) }
-            }
+            TextButton(onClick = onDismiss) { Text("Close", color = Color(0xFFB3B1BD)) }
         },
     )
 }
-
-@Composable
-private fun AboutDialog(versionName: String, onDismiss: () -> Unit) {
-    val links = LocalUriHandler.current
-    var license by remember { mutableStateOf<String?>(null) }
-    val context = LocalContext.current
-    AlertDialog(
-        onDismissRequest = { if (license == null) onDismiss() else license = null },
-        title = { Text(if (license == null) stringResource(R.string.about_title) else stringResource(R.string.licenses)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                val text = license
-                if (text != null) {
-                    Text(text)
-                } else {
-                    Image(
-                        painter = painterResource(R.drawable.agba_logo),
-                        contentDescription = "aGBA",
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.width(150.dp).padding(bottom = 12.dp),
-                    )
-                    Text(stringResource(R.string.about_version, versionName), fontWeight = FontWeight.SemiBold)
-                    Text(stringResource(R.string.about_text), modifier = Modifier.padding(top = 8.dp))
-                    TextButton(onClick = { links.openUri("https://github.com/neofodere/agba") }) { Text(stringResource(R.string.agba_repo)) }
-                    TextButton(onClick = { links.openUri("https://github.com/mgba-emu/mgba") }) { Text(stringResource(R.string.mgba_repo)) }
-                    TextButton(onClick = { license = readLicense(context, "mgba-MPL-2.0.txt") }) { Text(stringResource(R.string.license)) }
-                    TextButton(onClick = { license = readLicense(context, "inih-BSD-3-Clause.txt") }) { Text(stringResource(R.string.inih_license)) }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { if (license == null) onDismiss() else license = null }) {
-                Text(stringResource(if (license == null) R.string.close else R.string.back))
-            }
-        },
-    )
-}
-
-private fun readLicense(context: Context, name: String): String =
-    context.assets.open("licenses/$name").bufferedReader().use { it.readText() }
-
-private fun paletteOptions(): List<Pair<String, String>> =
-    NativeCore.gbPalettes().map { it to it }
-
-@Composable
-private fun modelOptions(): List<Pair<String, String>> = listOf(
-    stringResource(R.string.model_auto) to "",
-    "GB (DMG)" to "DMG",
-    "SGB" to "SGB",
-    "GBC (CGB)" to "CGB",
-    "GBA (AGB)" to "AGB",
-)

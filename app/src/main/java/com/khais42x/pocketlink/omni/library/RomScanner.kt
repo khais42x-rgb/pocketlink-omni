@@ -42,6 +42,7 @@ class RomScanner(private val context: Context) {
                     continue
                 }
                 val uri = DocumentsContract.buildDocumentUriUsingTree(tree, child.documentId)
+                Log.d("RomScanner", "Scanning child file: ${child.name}")
                 val (core, innerExtension) = route(child.name, uri) ?: continue
                 val patch = patches[RomRouter.baseNameOf(child.name).lowercase()]
                 found += RomEntry(
@@ -71,8 +72,11 @@ class RomScanner(private val context: Context) {
                     Log.w("RomScanner", "7z archive $name could not be read via SevenZFile")
                 }
             }
+            Log.d("RomScanner", "Archive: $name | Extension: $ext | Inner: $inner")
             if (inner == null) return null
-            val core = RomRouter.coreFor(inner) ?: return null
+            val core = RomRouter.coreFor(inner)
+            Log.d("RomScanner", "Archive: $name | Resolved Core: $core")
+            if (core == null) return null
             return core to inner
         }
         val core = RomRouter.coreFor(ext) ?: return null

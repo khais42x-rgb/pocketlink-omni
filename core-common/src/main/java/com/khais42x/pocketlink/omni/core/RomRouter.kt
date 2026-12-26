@@ -2,6 +2,7 @@ package com.khais42x.pocketlink.omni.core
 
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import org.apache.commons.compress.archivers.sevenz.SevenZFile
 import java.io.FileInputStream
 import java.io.InputStream
@@ -15,6 +16,8 @@ import java.util.zip.ZipInputStream
  * core is actually available is answered by [CoreRegistry].
  */
 object RomRouter {
+    private const val TAG = "RomRouter"
+
     private val table: Map<String, CoreId> = buildMap {
         listOf("gba", "agb", "gbc", "gb").forEach { put(it, CoreId.GBA) }
         listOf("nds", "ndz").forEach { put(it, CoreId.DS) }
@@ -60,12 +63,15 @@ object RomRouter {
      * Reads a .7z archive through ParcelFileDescriptor FileChannel without copying the archive.
      */
     fun sniff7z(context: Context, uri: Uri): String? {
-        return runCatching {
-            val pfd = context.contentResolver.openFileDescriptor(uri, "r") ?: return null
+        try {
+            val pfd = context.contentResolver.openFileDescriptor(uri, "r") ?: run {
+                Log.e(TAG, "openFileDescriptor returned null for 7z URI: $uri")
+                return null
+            }
             pfd.use { descriptor ->
                 val fileStream = FileInputStream(descriptor.fileDescriptor)
                 val sevenZFile = SevenZFile.builder()
-                    .setMaxMemoryLimitKb(32 * 1024)
+                    .setMaxMemoryLimitKb(128 * 1024)
                     .setSeekableByteChannel(fileStream.channel)
                     .get()
                 sevenZFile.use { archive ->
@@ -79,7 +85,9 @@ object RomRouter {
                     }
                 }
             }
-            null
-        }.getOrNull()
+        } catch (e: Throwable) {
+            Log.e(TAG, "7z Sniff Exception for $uri: ${e.javaClass.name}: ${e.message}", e)
+        }
+        return null
     }
 }
