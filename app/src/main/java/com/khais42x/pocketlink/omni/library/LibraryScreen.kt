@@ -634,10 +634,13 @@ fun LibraryScreen(
     selectedActionGame?.let { game ->
         val hasCover = agbaApp.library.coverFile(game.id).exists()
         val fav = isFavorite(game.id)
+        val hasCustomTitle = agbaApp.library.hasCustomTitle(game.id)
+        val displayTitle = if (hasCustomTitle) game.title else cleanRomTitle(game.title)
         GameActionsDialog(
             game = game,
             hasCover = hasCover,
             isFavorite = fav,
+            displayTitle = displayTitle,
             onDismiss = {
                 selectedActionGame = null
                 selectedActionEntry = null
@@ -1023,7 +1026,13 @@ private fun GameGridCard(
             .border(1.dp, Color(0xFF232730), RoundedCornerShape(14.dp))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     ) {
-        RomArtThumbnail(entry = entry, game = game, coverRevision = coverRevision, title = displayTitle)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = 54.dp),
+        ) {
+            RomArtThumbnail(entry = entry, game = game, coverRevision = coverRevision, title = displayTitle)
+        }
 
         PlatformBadge(
             text = shortPlatformBadge(entry),

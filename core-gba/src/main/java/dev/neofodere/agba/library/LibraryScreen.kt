@@ -893,6 +893,7 @@ fun GameActionsDialog(
     game: Game,
     hasCover: Boolean,
     isFavorite: Boolean = false,
+    displayTitle: String = game.title,
     onDismiss: () -> Unit,
     onPlay: () -> Unit,
     onPickCover: () -> Unit,
@@ -908,7 +909,7 @@ fun GameActionsDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Color(0xFF1E1D24),
-        title = { Text(game.title, color = Color(0xFFF6F5F3), maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold) },
+        title = { Text(displayTitle, color = Color(0xFFF6F5F3), maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
