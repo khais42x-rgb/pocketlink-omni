@@ -68,11 +68,11 @@ class RomScanner(private val context: Context) {
                     context.contentResolver.openInputStream(uri)?.use(RomRouter::sniffZip)
                 }.getOrNull()
             }
-            if (inner == null && (ext == "7z" || ext == "zip")) {
+            if (inner == null && ext == "7z") {
                 inner = runCatching {
                     val pfd = context.contentResolver.openFileDescriptor(uri, "r") ?: return@runCatching null
                     pfd.use { descriptor ->
-                        val tempFile = File(context.cacheDir, "scan_temp_${uri.toString().hashCode()}.$ext")
+                        val tempFile = File(context.cacheDir, "scan_temp_${uri.toString().hashCode()}.7z")
                         FileInputStream(descriptor.fileDescriptor).use { input ->
                             tempFile.outputStream().use { output -> input.copyTo(output) }
                         }
