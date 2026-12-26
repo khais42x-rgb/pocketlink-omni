@@ -54,9 +54,9 @@ object RomRouter {
         return null
     }
 
-    fun sniff7z(file: File, maxEntries: Int = 100): String? {
+    fun sniff7z(file: File, maxEntries: Int = 50): String? {
         return runCatching {
-            SevenZFile.Builder().setFile(file).get().use { sevenZ ->
+            SevenZFile.builder().setFile(file).get().use { sevenZ ->
                 var count = 0
                 var entry = sevenZ.nextEntry
                 while (entry != null && count < maxEntries) {

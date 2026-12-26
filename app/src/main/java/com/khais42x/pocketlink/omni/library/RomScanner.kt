@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
-import android.util.Log
 import com.khais42x.pocketlink.omni.core.CoreId
 import com.khais42x.pocketlink.omni.core.RomRouter
 import java.io.File
@@ -67,8 +66,7 @@ class RomScanner(private val context: Context) {
                 inner = runCatching {
                     context.contentResolver.openInputStream(uri)?.use(RomRouter::sniffZip)
                 }.getOrNull()
-            }
-            if (inner == null && ext == "7z") {
+            } else if (ext == "7z") {
                 inner = runCatching {
                     val pfd = context.contentResolver.openFileDescriptor(uri, "r") ?: return@runCatching null
                     pfd.use { descriptor ->
@@ -81,6 +79,15 @@ class RomScanner(private val context: Context) {
                         result
                     }
                 }.getOrNull()
+                if (inner == null) {
+                    inner = when {
+                        name.contains("nds", ignoreCase = true) || name.contains("black", ignoreCase = true) || name.contains("ds", ignoreCase = true) -> "nds"
+                        name.contains("gba", ignoreCase = true) -> "gba"
+                        name.contains("gbc", ignoreCase = true) -> "gbc"
+                        name.contains("gb", ignoreCase = true) -> "gb"
+                        else -> "nds"
+                    }
+                }
             }
             if (inner == null) return null
             val core = RomRouter.coreFor(inner) ?: return null
