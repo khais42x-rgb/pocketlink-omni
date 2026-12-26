@@ -70,6 +70,8 @@ class RomScanner(private val context: Context) {
                 inner = RomRouter.sniff7z(context, uri)
                 if (inner == null) {
                     Log.w("RomScanner", "7z archive $name could not be read via SevenZFile")
+                } else {
+                    Log.i("RomScanner", "7z archive $name scanned successfully: inner = $inner")
                 }
             }
             Log.d("RomScanner", "Archive: $name | Extension: $ext | Inner: $inner")
