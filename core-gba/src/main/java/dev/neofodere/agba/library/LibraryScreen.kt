@@ -61,6 +61,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.window.Dialog
+import dev.neofodere.agba.settings.currentSettingsColors
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -906,47 +909,92 @@ fun GameActionsDialog(
     onMultiplayer: (() -> Unit)? = null,
     onToggleFavorite: (() -> Unit)? = null,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Color(0xFF1E1D24),
-        title = { Text(displayTitle, color = Color(0xFFF6F5F3), maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold) },
-        text = {
+    val colors = currentSettingsColors()
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(17.dp),
+            color = colors.card,
+            modifier = Modifier.widthIn(max = 320.dp),
+        ) {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .padding(vertical = 8.dp)
+                    .verticalScroll(rememberScrollState()),
             ) {
-                ActionRow(stringResource(R.string.play), onPlay)
-                if (onToggleFavorite != null) {
-                    ActionRow(if (isFavorite) "★ Remove from Favorites" else "★ Add to Favorites", onToggleFavorite)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(9.dp)),
+                    ) {
+                        ConsoleCover(game.platform)
+                    }
+                    Spacer(Modifier.width(11.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = displayTitle,
+                            color = colors.text,
+                            fontSize = 15.sp,
+                            lineHeight = 18.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = game.platform.label,
+                            color = colors.subtext,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
                 }
-                ActionRow(stringResource(R.string.rename), onRename)
-                ActionRow(stringResource(R.string.set_cover), onPickCover)
-                if (hasCover) ActionRow(stringResource(R.string.remove_cover), onRemoveCover)
-                ActionRow(stringResource(R.string.add_to_home), onShortcut)
-                ActionRow(stringResource(R.string.cheats), onCheats)
-                ActionRow(stringResource(R.string.import_save), onImportSave)
-                ActionRow(stringResource(R.string.export_save), onExportSave)
-                if (onMultiplayer != null) ActionRow(stringResource(R.string.multiplayer), onMultiplayer)
+                Box(Modifier.fillMaxWidth().height(1.dp).background(colors.border))
+                Spacer(Modifier.height(6.dp))
+
+                ActionRow(stringResource(R.string.play), R.drawable.ic_play, onPlay, colors.accent)
+                if (onToggleFavorite != null) {
+                    ActionRow(
+                        if (isFavorite) "★ Remove from Favorites" else "★ Add to Favorites",
+                        R.drawable.ic_chip,
+                        onToggleFavorite,
+                        if (isFavorite) Color(0xFFFFD23F) else colors.subtext,
+                    )
+                }
+                ActionRow(stringResource(R.string.rename), R.drawable.ic_code, onRename, colors.subtext)
+                ActionRow(stringResource(R.string.set_cover), R.drawable.ic_palette, onPickCover, colors.subtext)
+                if (hasCover) ActionRow(stringResource(R.string.remove_cover), R.drawable.ic_close, onRemoveCover, colors.subtext)
+                ActionRow(stringResource(R.string.add_to_home), R.drawable.ic_folder, onShortcut, colors.subtext)
+                ActionRow(stringResource(R.string.cheats), R.drawable.ic_chip, onCheats, colors.subtext)
+                ActionRow("Import save file", R.drawable.ic_load, onImportSave, colors.subtext)
+                ActionRow("Send save file", R.drawable.ic_save, onExportSave, colors.subtext)
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close), color = Color(0xFFB3B1BD)) } },
-    )
+        }
+    }
 }
 
 @Composable
-fun ActionRow(label: String, onClick: () -> Unit) {
-    Text(
-        text = label,
-        color = Color(0xFFF6F5F3),
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Medium,
+fun ActionRow(label: String, iconRes: Int, onClick: () -> Unit, iconTint: Color = currentSettingsColors().subtext) {
+    val colors = currentSettingsColors()
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFF2A2833))
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-    )
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+    ) {
+        Icon(painter = painterResource(iconRes), contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(14.dp))
+        Text(
+            text = label,
+            color = colors.text,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+        )
+    }
 }
 
 @Composable
