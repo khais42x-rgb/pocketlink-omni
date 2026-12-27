@@ -108,16 +108,9 @@ class SettingsActivity : BaseActivity() {
     }
 
     private fun updateSystemBars() {
-        val isDark = when (settings.themeMode) {
-            ThemeMode.AUTO -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-            ThemeMode.LIGHT -> false
-            ThemeMode.DARK -> true
-        }
         enableEdgeToEdge(
-            statusBarStyle = if (isDark) androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-            else androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = if (isDark) androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-            else androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+            statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
     }
 
@@ -192,6 +185,7 @@ class SettingsActivity : BaseActivity() {
 enum class Page(@StringRes val title: Int, @StringRes val summary: Int, @DrawableRes val icon: Int) {
     APPEARANCE(R.string.appearance, R.string.appearance_summary, R.drawable.ic_palette),
     ROM_FOLDERS(R.string.rom_folders, R.string.rom_summary, R.drawable.ic_folder),
+    GBA_MENU(R.string.emulation, R.string.emulation_summary, R.drawable.ic_chip),
     VIDEO(R.string.video, R.string.video_summary, R.drawable.ic_video),
     AUDIO(R.string.audio, R.string.audio_summary, R.drawable.ic_audio),
     EMULATION(R.string.emulation, R.string.emulation_summary, R.drawable.ic_chip),
@@ -225,15 +219,28 @@ private fun SettingsScreen(
     var page by rememberSaveable { mutableStateOf(initialPage) }
     var showRemap by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
-    BackHandler(enabled = page != null) { page = null }
+    val gbaSubPages = remember { setOf(Page.VIDEO, Page.AUDIO, Page.EMULATION, Page.BIOS, Page.TOUCH, Page.GAMEPAD, Page.MULTIPLAYER) }
+    val handleBack = {
+        when {
+            page in gbaSubPages -> page = Page.GBA_MENU
+            page != null -> page = null
+            else -> onBack()
+        }
+    }
+    BackHandler(enabled = page != null) { handleBack() }
     val colors = settingsColors(settings)
 
     Scaffold(
         containerColor = colors.bg,
         topBar = {
             AgbaHeader(
-                title = stringResource(page?.title ?: R.string.settings),
-                onBack = { if (page != null) page = null else onBack() },
+                title = stringResource(
+                    when (page) {
+                        Page.GBA_MENU -> R.string.app_name
+                        else -> page?.title ?: R.string.settings
+                    }
+                ),
+                onBack = handleBack,
             )
         },
         bottomBar = { BottomHintBar() },
@@ -248,6 +255,7 @@ private fun SettingsScreen(
         ) {
             when (page) {
                 null -> HomePage(versionName, colors, onOpen = { page = it }, onAbout = { showAbout = true })
+                Page.GBA_MENU -> GbaSettingsPage(colors, onOpen = { page = it })
                 Page.APPEARANCE -> AppearancePage(settings, onLanguageChanged)
                 Page.ROM_FOLDERS -> RomFoldersPage(settings, revision, onPickDirectory, onClearDirectory)
                 Page.VIDEO -> VideoPage(settings)
@@ -271,15 +279,17 @@ private fun SettingsScreen(
 
 @Composable
 private fun HomeRow(
-    page: Page,
-    onOpen: (Page) -> Unit,
+    title: String,
+    subtitle: String,
+    icon: Int,
+    onClick: () -> Unit,
     colors: SettingsColors,
 ) {
     SettingRow(
-        title = stringResource(page.title),
-        subtitle = stringResource(page.summary),
-        onClick = { onOpen(page) },
-        icon = page.icon,
+        title = title,
+        subtitle = subtitle,
+        onClick = onClick,
+        icon = icon,
         colors = colors,
         trailing = {
             Icon(
@@ -298,26 +308,12 @@ private fun HomePage(versionName: String, colors: SettingsColors, onOpen: (Page)
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // Section 1: General Settings
-        SectionTitle("General", colors)
         SettingsCard(colors) {
-            HomeRow(Page.APPEARANCE, onOpen, colors)
-            HomeRow(Page.ROM_FOLDERS, onOpen, colors)
+            HomeRow(stringResource(Page.APPEARANCE.title), "Language, orientation", Page.APPEARANCE.icon, { onOpen(Page.APPEARANCE) }, colors)
+            HomeRow(stringResource(Page.ROM_FOLDERS.title), stringResource(Page.ROM_FOLDERS.summary), Page.ROM_FOLDERS.icon, { onOpen(Page.ROM_FOLDERS) }, colors)
+            HomeRow("GBA settings", stringResource(R.string.emulation_summary), R.drawable.ic_chip, { onOpen(Page.GBA_MENU) }, colors)
         }
 
-        // Section 2: Game Boy Advance Settings
-        SectionTitle("Game Boy Advance", colors)
-        SettingsCard(colors) {
-            HomeRow(Page.VIDEO, onOpen, colors)
-            HomeRow(Page.AUDIO, onOpen, colors)
-            HomeRow(Page.EMULATION, onOpen, colors)
-            HomeRow(Page.BIOS, onOpen, colors)
-            HomeRow(Page.TOUCH, onOpen, colors)
-            HomeRow(Page.GAMEPAD, onOpen, colors)
-            HomeRow(Page.MULTIPLAYER, onOpen, colors)
-        }
-
-        // Section 3: App Version Footer
         Spacer(Modifier.height(8.dp))
         SettingsCard(colors) {
             SettingRow(
@@ -333,21 +329,21 @@ private fun HomePage(versionName: String, colors: SettingsColors, onOpen: (Page)
 }
 
 @Composable
+private fun GbaSettingsPage(colors: SettingsColors, onOpen: (Page) -> Unit) {
+    SettingsCard(colors) {
+        HomeRow(stringResource(Page.VIDEO.title), stringResource(Page.VIDEO.summary), Page.VIDEO.icon, { onOpen(Page.VIDEO) }, colors)
+        HomeRow(stringResource(Page.AUDIO.title), stringResource(Page.AUDIO.summary), Page.AUDIO.icon, { onOpen(Page.AUDIO) }, colors)
+        HomeRow(stringResource(Page.EMULATION.title), stringResource(Page.EMULATION.summary), Page.EMULATION.icon, { onOpen(Page.EMULATION) }, colors)
+        HomeRow(stringResource(Page.BIOS.title), stringResource(Page.BIOS.summary), Page.BIOS.icon, { onOpen(Page.BIOS) }, colors)
+        HomeRow(stringResource(Page.TOUCH.title), stringResource(Page.TOUCH.summary), Page.TOUCH.icon, { onOpen(Page.TOUCH) }, colors)
+        HomeRow(stringResource(Page.GAMEPAD.title), stringResource(Page.GAMEPAD.summary), Page.GAMEPAD.icon, { onOpen(Page.GAMEPAD) }, colors)
+        HomeRow(stringResource(Page.MULTIPLAYER.title), stringResource(Page.MULTIPLAYER.summary), Page.MULTIPLAYER.icon, { onOpen(Page.MULTIPLAYER) }, colors)
+    }
+}
+
+@Composable
 private fun AppearancePage(settings: Settings, onLanguageChanged: () -> Unit) {
-    val context = LocalContext.current
     SettingsCard {
-        ChoiceRow(
-            stringResource(R.string.theme),
-            ThemeMode.entries.map { stringResource(it.label) to it },
-            { settings.themeMode },
-            {
-                settings.themeMode = it
-                context.app.themeMode.value = it
-                runCatching {
-                    java.io.File(context.filesDir, "theme_mode.txt").writeText(it.name)
-                }
-            },
-        )
         ChoiceRow(
             stringResource(R.string.language),
             AppLanguage.entries.map { stringResource(it.label) to it },

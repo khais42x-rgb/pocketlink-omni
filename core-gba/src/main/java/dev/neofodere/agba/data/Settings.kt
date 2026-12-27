@@ -75,8 +75,8 @@ class Settings(context: Context) {
     fun setRomDirectory(platform: Platform, uri: String?) = putString("dir_${platform.id}", uri)
 
     var themeMode: ThemeMode
-        get() = runCatching { ThemeMode.valueOf(string("theme_mode") ?: "") }.getOrDefault(ThemeMode.AUTO)
-        set(value) = putString("theme_mode", value.name)
+        get() = ThemeMode.DARK
+        set(_) {}
 
     var orientation: OrientationMode
         get() = runCatching { OrientationMode.valueOf(string("orientation") ?: "") }.getOrDefault(OrientationMode.AUTO)
