@@ -82,13 +82,13 @@ fun settingsColors(settings: Settings = LocalContext.current.app.settings): Sett
         )
     } else {
         SettingsColors(
-            bg = Color(0xFFF4F3F0),
-            card = Color(0xFFFFFFFF),
-            iconBox = Color(0xFFEEECE7),
-            text = Color(0xFF1B1A1F),
-            subtext = Color(0xFF5B5962),
+            bg = Color(0xFFE4E6EA),
+            card = Color(0xFFEFF1F4),
+            iconBox = Color(0xFFD5D9E0),
+            text = Color(0xFF1B1D22),
+            subtext = Color(0xFF474C56),
             accent = Color(0xFF0284C7),
-            border = Color(0x14000000),
+            border = Color(0x1A000000),
         )
     }
 }

@@ -13,6 +13,8 @@ import androidx.compose.ui.platform.LocalContext
 import dev.neofodere.agba.app
 import dev.neofodere.agba.data.ThemeMode
 
+import androidx.compose.runtime.CompositionLocalProvider
+
 @Composable
 fun OmniTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
@@ -29,5 +31,8 @@ fun OmniTheme(content: @Composable () -> Unit) {
         dark -> darkColorScheme()
         else -> lightColorScheme()
     }
-    MaterialTheme(colorScheme = colors, content = content)
+    val watermelonColors = if (dark) DarkWatermelonColors else LightWatermelonColors
+    CompositionLocalProvider(LocalWatermelonColors provides watermelonColors) {
+        MaterialTheme(colorScheme = colors, content = content)
+    }
 }

@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -29,7 +30,7 @@ import dev.neofodere.agba.R
 
 @Composable
 fun headerContainerColor() =
-    if (LocalDarkTheme.current) DarkBg else MaterialTheme.colorScheme.surface
+    if (LocalDarkTheme.current) DarkBg else Color(0xFFE4E6EA)
 
 @Composable
 fun headerContentColor() = MaterialTheme.colorScheme.onBackground

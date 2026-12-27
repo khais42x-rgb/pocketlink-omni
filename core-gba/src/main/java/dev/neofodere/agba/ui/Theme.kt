@@ -79,14 +79,14 @@ private val LightColors = lightColorScheme(
     onSecondary = Color(0xFFFFFFFF),
     secondaryContainer = Color(0xFFE0F2FE),
     onSecondaryContainer = Color(0xFF0369A1),
-    background = Color(0xFFF3F5F4),
-    onBackground = Color(0xFF141816),
-    surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF141816),
-    surfaceVariant = Color(0xFFE3EAE5),
-    onSurfaceVariant = Color(0xFF4B5563),
-    outline = Color(0xFFD1D5DB),
-    outlineVariant = Color(0xFFE5E7EB),
+    background = Color(0xFFE4E6EA),
+    onBackground = Color(0xFF1B1D22),
+    surface = Color(0xFFEFF1F4),
+    onSurface = Color(0xFF1B1D22),
+    surfaceVariant = Color(0xFFD5D9E0),
+    onSurfaceVariant = Color(0xFF474C56),
+    outline = Color(0x1A000000),
+    outlineVariant = Color(0x1A000000),
 )
 
 @Composable
