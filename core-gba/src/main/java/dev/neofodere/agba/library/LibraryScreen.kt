@@ -2,6 +2,7 @@ package dev.neofodere.agba.library
 
 import android.graphics.Bitmap
 import android.widget.Toast
+import dev.neofodere.agba.app
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -930,7 +931,25 @@ fun GameActionsDialog(
                             .size(38.dp)
                             .clip(RoundedCornerShape(9.dp)),
                     ) {
-                        ConsoleCover(game.platform)
+                        if (hasCover) {
+                            val agbaApp = LocalContext.current.app
+                            val coverBitmap by produceState<Bitmap?>(null, game.id) {
+                                value = withContext(Dispatchers.IO) { agbaApp.library.loadCover(game.id, 200) }
+                            }
+                            val bmp = coverBitmap
+                            if (bmp != null) {
+                                Image(
+                                    bitmap = bmp.asImageBitmap(),
+                                    contentDescription = displayTitle,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop,
+                                )
+                            } else {
+                                ConsoleCover(game.platform)
+                            }
+                        } else {
+                            ConsoleCover(game.platform)
+                        }
                     }
                     Spacer(Modifier.width(11.dp))
                     Column(modifier = Modifier.weight(1f)) {
@@ -958,8 +977,8 @@ fun GameActionsDialog(
                 ActionRow(stringResource(R.string.play), R.drawable.ic_play, onPlay, colors.accent)
                 if (onToggleFavorite != null) {
                     ActionRow(
-                        if (isFavorite) "★ Remove from Favorites" else "★ Add to Favorites",
-                        R.drawable.ic_chip,
+                        if (isFavorite) "Remove from Favorites" else "Add to Favorites",
+                        if (isFavorite) R.drawable.ic_star_filled else R.drawable.ic_star,
                         onToggleFavorite,
                         if (isFavorite) Color(0xFFFFD23F) else colors.subtext,
                     )
@@ -971,6 +990,7 @@ fun GameActionsDialog(
                 ActionRow(stringResource(R.string.cheats), R.drawable.ic_chip, onCheats, colors.subtext)
                 ActionRow("Import save file", R.drawable.ic_load, onImportSave, colors.subtext)
                 ActionRow("Send save file", R.drawable.ic_save, onExportSave, colors.subtext)
+                if (onMultiplayer != null) ActionRow(stringResource(R.string.multiplayer), R.drawable.ic_link, onMultiplayer, colors.subtext)
             }
         }
     }
