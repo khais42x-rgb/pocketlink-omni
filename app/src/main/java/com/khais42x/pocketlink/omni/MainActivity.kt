@@ -88,9 +88,21 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun syncThemeMode() {
+        val file = java.io.File(filesDir, "theme_mode.txt")
+        if (file.isFile) {
+            val text = runCatching { file.readText().trim() }.getOrNull()
+            val mode = runCatching { dev.neofodere.agba.data.ThemeMode.valueOf(text ?: "") }.getOrNull()
+            if (mode != null) {
+                app.themeMode.value = mode
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        syncThemeMode()
         setContent {
             OmniTheme {
                 LibraryScreen(
@@ -161,6 +173,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        syncThemeMode()
         viewModel.rescan()
     }
 

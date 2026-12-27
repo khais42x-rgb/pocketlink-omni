@@ -327,6 +327,9 @@ private fun AppearancePage(settings: Settings, onLanguageChanged: () -> Unit) {
             {
                 settings.themeMode = it
                 context.app.themeMode.value = it
+                runCatching {
+                    java.io.File(context.filesDir, "theme_mode.txt").writeText(it.name)
+                }
             },
         )
         ChoiceRow(

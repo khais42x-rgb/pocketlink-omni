@@ -1,5 +1,6 @@
 package com.khais42x.pocketlink.omni.library
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -9,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -138,7 +140,16 @@ fun LibraryScreen(
     isFavorite: (String) -> Boolean,
 ) {
     val context = LocalContext.current
-    val colors = watermelon
+    val mode = context.app.themeMode.value
+    val isSystemDark = isSystemInDarkTheme()
+    val darkTheme = when (mode) {
+        dev.neofodere.agba.data.ThemeMode.AUTO -> isSystemDark
+        dev.neofodere.agba.data.ThemeMode.LIGHT -> false
+        dev.neofodere.agba.data.ThemeMode.DARK -> true
+    }
+
+    val colors = if (darkTheme) com.khais42x.pocketlink.omni.ui.DarkWatermelonColors else com.khais42x.pocketlink.omni.ui.LightWatermelonColors
+
     var showFolders by remember { mutableStateOf(false) }
     var overflowOpen by remember { mutableStateOf(false) }
     var searchOpen by remember { mutableStateOf(false) }
@@ -154,7 +165,12 @@ fun LibraryScreen(
     var showMultiplayerDialog by remember { mutableStateOf(false) }
 
     val agbaApp = remember { context.app }
-    var viewMode by remember { mutableStateOf(agbaApp.settings.viewMode) }
+    val uiPrefs = remember { context.getSharedPreferences("omni_ui", Context.MODE_PRIVATE) }
+    var viewMode by remember {
+        mutableStateOf(
+            runCatching { ViewMode.valueOf(uiPrefs.getString("view_mode", "") ?: "") }.getOrDefault(ViewMode.COVERS)
+        )
+    }
     val agbaLibViewModel = remember { LibraryViewModel(context.applicationContext as android.app.Application) }
 
     // Load GBA library records and stats asynchronously off UI thread
@@ -310,7 +326,7 @@ fun LibraryScreen(
                     }
                     IconButton(onClick = {
                         viewMode = if (viewMode == ViewMode.COVERS) ViewMode.LIST else ViewMode.COVERS
-                        agbaApp.settings.viewMode = viewMode
+                        uiPrefs.edit().putString("view_mode", viewMode.name).apply()
                     }, modifier = Modifier.size(40.dp)) {
                         Icon(
                             painter = painterResource(
