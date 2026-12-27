@@ -88,34 +88,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun syncThemeMode() {
-        val file = java.io.File(filesDir, "theme_mode.txt")
-        if (file.isFile) {
-            val text = runCatching { file.readText().trim() }.getOrNull()
-            val mode = runCatching { dev.neofodere.agba.data.ThemeMode.valueOf(text ?: "") }.getOrNull()
-            if (mode != null) {
-                app.themeMode.value = mode
-            }
-        }
-    }
-
-    private fun updateSystemBars() {
-        val isDark = when (app.themeMode.value) {
-            dev.neofodere.agba.data.ThemeMode.AUTO -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-            dev.neofodere.agba.data.ThemeMode.LIGHT -> false
-            dev.neofodere.agba.data.ThemeMode.DARK -> true
-        }
-        enableEdgeToEdge(
-            statusBarStyle = if (isDark) androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-            else androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = if (isDark) androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-            else androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
-        )
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
-        syncThemeMode()
-        updateSystemBars()
+        enableEdgeToEdge(
+            statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+        )
         super.onCreate(savedInstanceState)
         setContent {
             OmniTheme {
@@ -187,8 +164,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        syncThemeMode()
-        updateSystemBars()
         viewModel.rescan()
     }
 

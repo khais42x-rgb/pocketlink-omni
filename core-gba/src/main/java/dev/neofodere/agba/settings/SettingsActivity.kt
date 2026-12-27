@@ -234,12 +234,10 @@ private fun SettingsScreen(
         containerColor = colors.bg,
         topBar = {
             AgbaHeader(
-                title = stringResource(
-                    when (page) {
-                        Page.GBA_MENU -> R.string.app_name
-                        else -> page?.title ?: R.string.settings
-                    }
-                ),
+                title = when (page) {
+                    Page.GBA_MENU -> "GBA settings"
+                    else -> page?.title?.let { stringResource(it) } ?: stringResource(R.string.settings)
+                },
                 onBack = handleBack,
             )
         },
@@ -311,7 +309,7 @@ private fun HomePage(versionName: String, colors: SettingsColors, onOpen: (Page)
         SettingsCard(colors) {
             HomeRow(stringResource(Page.APPEARANCE.title), "Language, orientation", Page.APPEARANCE.icon, { onOpen(Page.APPEARANCE) }, colors)
             HomeRow(stringResource(Page.ROM_FOLDERS.title), stringResource(Page.ROM_FOLDERS.summary), Page.ROM_FOLDERS.icon, { onOpen(Page.ROM_FOLDERS) }, colors)
-            HomeRow("GBA settings", stringResource(R.string.emulation_summary), R.drawable.ic_chip, { onOpen(Page.GBA_MENU) }, colors)
+            HomeRow("GBA settings", "Video, audio, controls, multiplayer", R.drawable.ic_chip, { onOpen(Page.GBA_MENU) }, colors)
         }
 
         Spacer(Modifier.height(8.dp))
