@@ -37,22 +37,29 @@ import dev.neofodere.agba.app
 import dev.neofodere.agba.core.Platform
 import dev.neofodere.agba.data.ThemeMode
 
-val AccentGreen = Color(0xFF4ADE80)
-val AccentGreenSoft = Color(0xFF7FD17F)
+val OmniBlueDark = Color(0xFF38BDF8)
+val OmniBlueLight = Color(0xFF0284C7)
+val AccentGreen = OmniBlueDark
+val AccentGreenSoft = Color(0xFF38BDF8)
 val DarkBg = Color(0xFF121316)
 val DarkCard = Color(0xFF1A1C20)
 val DarkSurfaceElevated = Color(0xFF23262B)
 val DarkBorder = Color(0xFF2B2F36)
 
+const val COVER_TOP_ARGB = 0xFF1E293B.toInt()
+const val COVER_BOTTOM_ARGB = 0xFF0F172A.toInt()
+val CoverGradientTop = Color(COVER_TOP_ARGB)
+val CoverGradientBottom = Color(COVER_BOTTOM_ARGB)
+
 private val DarkColors = darkColorScheme(
-    primary = AccentGreen,
-    onPrimary = Color(0xFF052E16),
-    primaryContainer = Color(0xFF1B3B26),
-    onPrimaryContainer = Color(0xFFBBF7D0),
-    secondary = AccentGreenSoft,
-    onSecondary = Color(0xFF0B2E17),
-    secondaryContainer = Color(0xFF223328),
-    onSecondaryContainer = Color(0xFFD3F4D8),
+    primary = OmniBlueDark,
+    onPrimary = Color(0xFF071722),
+    primaryContainer = Color(0xFF0F2B3C),
+    onPrimaryContainer = Color(0xFFBAE6FD),
+    secondary = OmniBlueDark,
+    onSecondary = Color(0xFF071722),
+    secondaryContainer = Color(0xFF0F2B3C),
+    onSecondaryContainer = Color(0xFFBAE6FD),
     background = DarkBg,
     onBackground = Color(0xFFF3F4F6),
     surface = DarkCard,
@@ -64,14 +71,14 @@ private val DarkColors = darkColorScheme(
 )
 
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF22A050),
+    primary = OmniBlueLight,
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFBBF7D0),
-    onPrimaryContainer = Color(0xFF052E16),
-    secondary = Color(0xFF3E6B4C),
+    primaryContainer = Color(0xFFE0F2FE),
+    onPrimaryContainer = Color(0xFF0369A1),
+    secondary = OmniBlueLight,
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFD4E8D0),
-    onSecondaryContainer = Color(0xFF101F10),
+    secondaryContainer = Color(0xFFE0F2FE),
+    onSecondaryContainer = Color(0xFF0369A1),
     background = Color(0xFFF3F5F4),
     onBackground = Color(0xFF141816),
     surface = Color(0xFFFFFFFF),
@@ -106,18 +113,13 @@ fun pillContainerColor(): Color = if (LocalDarkTheme.current) DarkSurfaceElevate
 
 @Composable
 fun iconBadgeContainerColor(): Color =
-    if (LocalDarkTheme.current) AccentGreen.copy(alpha = 0.16f) else Color(0xFFDCFCE7)
+    if (LocalDarkTheme.current) OmniBlueDark.copy(alpha = 0.16f) else Color(0xFFE0F2FE)
 
 @Composable
 fun iconBadgeContentColor(): Color =
-    if (LocalDarkTheme.current) AccentGreen else Color(0xFF16A34A)
+    if (LocalDarkTheme.current) OmniBlueDark else OmniBlueLight
 
 val LocalDarkTheme = staticCompositionLocalOf { false }
-
-const val COVER_TOP_ARGB = 0xFF22422E.toInt()
-const val COVER_BOTTOM_ARGB = 0xFF132219.toInt()
-val CoverGradientTop = Color(COVER_TOP_ARGB)
-val CoverGradientBottom = Color(COVER_BOTTOM_ARGB)
 
 @Composable
 fun ConsoleCover(platform: Platform, modifier: Modifier = Modifier) {
@@ -141,7 +143,10 @@ fun BottomHintBar(
     backLabel: String = stringResource(R.string.hint_back),
     modifier: Modifier = Modifier,
 ) {
-    val muted = Color(0xFF9CA3AF)
+    val muted = if (LocalDarkTheme.current) Color(0xFF9CA3AF) else Color(0xFF5B5962)
+    val pillBg = if (LocalDarkTheme.current) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.12f)
+    val keyText = if (LocalDarkTheme.current) Color.White else Color(0xFF1B1A1F)
+
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -162,13 +167,13 @@ fun BottomHintBar(
             )
             Text(stringResource(R.string.hint_navigate), color = muted, fontSize = 12.sp)
         }
-        KeyHintPill("A", stringResource(R.string.hint_accept), muted)
-        KeyHintPill("B", backLabel, muted)
+        KeyHintPill("A", stringResource(R.string.hint_accept), muted, pillBg, keyText)
+        KeyHintPill("B", backLabel, muted, pillBg, keyText)
     }
 }
 
 @Composable
-private fun KeyHintPill(key: String, label: String, muted: Color) {
+private fun KeyHintPill(key: String, label: String, muted: Color, pillBg: Color, keyText: Color) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -177,10 +182,10 @@ private fun KeyHintPill(key: String, label: String, muted: Color) {
             modifier = Modifier
                 .size(18.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.14f)),
+                .background(pillBg),
             contentAlignment = Alignment.Center,
         ) {
-            Text(key, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text(key, color = keyText, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         }
         Text(label, color = muted, fontSize = 12.sp)
     }
