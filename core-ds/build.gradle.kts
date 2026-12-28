@@ -60,7 +60,7 @@ android {
         getByName("debug") {
             externalNativeBuild {
                 cmake {
-                    arguments("-DMELONDS_ANDROID_DEBUG_BUILD=1", "-DMELONDS_ENABLE_ADRENOTOOLS=0")
+                    arguments("-DCMAKE_BUILD_TYPE=RelWithDebInfo", "-DMELONDS_ANDROID_DEBUG_BUILD=1", "-DMELONDS_ENABLE_ADRENOTOOLS=0")
                 }
             }
         }

@@ -116,8 +116,8 @@ if (TARGET core)
 
     if (CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
         target_compile_options(core PRIVATE
-                "$<$<AND:$<CONFIG:RelWithDebInfo>,$<COMPILE_LANGUAGE:CXX>>:-O3>"
-                "$<$<AND:$<CONFIG:RelWithDebInfo>,$<COMPILE_LANGUAGE:CXX>>:-flto=full>")
+                "$<$<AND:$<OR:$<CONFIG:RelWithDebInfo>,$<BOOL:${MELONDS_ANDROID_DEBUG_BUILD}>>,$<COMPILE_LANGUAGE:CXX>>:-O3>"
+                "$<$<AND:$<OR:$<CONFIG:RelWithDebInfo>,$<BOOL:${MELONDS_ANDROID_DEBUG_BUILD}>>,$<COMPILE_LANGUAGE:CXX>>:-flto=full>")
     endif()
     target_compile_definitions(core PUBLIC VK_NO_PROTOTYPES)
     if (MELONDS_HAS_ADRENOTOOLS)
@@ -207,6 +207,8 @@ add_dependencies(melonDS-android-frontend regenerate_vulkan_spirv_headers)
 target_compile_definitions(melonDS-android-frontend PRIVATE VK_NO_PROTOTYPES)
 
 if (CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    target_compile_options(melonDS-android-frontend PRIVATE
+            "$<$<AND:$<OR:$<CONFIG:RelWithDebInfo>,$<BOOL:${MELONDS_ANDROID_DEBUG_BUILD}>>,$<COMPILE_LANGUAGE:CXX>>:-O3>")
     target_link_options(melonDS-android-frontend PRIVATE
             "$<$<CONFIG:RelWithDebInfo>:-flto=full>"
             "$<$<CONFIG:RelWithDebInfo>:-fuse-ld=lld>"
