@@ -72,12 +72,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Surface
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.khais42x.pocketlink.omni.R
 import com.khais42x.pocketlink.omni.core.CoreId
 import com.khais42x.pocketlink.omni.core.CoreRegistry
 import com.khais42x.pocketlink.omni.ui.Manrope
 import com.khais42x.pocketlink.omni.ui.SpaceGrotesk
 import com.khais42x.pocketlink.omni.ui.WatermelonCard
+import com.khais42x.pocketlink.omni.ui.WatermelonColors
 import com.khais42x.pocketlink.omni.ui.WatermelonRowSeparator
 import com.khais42x.pocketlink.omni.ui.WatermelonSectionLabel
 import com.khais42x.pocketlink.omni.ui.watermelon
@@ -165,7 +171,6 @@ fun LibraryScreen(
     var selectedActionGame by remember { mutableStateOf<Game?>(null) }
     var selectedNonGbaEntry by remember { mutableStateOf<RomEntry?>(null) }
     var renameGameTarget by remember { mutableStateOf<Game?>(null) }
-    var showMultiplayerDialog by remember { mutableStateOf(false) }
 
     val agbaApp = remember { context.app }
     val uiPrefs = remember { context.getSharedPreferences("omni_ui", Context.MODE_PRIVATE) }
@@ -373,6 +378,13 @@ fun LibraryScreen(
                                     },
                                 )
                             }
+                            DropdownMenuItem(
+                                text = { Text("Rescan Library") },
+                                onClick = {
+                                    overflowOpen = false
+                                    viewModel.rescan()
+                                },
+                            )
                         }
                     }
                 }
@@ -647,75 +659,37 @@ fun LibraryScreen(
         }
     }
 
-    // Per-game Options Dialog (GBA)
+    // Unified Options Dialog for ROMs (GBA, DS & GameCube)
     selectedActionGame?.let { game ->
-        val hasCover = agbaApp.library.coverFile(game.id).exists()
-        val fav = isFavorite(game.id)
-        val hasCustomTitle = agbaApp.library.hasCustomTitle(game.id)
-        val displayTitle = if (hasCustomTitle) game.title else cleanRomTitle(game.title)
-        GameActionsDialog(
-            game = game,
-            hasCover = hasCover,
-            isFavorite = fav,
-            displayTitle = displayTitle,
-            onDismiss = {
-                selectedActionGame = null
-                selectedActionEntry = null
-            },
-            onPlay = {
-                val entry = selectedActionEntry
-                selectedActionGame = null
-                selectedActionEntry = null
-                if (entry != null) onLaunch(entry)
-            },
-            onPickCover = {
-                selectedActionGame = null
-                selectedActionEntry = null
-                onPickCover(game)
-            },
-            onRename = {
-                renameGameTarget = game
-                selectedActionGame = null
-                selectedActionEntry = null
-            },
-            onRemoveCover = {
-                selectedActionGame = null
-                selectedActionEntry = null
-                onRemoveCover(game)
-            },
-            onShortcut = {
-                selectedActionGame = null
-                selectedActionEntry = null
-                onShortcut(game)
-            },
-            onCheats = {
-                selectedActionGame = null
-                selectedActionEntry = null
-                onCheats(game)
-            },
-            onImportSave = {
-                selectedActionGame = null
-                selectedActionEntry = null
-                onImportSave(game)
-            },
-            onExportSave = {
-                selectedActionGame = null
-                selectedActionEntry = null
-                onExportSave(game)
-            },
-            onMultiplayer = {
-                selectedActionGame = null
-                selectedActionEntry = null
-                showMultiplayerDialog = true
-            },
-            onToggleFavorite = {
-                onToggleFavorite(game.id)
-                favoritesRevision++
-            },
-        )
+        val entry = selectedActionEntry
+        if (entry != null) {
+            val hasCover = agbaApp.library.coverFile(game.id).exists()
+            val fav = isFavorite(game.id)
+            RomActionsMenu(
+                entry = entry,
+                game = game,
+                hasCover = hasCover,
+                isFavorite = fav,
+                onDismiss = {
+                    selectedActionGame = null
+                    selectedActionEntry = null
+                },
+                onLaunch = onLaunch,
+                onPickCover = onPickCover,
+                onRemoveCover = onRemoveCover,
+                onShortcut = onShortcut,
+                onCheats = onCheats,
+                onImportSave = onImportSave,
+                onExportSave = onExportSave,
+                onRename = { renameGameTarget = it },
+                onToggleFavorite = {
+                    onToggleFavorite(it)
+                    favoritesRevision++
+                },
+            )
+        }
     }
 
-    // Options Dialog for Non-GBA Games (DS & GameCube)
     selectedNonGbaEntry?.let { entry ->
         val resolved = GameIdResolver.resolve(entry.name, entry.innerExtension)
         val gameId = resolved.gameId
@@ -730,82 +704,23 @@ fun LibraryScreen(
         )
         val hasCover = agbaApp.library.coverFile(gameId).exists()
         val fav = isFavorite(gameId)
-        val displayTitle = cleanRomTitle(entry.title)
-
-        AlertDialog(
-            onDismissRequest = { selectedNonGbaEntry = null },
-            title = {
-                Text(
-                    displayTitle,
-                    fontFamily = SpaceGrotesk,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "Play Game",
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(colors.surface2)
-                            .clickable {
-                                selectedNonGbaEntry = null
-                                onLaunch(entry)
-                            }
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                    )
-                    Text(
-                        text = if (fav) "★ Remove from Favorites" else "★ Add to Favorites",
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(colors.surface2)
-                            .clickable {
-                                onToggleFavorite(gameId)
-                                favoritesRevision++
-                                selectedNonGbaEntry = null
-                            }
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                    )
-                    Text(
-                        text = "Set Custom Cover",
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(colors.surface2)
-                            .clickable {
-                                selectedNonGbaEntry = null
-                                onPickCover(game)
-                            }
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                    )
-                    if (hasCover) {
-                        Text(
-                            text = "Remove Custom Cover",
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(colors.surface2)
-                                .clickable {
-                                    selectedNonGbaEntry = null
-                                    onRemoveCover(game)
-                                }
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { selectedNonGbaEntry = null }) {
-                    Text("Close", color = colors.text2)
-                }
+        RomActionsMenu(
+            entry = entry,
+            game = game,
+            hasCover = hasCover,
+            isFavorite = fav,
+            onDismiss = { selectedNonGbaEntry = null },
+            onLaunch = onLaunch,
+            onPickCover = onPickCover,
+            onRemoveCover = onRemoveCover,
+            onShortcut = {},
+            onCheats = {},
+            onImportSave = {},
+            onExportSave = {},
+            onRename = {},
+            onToggleFavorite = {
+                onToggleFavorite(it)
+                favoritesRevision++
             },
         )
     }
@@ -823,51 +738,247 @@ fun LibraryScreen(
             },
         )
     }
+}
 
-    // Multiplayer Link Settings Dialog
-    if (showMultiplayerDialog) {
-        MultiplayerDialog(
-            viewModel = agbaLibViewModel,
-            onDismiss = { showMultiplayerDialog = false },
-        )
+@Composable
+private fun RomActionsMenu(
+    entry: RomEntry,
+    game: Game,
+    hasCover: Boolean,
+    isFavorite: Boolean,
+    onDismiss: () -> Unit,
+    onLaunch: (RomEntry) -> Unit,
+    onPickCover: (Game) -> Unit,
+    onRemoveCover: (Game) -> Unit,
+    onShortcut: (Game) -> Unit,
+    onCheats: (Game) -> Unit,
+    onImportSave: (Game) -> Unit,
+    onExportSave: (Game) -> Unit,
+    onRename: (Game) -> Unit,
+    onToggleFavorite: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    val colors = watermelon
+    val isGba = entry.core == CoreId.GBA
+    val platformLabel = when (entry.core) {
+        CoreId.DS -> "Nintendo DS"
+        CoreId.GBA -> "Game Boy Advance"
+        CoreId.GC -> "GameCube"
+    }
+    val platformTag = when (entry.core) {
+        CoreId.DS -> "DS"
+        CoreId.GBA -> "GBA"
+        CoreId.GC -> "GC"
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            modifier = Modifier
+                .widthIn(max = 440.dp)
+                .fillMaxWidth()
+                .padding(24.dp)
+                .border(1.dp, colors.line, RoundedCornerShape(20.dp)),
+            shape = RoundedCornerShape(20.dp),
+            color = colors.surface,
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(colors.surface2),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = platformTag,
+                            color = Color(0xFF38BDF8),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = entry.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.text,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = platformLabel,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontSize = 12.sp,
+                            color = colors.text2,
+                        )
+                    }
+                }
+
+                Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))
+                Spacer(Modifier.height(8.dp))
+
+                // 1. Play
+                RomActionRow(
+                    icon = dev.neofodere.agba.R.drawable.ic_play,
+                    iconTint = Color(0xFF38BDF8),
+                    label = "Play Game",
+                    colors = colors,
+                    onClick = {
+                        onDismiss()
+                        onLaunch(entry)
+                    },
+                )
+                // 2. Favorites
+                RomActionRow(
+                    icon = if (isFavorite) dev.neofodere.agba.R.drawable.ic_star_filled else dev.neofodere.agba.R.drawable.ic_star,
+                    iconTint = if (isFavorite) WatermelonColors.favoriteStar else colors.text2,
+                    label = if (isFavorite) "★ Remove from Favorites" else "★ Add to Favorites",
+                    colors = colors,
+                    onClick = {
+                        onDismiss()
+                        onToggleFavorite(game.id)
+                    },
+                )
+                // 3. Rename (GBA only)
+                if (isGba) {
+                    RomActionRow(
+                        icon = dev.neofodere.agba.R.drawable.ic_code,
+                        label = "Rename Game",
+                        colors = colors,
+                        onClick = {
+                            onDismiss()
+                            onRename(game)
+                        },
+                    )
+                }
+                // 4. Set cover
+                RomActionRow(
+                    icon = dev.neofodere.agba.R.drawable.ic_camera,
+                    label = "Set Custom Cover",
+                    colors = colors,
+                    onClick = {
+                        onDismiss()
+                        onPickCover(game)
+                    },
+                )
+                // 5. Remove cover (if hasCover)
+                if (hasCover) {
+                    RomActionRow(
+                        icon = dev.neofodere.agba.R.drawable.ic_close,
+                        label = "Remove Custom Cover",
+                        colors = colors,
+                        onClick = {
+                            onDismiss()
+                            onRemoveCover(game)
+                        },
+                    )
+                }
+                // 6. Add to home screen (GBA only)
+                if (isGba) {
+                    RomActionRow(
+                        icon = dev.neofodere.agba.R.drawable.ic_folder,
+                        label = "Add to Home Screen",
+                        colors = colors,
+                        onClick = {
+                            onDismiss()
+                            onShortcut(game)
+                        },
+                    )
+                }
+                // 7. Cheats (GBA only)
+                if (isGba) {
+                    RomActionRow(
+                        icon = dev.neofodere.agba.R.drawable.ic_code,
+                        label = "Cheats",
+                        colors = colors,
+                        onClick = {
+                            onDismiss()
+                            onCheats(game)
+                        },
+                    )
+                }
+                // 8. Import save file (GBA only)
+                if (isGba) {
+                    RomActionRow(
+                        icon = dev.neofodere.agba.R.drawable.ic_load,
+                        label = "Import Save File",
+                        colors = colors,
+                        onClick = {
+                            onDismiss()
+                            onImportSave(game)
+                        },
+                    )
+                }
+                // 9. Send save file (GBA only)
+                if (isGba) {
+                    RomActionRow(
+                        icon = dev.neofodere.agba.R.drawable.ic_save,
+                        label = "Send Save File",
+                        colors = colors,
+                        onClick = {
+                            onDismiss()
+                            onExportSave(game)
+                        },
+                    )
+                }
+                // 10. Multiplayer (entry.core != GC)
+                if (entry.core != CoreId.GC) {
+                    RomActionRow(
+                        icon = dev.neofodere.agba.R.drawable.ic_link,
+                        iconTint = Color(0xFF38BDF8),
+                        label = "Multiplayer",
+                        colors = colors,
+                        onClick = {
+                            onDismiss()
+                            val core = CoreRegistry.cores.firstOrNull { it.id == entry.core }
+                            val intent = core?.multiplayerIntent(context)
+                            intent?.let { context.startActivity(it) }
+                        },
+                    )
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun MultiplayerPillButton(onClick: () -> Unit) {
-    val colors = watermelon
+private fun RomActionRow(
+    @DrawableRes icon: Int,
+    label: String,
+    colors: WatermelonColors,
+    iconTint: Color = colors.text2,
+    onClick: () -> Unit,
+) {
     Row(
         modifier = Modifier
-            .height(36.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(colors.surface2)
+            .fillMaxWidth()
+            .height(48.dp)
+            .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
-            .padding(start = 5.dp, end = 10.dp),
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .height(22.dp)
-                .clip(RoundedCornerShape(11.dp))
-                .background(Color(0xFF1C1F26))
-                .border(1.dp, Color(0xFF2E3440), RoundedCornerShape(11.dp))
-                .padding(horizontal = 6.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painter = painterResource(dev.neofodere.agba.R.drawable.ic_link),
-                contentDescription = null,
-                tint = Color(0xFF38BDF8),
-                modifier = Modifier.size(13.dp)
-            )
-        }
-        Spacer(Modifier.width(6.dp))
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = iconTint,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(14.dp))
         Text(
-            text = "Multiplayer",
+            text = label,
+            fontSize = 15.sp,
             color = colors.text,
-            fontFamily = SpaceGrotesk,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.Medium,
         )
     }
 }

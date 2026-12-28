@@ -341,49 +341,56 @@ private fun HomeCategoryTile(
     }
 }
 
+private data class HomeCategoryItem(
+    val title: String,
+    val subtitle: String,
+    @DrawableRes val icon: Int,
+    val onClick: () -> Unit,
+)
+
 @Composable
 private fun HomePage(versionName: String, colors: SettingsColors, onOpen: (Page) -> Unit, onAbout: () -> Unit) {
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.screenWidthDp > configuration.screenHeightDp
+    val cols = if (isLandscape) 2 else 1
+
+    val entries = listOf(
+        HomeCategoryItem(stringResource(Page.APPEARANCE.title), stringResource(Page.APPEARANCE.summary), Page.APPEARANCE.icon) { onOpen(Page.APPEARANCE) },
+        HomeCategoryItem(stringResource(Page.ROM_FOLDERS.title), stringResource(Page.ROM_FOLDERS.summary), Page.ROM_FOLDERS.icon) { onOpen(Page.ROM_FOLDERS) },
+        HomeCategoryItem(stringResource(Page.VIDEO.title), stringResource(Page.VIDEO.summary), Page.VIDEO.icon) { onOpen(Page.VIDEO) },
+        HomeCategoryItem(stringResource(Page.AUDIO.title), stringResource(Page.AUDIO.summary), Page.AUDIO.icon) { onOpen(Page.AUDIO) },
+        HomeCategoryItem(stringResource(Page.EMULATION.title), stringResource(Page.EMULATION.summary), Page.EMULATION.icon) { onOpen(Page.EMULATION) },
+        HomeCategoryItem(stringResource(Page.BIOS.title), stringResource(Page.BIOS.summary), Page.BIOS.icon) { onOpen(Page.BIOS) },
+        HomeCategoryItem(stringResource(Page.TOUCH.title), stringResource(Page.TOUCH.summary), Page.TOUCH.icon) { onOpen(Page.TOUCH) },
+        HomeCategoryItem(stringResource(Page.GAMEPAD.title), stringResource(Page.GAMEPAD.summary), Page.GAMEPAD.icon) { onOpen(Page.GAMEPAD) },
+        HomeCategoryItem(stringResource(Page.MULTIPLAYER.title), stringResource(Page.MULTIPLAYER.summary), Page.MULTIPLAYER.icon) { onOpen(Page.MULTIPLAYER) },
+        HomeCategoryItem(stringResource(R.string.app_version), versionName, R.drawable.ic_chip, onAbout),
+    )
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SectionTitle("General", colors)
-        HomeCategoryTile(
-            title = stringResource(Page.APPEARANCE.title),
-            subtitle = stringResource(Page.APPEARANCE.summary),
-            icon = Page.APPEARANCE.icon,
-            onClick = { onOpen(Page.APPEARANCE) },
-            colors = colors,
-        )
-        HomeCategoryTile(
-            title = stringResource(Page.ROM_FOLDERS.title),
-            subtitle = stringResource(Page.ROM_FOLDERS.summary),
-            icon = Page.ROM_FOLDERS.icon,
-            onClick = { onOpen(Page.ROM_FOLDERS) },
-            colors = colors,
-        )
-
-        SectionTitle("Game Boy Advance", colors)
-        HomeCategoryTile(stringResource(Page.VIDEO.title), stringResource(Page.VIDEO.summary), Page.VIDEO.icon, { onOpen(Page.VIDEO) }, colors)
-        HomeCategoryTile(stringResource(Page.AUDIO.title), stringResource(Page.AUDIO.summary), Page.AUDIO.icon, { onOpen(Page.AUDIO) }, colors)
-        HomeCategoryTile(stringResource(Page.EMULATION.title), stringResource(Page.EMULATION.summary), Page.EMULATION.icon, { onOpen(Page.EMULATION) }, colors)
-        HomeCategoryTile(stringResource(Page.BIOS.title), stringResource(Page.BIOS.summary), Page.BIOS.icon, { onOpen(Page.BIOS) }, colors)
-        HomeCategoryTile(stringResource(Page.TOUCH.title), stringResource(Page.TOUCH.summary), Page.TOUCH.icon, { onOpen(Page.TOUCH) }, colors)
-        HomeCategoryTile(stringResource(Page.GAMEPAD.title), stringResource(Page.GAMEPAD.summary), Page.GAMEPAD.icon, { onOpen(Page.GAMEPAD) }, colors)
-        HomeCategoryTile(stringResource(Page.MULTIPLAYER.title), stringResource(Page.MULTIPLAYER.summary), Page.MULTIPLAYER.icon, { onOpen(Page.MULTIPLAYER) }, colors)
-
-        Spacer(Modifier.height(8.dp))
-        SectionTitle("About", colors)
-        HomeCategoryTile(
-            title = stringResource(R.string.app_version),
-            subtitle = versionName,
-            icon = R.drawable.ic_chip,
-            onClick = onAbout,
-            colors = colors,
-        )
+        entries.chunked(cols).forEach { rowItems ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                rowItems.forEach { item ->
+                    HomeCategoryTile(
+                        title = item.title,
+                        subtitle = item.subtitle,
+                        icon = item.icon,
+                        onClick = item.onClick,
+                        colors = colors,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                if (rowItems.size < cols) {
+                    Spacer(Modifier.weight(1f))
+                }
+            }
+        }
     }
 }
 
