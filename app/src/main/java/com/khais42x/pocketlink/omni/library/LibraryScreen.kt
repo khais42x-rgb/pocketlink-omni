@@ -130,6 +130,7 @@ fun LibraryScreen(
     onAddFolder: () -> Unit,
     onLaunch: (RomEntry) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenMultiplayer: () -> Unit,
     onPickCover: (Game) -> Unit,
     onRemoveCover: (Game) -> Unit,
     onShortcut: (Game) -> Unit,
@@ -369,6 +370,13 @@ fun LibraryScreen(
                                 )
                             }
                         }
+                    }
+                    IconButton(onClick = onOpenMultiplayer, modifier = Modifier.size(40.dp)) {
+                        Icon(
+                            painter = painterResource(dev.neofodere.agba.R.drawable.ic_link),
+                            contentDescription = "Multiplayer",
+                            tint = colors.text2,
+                        )
                     }
                     IconButton(onClick = onOpenSettings, modifier = Modifier.size(40.dp)) {
                         Icon(

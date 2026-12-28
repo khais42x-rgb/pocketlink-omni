@@ -10,24 +10,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.lifecycleScope
 import com.khais42x.pocketlink.omni.core.CoreId
 import com.khais42x.pocketlink.omni.core.CoreRegistry
@@ -35,11 +24,9 @@ import com.khais42x.pocketlink.omni.core.LaunchRequest
 import com.khais42x.pocketlink.omni.library.LibraryScreen
 import com.khais42x.pocketlink.omni.library.RomEntry
 import com.khais42x.pocketlink.omni.library.ShellViewModel
-import com.khais42x.pocketlink.omni.ui.MultiplayerHubScreen
+import com.khais42x.pocketlink.omni.ui.MultiplayerHubActivity
 import com.khais42x.pocketlink.omni.ui.OmniTheme
-import com.khais42x.pocketlink.omni.ui.SettingsHubScreen
-import com.khais42x.pocketlink.omni.ui.watermelon
-import dev.neofodere.agba.R as AgbaR
+import com.khais42x.pocketlink.omni.ui.SettingsHubActivity
 import dev.neofodere.agba.app
 import dev.neofodere.agba.core.Platform
 import dev.neofodere.agba.data.Game
@@ -110,138 +97,70 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             OmniTheme {
-                val colors = watermelon
-                var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-                val saveableStateHolder = rememberSaveableStateHolder()
-
-                Scaffold(
-                    bottomBar = {
-                        NavigationBar(
-                            containerColor = colors.surface,
-                            contentColor = colors.text,
-                        ) {
-                            NavigationBarItem(
-                                selected = selectedTab == 0,
-                                onClick = { selectedTab = 0 },
-                                icon = { Icon(painterResource(AgbaR.drawable.ic_folder), contentDescription = "Library") },
-                                label = { Text("Library") },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = colors.green,
-                                    selectedTextColor = colors.green,
-                                    unselectedIconColor = colors.text2,
-                                    unselectedTextColor = colors.text2,
-                                    indicatorColor = colors.green.copy(alpha = 0.15f),
-                                ),
-                            )
-                            NavigationBarItem(
-                                selected = selectedTab == 1,
-                                onClick = { selectedTab = 1 },
-                                icon = { Icon(painterResource(AgbaR.drawable.ic_link), contentDescription = "Multiplayer") },
-                                label = { Text("Multiplayer") },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = colors.green,
-                                    selectedTextColor = colors.green,
-                                    unselectedIconColor = colors.text2,
-                                    unselectedTextColor = colors.text2,
-                                    indicatorColor = colors.green.copy(alpha = 0.15f),
-                                ),
-                            )
-                            NavigationBarItem(
-                                selected = selectedTab == 2,
-                                onClick = { selectedTab = 2 },
-                                icon = { Icon(painterResource(AgbaR.drawable.ic_settings), contentDescription = "Settings") },
-                                label = { Text("Settings") },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = colors.green,
-                                    selectedTextColor = colors.green,
-                                    unselectedIconColor = colors.text2,
-                                    unselectedTextColor = colors.text2,
-                                    indicatorColor = colors.green.copy(alpha = 0.15f),
-                                ),
-                            )
+                LibraryScreen(
+                    viewModel = viewModel,
+                    coverRevision = coverRevision,
+                    onAddFolder = { folderPicker.launch(null) },
+                    onLaunch = ::launch,
+                    onOpenSettings = {
+                        startActivity(SettingsHubActivity.intentFor(this))
+                    },
+                    onOpenMultiplayer = {
+                        startActivity(MultiplayerHubActivity.intentFor(this))
+                    },
+                    onPickCover = { game ->
+                        coverTargetGame = game
+                        coverPicker.launch(arrayOf("image/*"))
+                    },
+                    onRemoveCover = { game ->
+                        app.library.removeCover(game.id)
+                        coverRevision++
+                        viewModel.rescan()
+                    },
+                    onShortcut = { game ->
+                        val requested = ShortcutHelper.requestPin(this, game)
+                        if (!requested) {
+                            Toast.makeText(this, "Shortcuts unsupported on this launcher", Toast.LENGTH_LONG).show()
                         }
                     },
-                ) { padding ->
-                    saveableStateHolder.SaveableStateProvider(selectedTab) {
-                        when (selectedTab) {
-                            0 -> LibraryScreen(
-                                viewModel = viewModel,
-                                coverRevision = coverRevision,
-                                onAddFolder = { folderPicker.launch(null) },
-                                onLaunch = ::launch,
-                                onOpenSettings = { selectedTab = 2 },
-                                onPickCover = { game ->
-                                    coverTargetGame = game
-                                    coverPicker.launch(arrayOf("image/*"))
-                                },
-                                onRemoveCover = { game ->
-                                    app.library.removeCover(game.id)
-                                    coverRevision++
-                                    viewModel.rescan()
-                                },
-                                onShortcut = { game ->
-                                    val requested = ShortcutHelper.requestPin(this, game)
-                                    if (!requested) {
-                                        Toast.makeText(this, "Shortcuts unsupported on this launcher", Toast.LENGTH_LONG).show()
-                                    }
-                                },
-                                onCheats = { game ->
-                                    startActivity(CheatsActivity.intentFor(this, game.id))
-                                },
-                                onImportSave = { game ->
-                                    saveTargetGame = game
-                                    saveImportPicker.launch(arrayOf("application/octet-stream", "application/x-srm", "*/*"))
-                                },
-                                onExportSave = { game ->
-                                    exportTargetGame = game
-                                    val name = game.title.replace('/', '_').replace('\\', '_') + ".sav"
-                                    saveExportPicker.launch(name)
-                                },
-                                onRename = { game, newTitle ->
-                                    app.library.setTitle(game.id, newTitle)
-                                    viewModel.rescan()
-                                },
-                                onToggleFavorite = { gameId ->
-                                    toggleFavorite(gameId)
-                                    viewModel.rescan()
-                                },
-                                isFavorite = ::isFavorite,
-                                modifier = Modifier
-                                    .padding(padding)
-                                    .consumeWindowInsets(padding),
-                            )
-                            1 -> MultiplayerHubScreen(
-                                viewModel = viewModel,
-                                modifier = Modifier
-                                    .padding(padding)
-                                    .consumeWindowInsets(padding),
-                            )
-                            2 -> SettingsHubScreen(
-                                viewModel = viewModel,
-                                onAddFolder = { folderPicker.launch(null) },
-                                modifier = Modifier
-                                    .padding(padding)
-                                    .consumeWindowInsets(padding),
-                            )
-                        }
-                    }
+                    onCheats = { game ->
+                        startActivity(CheatsActivity.intentFor(this, game.id))
+                    },
+                    onImportSave = { game ->
+                        saveTargetGame = game
+                        saveImportPicker.launch(arrayOf("application/octet-stream", "application/x-srm", "*/*"))
+                    },
+                    onExportSave = { game ->
+                        exportTargetGame = game
+                        val name = game.title.replace('/', '_').replace('\\', '_') + ".sav"
+                        saveExportPicker.launch(name)
+                    },
+                    onRename = { game, newTitle ->
+                        app.library.setTitle(game.id, newTitle)
+                        viewModel.rescan()
+                    },
+                    onToggleFavorite = { gameId ->
+                        toggleFavorite(gameId)
+                        viewModel.rescan()
+                    },
+                    isFavorite = ::isFavorite,
+                )
 
-                    pendingSaveImport?.let { (game, uri) ->
-                        AlertDialog(
-                            onDismissRequest = { pendingSaveImport = null },
-                            title = { Text("Import Save") },
-                            text = { Text("An existing save file was found for this game. Do you want to replace it?") },
-                            confirmButton = {
-                                TextButton(onClick = {
-                                    pendingSaveImport = null
-                                    performImportSave(game, uri)
-                                }) { Text("Replace") }
-                            },
-                            dismissButton = {
-                                TextButton(onClick = { pendingSaveImport = null }) { Text("Cancel") }
-                            },
-                        )
-                    }
+                pendingSaveImport?.let { (game, uri) ->
+                    AlertDialog(
+                        onDismissRequest = { pendingSaveImport = null },
+                        title = { Text("Import Save") },
+                        text = { Text("An existing save file was found for this game. Do you want to replace it?") },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                pendingSaveImport = null
+                                performImportSave(game, uri)
+                            }) { Text("Replace") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { pendingSaveImport = null }) { Text("Cancel") }
+                        },
+                    )
                 }
             }
         }
