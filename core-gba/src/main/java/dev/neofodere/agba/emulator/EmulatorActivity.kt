@@ -1034,7 +1034,7 @@ class EmulatorActivity : BaseActivity(), SensorEventListener {
                     }
                 }
             }
-            if (screen == MenuScreen.NONE && settings.touchControls && !editMode) {
+            if (screen == MenuScreen.NONE && settings.touchControls && !editing) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
