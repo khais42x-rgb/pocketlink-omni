@@ -606,18 +606,12 @@ private fun MultiplayerSettingsPage(settings: Settings) {
     var host by remember { mutableStateOf(settings.linkHost) }
     var portText by remember { mutableStateOf(settings.linkPort.toString()) }
     var roomCode by remember { mutableStateOf(settings.linkRoomCode) }
-    var localGameId by remember { mutableStateOf(settings.linkLocalGameId) }
-    var pickingP2 by remember { mutableStateOf(false) }
-
-    val gbaGames = remember { context.app.library.cachedGames().filter { it.platform == Platform.GBA } }
-    val selectedP2 = remember(localGameId, gbaGames) { gbaGames.firstOrNull { it.id == localGameId } }
 
     SettingsCard {
         ChoiceRow(
             stringResource(R.string.multiplayer),
             listOf(
                 stringResource(R.string.off) to "OFF",
-                stringResource(R.string.link_local) to "LOCAL",
                 stringResource(R.string.link_remote) to "REMOTE",
                 stringResource(R.string.online_room) to "ONLINE",
             ),
@@ -627,17 +621,6 @@ private fun MultiplayerSettingsPage(settings: Settings) {
                 settings.linkMode = it
             },
         )
-    }
-
-    if (mode == "LOCAL") {
-        SettingsCard {
-            SettingRow(
-                title = stringResource(R.string.player_2_rom),
-                subtitle = selectedP2?.title ?: stringResource(R.string.same_as_player_1),
-                onClick = { pickingP2 = true },
-            )
-        }
-        NoteText(stringResource(R.string.local_link_notice))
     }
 
     if (mode == "REMOTE" || mode == "ONLINE") {
@@ -678,69 +661,6 @@ private fun MultiplayerSettingsPage(settings: Settings) {
     }
 
     NoteText(stringResource(R.string.applies_next_game))
-
-    if (pickingP2) {
-        AlertDialog(
-            onDismissRequest = { pickingP2 = false },
-            containerColor = colors.card,
-            title = { Text(stringResource(R.string.player_2_rom), color = colors.text, fontWeight = FontWeight.Bold) },
-            text = {
-                Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (localGameId == null) colors.iconBox else Color.Transparent)
-                            .clickable {
-                                localGameId = null
-                                settings.linkLocalGameId = null
-                                pickingP2 = false
-                            }
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(
-                            selected = localGameId == null,
-                            onClick = null,
-                            colors = RadioButtonDefaults.colors(selectedColor = colors.accent),
-                        )
-                        Text(stringResource(R.string.same_as_player_1), color = colors.text, modifier = Modifier.padding(start = 12.dp))
-                    }
-                    gbaGames.forEach { candidate ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (localGameId == candidate.id) colors.iconBox else Color.Transparent)
-                                .clickable {
-                                    localGameId = candidate.id
-                                    settings.linkLocalGameId = candidate.id
-                                    pickingP2 = false
-                                }
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(
-                                selected = localGameId == candidate.id,
-                                onClick = null,
-                                colors = RadioButtonDefaults.colors(selectedColor = colors.accent),
-                            )
-                            Text(
-                                candidate.title,
-                                color = colors.text,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(start = 12.dp),
-                            )
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { pickingP2 = false }) { Text(stringResource(R.string.close), color = colors.accent) }
-            },
-        )
-    }
 }
 
 @Composable

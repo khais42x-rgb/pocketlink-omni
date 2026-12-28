@@ -103,7 +103,7 @@ fun currentSettingsColors(): SettingsColors {
 fun SectionTitle(text: String, colors: SettingsColors = currentSettingsColors()) {
     Text(
         text = text.uppercase(),
-        fontSize = 11.sp,
+        fontSize = 12.sp,
         fontWeight = FontWeight.Bold,
         fontFamily = FontFamily.Monospace,
         letterSpacing = 0.8.sp,
@@ -170,12 +170,12 @@ fun SettingRow(
             }
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            Text(title, color = colors.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             if (subtitle != null) {
                 Text(
                     subtitle,
                     color = colors.subtext,
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                 )
             }
         }
@@ -229,8 +229,8 @@ fun SliderRow(
     var value by remember { mutableStateOf(get()) }
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(title, color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            Text(format(value), color = colors.accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(title, color = colors.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(format(value), color = colors.accent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
         Slider(
             value = value.toFloat(),

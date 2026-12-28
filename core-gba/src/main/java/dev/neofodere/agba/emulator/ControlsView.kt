@@ -96,7 +96,7 @@ class ControlsView(
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 2.5f * density
+        strokeWidth = 1.5f
     }
     private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
@@ -493,7 +493,7 @@ class ControlsView(
             val (hw, hh) = halfSize(control, placement.scale)
             val pressed = isPressed(control)
             fill.color = if (pressed) PRESSED_COLOR else IDLE_COLOR
-            fill.alpha = ((if (pressed) 0.55f else 0.22f) * opacity * dim * 255).toInt()
+            fill.alpha = ((if (pressed) 0.55f else 0.38f) * opacity * dim * 255).toInt()
             stroke.color = ACCENT_COLOR
             stroke.alpha = (opacity * dim * 255).toInt()
             label.color = ACCENT_COLOR
@@ -649,9 +649,9 @@ class ControlsView(
     private companion object {
         const val DIRECTION_THRESHOLD = 0.38f
         const val STICK_SLACK = 28f
-        const val IDLE_COLOR = 0xFFFFFFFF.toInt()
+        const val IDLE_COLOR = 0xFF000000.toInt()
         const val PRESSED_COLOR = 0xFFFFFFFF.toInt()
         const val ACCENT_COLOR = 0xFFFFFFFF.toInt()
-        const val SELECTION_COLOR = 0xFF7BE07B.toInt()
+        const val SELECTION_COLOR = 0xFF38BDF8.toInt()
     }
 }

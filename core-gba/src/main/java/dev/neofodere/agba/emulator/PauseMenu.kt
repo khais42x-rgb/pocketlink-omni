@@ -498,44 +498,51 @@ private fun PauseActionRow(
     accentTint: Color? = null,
     onClick: () -> Unit,
 ) {
-    val borderColor = if (highlighted) AccentGreen else DarkBorder
-    val contentColor = accentTint ?: Color.White
+    val rowShape = RoundedCornerShape(10.dp)
+    val rowBg = Color.White.copy(alpha = if (highlighted) 0.10f else 0.045f)
+    val iconColor = accentTint ?: Color.White.copy(alpha = 0.85f)
+    val textColor = accentTint ?: Color.White
+
     Surface(
         onClick = onClick,
-        shape = PauseMenuDefaults.PrimaryShape,
-        color = DarkCard,
+        shape = rowShape,
+        color = rowBg,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = PauseMenuDefaults.PrimaryRowHeight)
-            .border(if (highlighted) 1.5.dp else 1.dp, borderColor, PauseMenuDefaults.PrimaryShape),
+            .height(42.dp)
+            .then(
+                if (highlighted) Modifier.border(1.dp, AccentGreen.copy(alpha = 0.6f), rowShape)
+                else Modifier
+            ),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = PauseMenuDefaults.HorizontalPadding, vertical = 12.dp),
+                .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(PauseMenuDefaults.IconToLabelSpacing),
         ) {
             if (highlighted) {
                 Box(
                     modifier = Modifier
-                        .size(width = PauseMenuDefaults.IndicatorWidth, height = PauseMenuDefaults.IndicatorHeight)
-                        .clip(RoundedCornerShape(PauseMenuDefaults.IndicatorRadius))
+                        .size(width = 3.dp, height = 20.dp)
+                        .clip(RoundedCornerShape(2.dp))
                         .background(AccentGreen),
                 )
+                Spacer(Modifier.width(10.dp))
             }
             Icon(
                 painter = painterResource(icon),
                 contentDescription = null,
-                tint = if (highlighted) AccentGreen else contentColor,
-                modifier = Modifier.size(PauseMenuDefaults.PrimaryIconSize),
+                tint = iconColor,
+                modifier = Modifier.size(20.dp),
             )
+            Spacer(Modifier.width(13.dp))
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Medium,
-                color = contentColor,
-                maxLines = 2,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = textColor,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -545,11 +552,9 @@ private fun PauseActionRow(
 @Composable
 private fun PauseActionGroup(content: @Composable () -> Unit) {
     Surface(
-        shape = PauseMenuDefaults.PrimaryShape,
-        color = DarkCard,
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, DarkBorder, PauseMenuDefaults.PrimaryShape),
+        shape = RoundedCornerShape(10.dp),
+        color = Color.Transparent,
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(vertical = 2.dp)) { content() }
     }
@@ -564,23 +569,23 @@ private fun PauseSubRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(PauseMenuDefaults.SecondaryRowHeight)
+            .height(42.dp)
             .clickable(onClick = onClick)
-            .padding(horizontal = PauseMenuDefaults.HorizontalPadding),
+            .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(PauseMenuDefaults.IconToLabelSpacing),
     ) {
         Icon(
             painter = painterResource(icon),
             contentDescription = null,
-            tint = Color(0xFF9CA3AF),
-            modifier = Modifier.size(PauseMenuDefaults.SecondaryIconSize),
+            tint = Color.White.copy(alpha = 0.85f),
+            modifier = Modifier.size(20.dp),
         )
+        Spacer(Modifier.width(13.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
-            color = Color(0xFFE5E7EB),
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = Color.White,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
