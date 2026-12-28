@@ -35,5 +35,10 @@
             android:name=".ui.OmniMultiplayerActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density"
             android:exported="false" />
+
+        <activity
+            android:name=".ui.OmniLinkLocalActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density"
+            android:exported="false" />
     </application>
 </manifest>

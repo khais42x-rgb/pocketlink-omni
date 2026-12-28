@@ -942,16 +942,16 @@ private fun RomActionsMenu(
                         },
                     )
                 }
-                // 10. Multiplayer (entry.core != GC)
+                // 10. Link Local (entry.core != GC)
                 if (entry.core != CoreId.GC) {
                     RomActionRow(
                         icon = dev.neofodere.agba.R.drawable.ic_link,
                         iconTint = Color(0xFF38BDF8),
-                        label = "Multiplayer",
+                        label = "Link Local",
                         colors = colors,
                         onClick = {
                             onDismiss()
-                            context.startActivity(com.khais42x.pocketlink.omni.ui.OmniMultiplayerActivity.intentFor(context, entry.uri, entry.core))
+                            context.startActivity(com.khais42x.pocketlink.omni.ui.OmniLinkLocalActivity.intentFor(context, entry.uri, entry.core, entry.title))
                         },
                     )
                 }
