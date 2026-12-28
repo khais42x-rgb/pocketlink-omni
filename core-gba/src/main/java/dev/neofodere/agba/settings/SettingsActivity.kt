@@ -351,8 +351,7 @@ private data class HomeCategoryItem(
 @Composable
 private fun HomePage(versionName: String, colors: SettingsColors, onOpen: (Page) -> Unit, onAbout: () -> Unit) {
     val configuration = LocalConfiguration.current
-    val isLandscape = configuration.screenWidthDp > configuration.screenHeightDp
-    val cols = if (isLandscape) 2 else 1
+    val cols = if (configuration.screenWidthDp >= 600) 2 else 1
 
     val entries = listOf(
         HomeCategoryItem(stringResource(Page.APPEARANCE.title), stringResource(Page.APPEARANCE.summary), Page.APPEARANCE.icon) { onOpen(Page.APPEARANCE) },

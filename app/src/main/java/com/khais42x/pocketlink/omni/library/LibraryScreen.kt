@@ -34,7 +34,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -67,9 +66,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.annotation.DrawableRes
@@ -93,9 +95,7 @@ import dev.neofodere.agba.data.Game
 import dev.neofodere.agba.data.GameIdResolver
 import dev.neofodere.agba.data.PlayStats
 import dev.neofodere.agba.data.ViewMode
-import dev.neofodere.agba.library.GameActionsDialog
 import dev.neofodere.agba.library.LibraryViewModel
-import dev.neofodere.agba.library.MultiplayerDialog
 import dev.neofodere.agba.library.RenameDialog
 import dev.neofodere.agba.ui.ConsoleCover
 import kotlinx.coroutines.Dispatchers
@@ -296,7 +296,7 @@ fun LibraryScreen(
                     )
                 } else {
                     Row(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f, fill = false),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Image(
@@ -306,22 +306,28 @@ fun LibraryScreen(
                         )
                         Spacer(Modifier.width(10.dp))
                         Text(
-                            text = "PocketLink ",
+                            text = buildAnnotatedString {
+                                append("PocketLink ")
+                                withStyle(SpanStyle(color = Color(0xFF38BDF8))) {
+                                    append("Omni")
+                                }
+                            },
                             fontFamily = SpaceGrotesk,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
                             color = colors.text,
-                        )
-                        Text(
-                            text = "Omni",
-                            fontFamily = SpaceGrotesk,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF38BDF8),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
                         )
                     }
 
                     Spacer(Modifier.weight(1f))
+
+                    MultiplayerPillButton(onClick = onOpenMultiplayer)
+
+                    Spacer(Modifier.width(4.dp))
 
                     IconButton(onClick = { searchOpen = !searchOpen }, modifier = Modifier.size(40.dp)) {
                         Icon(
@@ -340,13 +346,6 @@ fun LibraryScreen(
                                 else dev.neofodere.agba.R.drawable.ic_view_grid
                             ),
                             contentDescription = "Switch View",
-                            tint = colors.text2,
-                        )
-                    }
-                    IconButton(onClick = onOpenMultiplayer, modifier = Modifier.size(40.dp)) {
-                        Icon(
-                            painter = painterResource(dev.neofodere.agba.R.drawable.ic_link),
-                            contentDescription = "Multiplayer",
                             tint = colors.text2,
                         )
                     }
@@ -708,7 +707,8 @@ fun LibraryScreen(
         )
         val hasCover = agbaApp.library.coverFile(gameId).exists()
         val fav = isFavorite(gameId)
-        val displayTitle = cleanRomTitle(entry.title)
+        val hasCustomTitle = agbaApp.library.hasCustomTitle(gameId)
+        val displayTitle = if (hasCustomTitle) cleanRomTitle(agbaApp.library.find(gameId)?.title ?: entry.title) else cleanRomTitle(entry.title)
         RomActionsMenu(
             entry = entry,
             game = game,
@@ -724,7 +724,7 @@ fun LibraryScreen(
             onCheats = {},
             onImportSave = {},
             onExportSave = {},
-            onRename = {},
+            onRename = { renameGameTarget = it },
             onToggleFavorite = {
                 onToggleFavorite(it)
                 favoritesRevision++
@@ -944,6 +944,45 @@ private fun RomActionsMenu(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun MultiplayerPillButton(onClick: () -> Unit) {
+    val colors = watermelon
+    Row(
+        modifier = Modifier
+            .height(36.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(colors.surface2)
+            .clickable(onClick = onClick)
+            .padding(start = 5.dp, end = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .height(22.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(Color(0xFF1C1F26))
+                .border(1.dp, Color(0xFF2E3440), RoundedCornerShape(11.dp))
+                .padding(horizontal = 6.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(dev.neofodere.agba.R.drawable.ic_link),
+                contentDescription = null,
+                tint = Color(0xFF38BDF8),
+                modifier = Modifier.size(13.dp)
+            )
+        }
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = "Multiplayer",
+            color = colors.text,
+            fontFamily = SpaceGrotesk,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+        )
     }
 }
 
