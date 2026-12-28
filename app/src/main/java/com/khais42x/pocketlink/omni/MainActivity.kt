@@ -24,7 +24,7 @@ import com.khais42x.pocketlink.omni.core.LaunchRequest
 import com.khais42x.pocketlink.omni.library.LibraryScreen
 import com.khais42x.pocketlink.omni.library.RomEntry
 import com.khais42x.pocketlink.omni.library.ShellViewModel
-import com.khais42x.pocketlink.omni.ui.MultiplayerHubActivity
+import com.khais42x.pocketlink.omni.ui.OmniMultiplayerActivity
 import com.khais42x.pocketlink.omni.ui.OmniTheme
 import com.khais42x.pocketlink.omni.ui.SettingsHubActivity
 import dev.neofodere.agba.app
@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity() {
                         startActivity(SettingsHubActivity.intentFor(this))
                     },
                     onOpenMultiplayer = {
-                        startActivity(MultiplayerHubActivity.intentFor(this))
+                        startActivity(OmniMultiplayerActivity.intentFor(this))
                     },
                     onPickCover = { game ->
                         coverTargetGame = game

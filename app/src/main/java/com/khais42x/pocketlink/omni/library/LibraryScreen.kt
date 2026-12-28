@@ -706,7 +706,6 @@ fun LibraryScreen(
                     onToggleFavorite(it)
                     favoritesRevision++
                 },
-                onShowMultiplayerDialog = { showMultiplayerDialog = true },
             )
         }
     }
@@ -747,7 +746,6 @@ fun LibraryScreen(
                 onToggleFavorite(it)
                 favoritesRevision++
             },
-            onShowMultiplayerDialog = {},
         )
     }
 
@@ -762,14 +760,6 @@ fun LibraryScreen(
                 renameGameTarget = null
                 onRename(game, newTitle)
             },
-        )
-    }
-
-    // Multiplayer Link Settings Dialog
-    if (showMultiplayerDialog) {
-        dev.neofodere.agba.library.MultiplayerDialog(
-            viewModel = agbaLibViewModel,
-            onDismiss = { showMultiplayerDialog = false },
         )
     }
 }
@@ -792,7 +782,6 @@ private fun RomActionsMenu(
     onExportSave: (Game) -> Unit,
     onRename: (Game) -> Unit,
     onToggleFavorite: (String) -> Unit,
-    onShowMultiplayerDialog: () -> Unit,
 ) {
     val context = LocalContext.current
     val colors = watermelon
@@ -953,16 +942,16 @@ private fun RomActionsMenu(
                         },
                     )
                 }
-                // 10. Link Local (GBA only)
-                if (isGba) {
+                // 10. Multiplayer (entry.core != GC)
+                if (entry.core != CoreId.GC) {
                     RomActionRow(
                         icon = dev.neofodere.agba.R.drawable.ic_link,
                         iconTint = Color(0xFF38BDF8),
-                        label = "Link Local",
+                        label = "Multiplayer",
                         colors = colors,
                         onClick = {
                             onDismiss()
-                            onShowMultiplayerDialog()
+                            context.startActivity(com.khais42x.pocketlink.omni.ui.OmniMultiplayerActivity.intentFor(context, entry.uri, entry.core))
                         },
                     )
                 }

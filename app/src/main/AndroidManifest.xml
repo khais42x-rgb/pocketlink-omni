@@ -32,7 +32,7 @@
             android:exported="false" />
 
         <activity
-            android:name=".ui.MultiplayerHubActivity"
+            android:name=".ui.OmniMultiplayerActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density"
             android:exported="false" />
     </application>

@@ -2,6 +2,7 @@ package com.khais42x.pocketlink.omni.ui
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -18,10 +19,11 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import com.khais42x.pocketlink.omni.core.CoreId
 import com.khais42x.pocketlink.omni.library.ShellViewModel
 import dev.neofodere.agba.R as AgbaR
 
-class MultiplayerHubActivity : ComponentActivity() {
+class OmniMultiplayerActivity : ComponentActivity() {
     private val viewModel: ShellViewModel by viewModels()
 
     @OptIn(ExperimentalMaterial3Api::class)
@@ -31,6 +33,10 @@ class MultiplayerHubActivity : ComponentActivity() {
             navigationBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        val preselectUri = intent.getStringExtra(EXTRA_ROM_URI)
+        val preselectCoreStr = intent.getStringExtra(EXTRA_CORE)
+        val preselectCore = preselectCoreStr?.let { runCatching { CoreId.valueOf(it) }.getOrNull() }
+
         setContent {
             OmniTheme {
                 val colors = watermelon
@@ -55,8 +61,10 @@ class MultiplayerHubActivity : ComponentActivity() {
                     },
                     containerColor = colors.bg,
                 ) { padding ->
-                    MultiplayerHubScreen(
+                    OmniMultiplayerScreen(
                         viewModel = viewModel,
+                        preselectUri = preselectUri,
+                        preselectCore = preselectCore,
                         modifier = Modifier
                             .padding(padding)
                             .consumeWindowInsets(padding),
@@ -67,6 +75,14 @@ class MultiplayerHubActivity : ComponentActivity() {
     }
 
     companion object {
-        fun intentFor(context: Context): Intent = Intent(context, MultiplayerHubActivity::class.java)
+        const val EXTRA_ROM_URI = "rom_uri"
+        const val EXTRA_CORE = "core"
+
+        fun intentFor(context: Context, romUri: Uri? = null, core: CoreId? = null): Intent {
+            val intent = Intent(context, OmniMultiplayerActivity::class.java)
+            if (romUri != null) intent.putExtra(EXTRA_ROM_URI, romUri.toString())
+            if (core != null) intent.putExtra(EXTRA_CORE, core.name)
+            return intent
+        }
     }
 }
