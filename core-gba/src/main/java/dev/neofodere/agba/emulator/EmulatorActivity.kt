@@ -36,6 +36,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,6 +59,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -967,6 +969,7 @@ class EmulatorActivity : BaseActivity(), SensorEventListener {
 
     @Composable
     private fun Overlay() {
+        LaunchedEffect(screen) { controls.visibility = if (screen == MenuScreen.NONE && settings.touchControls) View.VISIBLE else View.GONE }
         Box(modifier = Modifier.fillMaxSize()) {
             if (hasSecondPlayer && screen == MenuScreen.NONE) {
                 Box(
@@ -990,14 +993,16 @@ class EmulatorActivity : BaseActivity(), SensorEventListener {
             if (showFps && screen == MenuScreen.NONE) {
                 Text(
                     text = "$framesPerSecond FPS",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color.White,
+                    fontSize = 11.sp,
+                    color = Color(0xFFD4D4D8),
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .statusBarsPadding()
                         .padding(8.dp)
-                        .background(Color.Black.copy(alpha = 0.5f))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color(0x9918181B))
+                        .border(1.dp, Color(0x409A9AA0), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
             if (screen == MenuScreen.NONE && !editing) {
@@ -1017,12 +1022,12 @@ class EmulatorActivity : BaseActivity(), SensorEventListener {
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(if (fastForwardLocked) AccentGreen else Color.Black.copy(alpha = 0.45f)),
+                            .background(if (fastForwardLocked) AccentGreen else Color(0xFF9A9AA0).copy(alpha = 0.55f)),
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_gamepad),
                             contentDescription = "Fast Forward",
-                            tint = if (fastForwardLocked) Color.White else Color.White.copy(alpha = 0.85f),
+                            tint = if (fastForwardLocked) Color.White else Color(0xFF222226),
                             modifier = Modifier.size(18.dp),
                         )
                     }
@@ -1031,12 +1036,12 @@ class EmulatorActivity : BaseActivity(), SensorEventListener {
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(Color.Black.copy(alpha = 0.45f)),
+                            .background(Color(0xFF9A9AA0).copy(alpha = 0.55f)),
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_arrow_up),
                             contentDescription = "Pause Menu",
-                            tint = Color.White.copy(alpha = 0.85f),
+                            tint = Color(0xFF222226),
                             modifier = Modifier.size(18.dp),
                         )
                     }

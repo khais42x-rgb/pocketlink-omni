@@ -493,10 +493,10 @@ class ControlsView(
             val (hw, hh) = halfSize(control, placement.scale)
             val pressed = isPressed(control)
             fill.color = if (pressed) PRESSED_COLOR else IDLE_COLOR
-            fill.alpha = ((if (pressed) 0.55f else 0.38f) * opacity * dim * 255).toInt()
-            stroke.color = ACCENT_COLOR
+            fill.alpha = ((if (pressed) 0.75f else 0.48f) * opacity * dim * 255).toInt()
+            stroke.color = STROKE_COLOR
             stroke.alpha = (opacity * dim * 255).toInt()
-            label.color = ACCENT_COLOR
+            label.color = LABEL_COLOR
             label.alpha = stroke.alpha
             when (control) {
                 Control.DPAD -> if (joystick) drawJoystick(canvas, cx, cy, hw) else drawDpad(canvas, cx, cy, hw)
@@ -571,8 +571,8 @@ class ControlsView(
 
         val directions = Keys.UP or Keys.DOWN or Keys.LEFT or Keys.RIGHT
         if (pressedKeys and directions == 0) return
-        fill.color = PRESSED_COLOR
-        fill.alpha = (0.55f * opacity * 255).toInt()
+        fill.color = LABEL_COLOR
+        fill.alpha = (0.75f * opacity * 255).toInt()
         canvas.save()
         canvas.clipPath(path)
         if (pressedKeys and Keys.UP != 0) canvas.drawRect(cx - arm, cy - half, cx + arm, cy - arm, fill)
@@ -599,7 +599,7 @@ class ControlsView(
         }
         val active = stickActive && pressedKeys and (Keys.UP or Keys.DOWN or Keys.LEFT or Keys.RIGHT) != 0
         fill.color = PRESSED_COLOR
-        fill.alpha = ((if (active) 0.55f else 0.35f) * opacity * 255).toInt()
+        fill.alpha = ((if (active) 0.75f else 0.48f) * opacity * 255).toInt()
         canvas.drawCircle(kx, ky, knob, fill)
         canvas.drawCircle(kx, ky, knob, stroke)
     }
@@ -608,7 +608,7 @@ class ControlsView(
         canvas.drawCircle(cx, cy, radius, fill)
         canvas.drawCircle(cx, cy, radius, stroke)
         val glyph = radius * 0.5f
-        fill.color = ACCENT_COLOR
+        fill.color = LABEL_COLOR
         fill.alpha = stroke.alpha
         when (control) {
             Control.MENU -> {
@@ -649,9 +649,11 @@ class ControlsView(
     private companion object {
         const val DIRECTION_THRESHOLD = 0.38f
         const val STICK_SLACK = 28f
-        const val IDLE_COLOR = 0xFF000000.toInt()
-        const val PRESSED_COLOR = 0xFFFFFFFF.toInt()
-        const val ACCENT_COLOR = 0xFFFFFFFF.toInt()
+        const val IDLE_COLOR = 0xFF9A9AA0.toInt()
+        const val PRESSED_COLOR = 0xFF68686E.toInt()
+        const val ACCENT_COLOR = 0xFF222226.toInt()
+        const val STROKE_COLOR = 0xFF2B2B30.toInt()
+        const val LABEL_COLOR = 0xFF222226.toInt()
         const val SELECTION_COLOR = 0xFF38BDF8.toInt()
     }
 }
