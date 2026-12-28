@@ -219,7 +219,6 @@ class MainActivity : ComponentActivity() {
                             2 -> SettingsHubScreen(
                                 viewModel = viewModel,
                                 onAddFolder = { folderPicker.launch(null) },
-                                onSwitchToMultiplayerTab = { selectedTab = 1 },
                                 modifier = Modifier
                                     .padding(padding)
                                     .consumeWindowInsets(padding),

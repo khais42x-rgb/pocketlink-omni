@@ -1,16 +1,10 @@
 package com.khais42x.pocketlink.omni.ui
 
-import android.content.Context
-import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,35 +14,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.khais42x.pocketlink.omni.core.CoreId
 import com.khais42x.pocketlink.omni.core.CoreRegistry
-import com.khais42x.pocketlink.omni.core.MultiplayerMode
-import com.khais42x.pocketlink.omni.core.MultiplayerRequest
 import com.khais42x.pocketlink.omni.library.ShellViewModel
 
-private const val PREFS_MP = "omni_mp_prefs"
-private const val KEY_PROFILE_NAME = "omni_mp_profile_name"
-
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MultiplayerHubScreen(
     viewModel: ShellViewModel,
@@ -57,42 +36,12 @@ fun MultiplayerHubScreen(
     val context = LocalContext.current
     val colors = watermelon
 
-    val prefs = remember { context.getSharedPreferences(PREFS_MP, Context.MODE_PRIVATE) }
-    var profileName by rememberSaveable { mutableStateOf(prefs.getString(KEY_PROFILE_NAME, "") ?: "") }
-    var selectedCoreId by rememberSaveable { mutableStateOf(CoreId.DS) }
-    var selectedMode by rememberSaveable { mutableStateOf(MultiplayerMode.CREATE) }
-    var selectedRomUriStr by rememberSaveable { mutableStateOf<String?>(null) }
-    var joinCode by rememberSaveable { mutableStateOf("") }
-
     val registeredCores = remember { CoreRegistry.cores.associateBy { it.id } }
-    val selectedCore = registeredCores[selectedCoreId]
+    val dsCore = registeredCores[CoreId.DS]
+    val gbaCore = registeredCores[CoreId.GBA]
 
-    // Available modes per core
-    val availableModes = when (selectedCoreId) {
-        CoreId.DS -> listOf(MultiplayerMode.CREATE, MultiplayerMode.JOIN)
-        CoreId.GBA -> listOf(MultiplayerMode.LOCAL, MultiplayerMode.REMOTE, MultiplayerMode.ONLINE)
-        CoreId.GC -> emptyList()
-    }
-
-    // Ensure selected mode is supported by selected core
-    if (selectedMode !in availableModes && availableModes.isNotEmpty()) {
-        selectedMode = availableModes.first()
-    }
-
-    // ROM list for cores that require external ROM picking in shell (DS and GBA do not use ROM picker in MultiplayerHub)
-    val showGamePicker = selectedCoreId != CoreId.DS && selectedCoreId != CoreId.GBA
-    val availableRoms = remember(viewModel.games, selectedCore) {
-        if (selectedCore == null || !showGamePicker) emptyList()
-        else viewModel.games.filter { it.core == selectedCore.id }
-    }
-    val selectedRom = availableRoms.find { it.uri.toString() == selectedRomUriStr } ?: availableRoms.firstOrNull()
-
-    // Required inputs validation
-    val isInputValid = when {
-        selectedCore == null -> false
-        selectedCoreId == CoreId.DS && selectedMode == MultiplayerMode.JOIN -> joinCode.isNotBlank()
-        else -> true
-    }
+    val dsIntent = remember(dsCore) { dsCore?.multiplayerIntent(context) }
+    val gbaIntent = remember(gbaCore) { gbaCore?.multiplayerIntent(context) }
 
     Column(
         modifier = modifier
@@ -109,195 +58,84 @@ fun MultiplayerHubScreen(
             fontWeight = FontWeight.Bold,
         )
 
-        // Profile / Display Name
-        WatermelonSectionLabel("PROFILE NAME")
-        OutlinedTextField(
-            value = profileName,
-            onValueChange = {
-                profileName = it
-                prefs.edit().putString(KEY_PROFILE_NAME, it).apply()
-            },
-            label = { Text("Display Name", color = colors.text2) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = colors.text,
-                unfocusedTextColor = colors.text,
-                focusedBorderColor = colors.green,
-                unfocusedBorderColor = colors.line,
-                focusedContainerColor = colors.surface,
-                unfocusedContainerColor = colors.surface,
-            ),
-        )
-
-        // Core Selector Chips
-        WatermelonSectionLabel("SELECT SYSTEM")
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            CoreId.entries.forEach { coreId ->
-                val core = registeredCores[coreId]
-                val isAvailable = core != null && (core.capabilities.localLink || core.capabilities.onlineLink)
-                val isSelected = selectedCoreId == coreId
-
-                val chipBg = when {
-                    isSelected -> colors.green
-                    isAvailable -> colors.surface
-                    else -> colors.surface.copy(alpha = 0.5f)
-                }
-                val chipText = when {
-                    isSelected -> Color.White
-                    isAvailable -> colors.text
-                    else -> colors.text3
-                }
-                val labelText = if (isAvailable) coreId.label else "${coreId.label} — coming soon"
-
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(chipBg)
-                        .border(1.dp, if (isSelected) colors.green else colors.line, RoundedCornerShape(20.dp))
-                        .clickable(enabled = isAvailable) {
-                            selectedCoreId = coreId
-                            selectedRomUriStr = null
-                        }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                ) {
-                    Text(text = labelText, color = chipText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                }
-            }
+        // Nintendo DS Section
+        WatermelonSectionLabel("NINTENDO DS")
+        WatermelonCard {
+            MultiplayerRow(
+                title = "Open DS multiplayer",
+                subtitle = "Local wireless & online lobby management",
+                enabled = dsIntent != null,
+                onClick = {
+                    if (dsIntent != null) {
+                        context.startActivity(dsIntent)
+                    } else {
+                        Toast.makeText(context, "Multiplayer not available for this core yet", Toast.LENGTH_SHORT).show()
+                    }
+                },
+            )
         }
 
-        // ROM Selector (hidden for DS & GBA)
-        if (showGamePicker) {
-            WatermelonSectionLabel("SELECT GAME")
-            if (availableRoms.isEmpty()) {
-                WatermelonCard {
-                    Text(
-                        text = "No ${selectedCoreId.label} ROMs found in your library folders.",
-                        color = colors.text2,
-                        modifier = Modifier.padding(16.dp),
-                    )
-                }
-            } else {
-                WatermelonCard {
-                    Column(modifier = Modifier.padding(8.dp)) {
-                        availableRoms.forEach { rom ->
-                            val isSelected = selectedRom?.uri == rom.uri
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(if (isSelected) colors.green.copy(alpha = 0.15f) else Color.Transparent)
-                                    .clickable { selectedRomUriStr = rom.uri.toString() }
-                                    .padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = rom.title,
-                                    color = if (isSelected) colors.green else colors.text,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                    fontSize = 14.sp,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                        }
+        // Game Boy / GBA Section
+        WatermelonSectionLabel("GAME BOY / GBA")
+        WatermelonCard {
+            MultiplayerRow(
+                title = "Open GBA multiplayer settings",
+                subtitle = "RFU / Union Room link & network settings",
+                enabled = gbaIntent != null,
+                onClick = {
+                    if (gbaIntent != null) {
+                        context.startActivity(gbaIntent)
+                    } else {
+                        Toast.makeText(context, "Multiplayer not available for this core yet", Toast.LENGTH_SHORT).show()
                     }
-                }
-            }
+                },
+            )
         }
 
-        // Mode Selector (hidden for GBA)
-        if (selectedCoreId != CoreId.GBA && availableModes.isNotEmpty()) {
-            WatermelonSectionLabel("MULTIPLAYER MODE")
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                availableModes.forEach { mode ->
-                    val isSelected = selectedMode == mode
-                    val modeLabel = when (mode) {
-                        MultiplayerMode.CREATE -> "Create Lobby"
-                        MultiplayerMode.JOIN -> "Join Code"
-                        MultiplayerMode.LOCAL -> "Local Link"
-                        MultiplayerMode.REMOTE -> "Remote Host"
-                        MultiplayerMode.ONLINE -> "Online Room"
-                        else -> mode
-                    }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(if (isSelected) colors.green else colors.surface)
-                            .border(1.dp, if (isSelected) colors.green else colors.line, RoundedCornerShape(20.dp))
-                            .clickable { selectedMode = mode }
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
-                    ) {
-                        Text(
-                            text = modeLabel,
-                            color = if (isSelected) Color.White else colors.text,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                        )
-                    }
-                }
-            }
-
-            // Mode-specific parameter inputs (Join code for DS JOIN)
-            if (selectedMode == MultiplayerMode.JOIN) {
-                OutlinedTextField(
-                    value = joinCode,
-                    onValueChange = { joinCode = it },
-                    label = { Text("Lobby Join Code", color = colors.text2) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = colors.text,
-                        unfocusedTextColor = colors.text,
-                        focusedBorderColor = colors.green,
-                        unfocusedBorderColor = colors.line,
-                    ),
-                )
-            }
+        // GameCube / Wii Section
+        WatermelonSectionLabel("GAMECUBE / WII")
+        WatermelonCard {
+            MultiplayerRow(
+                title = "GameCube / Wii: coming soon",
+                subtitle = "Dolphin netplay integration",
+                enabled = false,
+                onClick = {},
+            )
         }
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(16.dp))
+    }
+}
 
-        // Start / Settings Button
-        val buttonText = if (selectedCoreId == CoreId.GBA) "Open GBA multiplayer settings" else "Launch Multiplayer Session"
-
-        Button(
-            onClick = {
-                if (selectedCore == null) {
-                    Toast.makeText(context, "Multiplayer not available for this core yet", Toast.LENGTH_SHORT).show()
-                    return@Button
-                }
-                val romUri = selectedRom?.uri ?: Uri.EMPTY
-                val romName = selectedRom?.name ?: ""
-                val request = MultiplayerRequest(
-                    rom = romUri,
-                    displayName = romName,
-                    profileName = profileName.ifBlank { "Player" },
-                    mode = selectedMode,
-                    joinCode = if (selectedMode == MultiplayerMode.JOIN) joinCode else null,
-                )
-
-                val intent = selectedCore.multiplayerIntent(context, request)
-                if (intent != null) {
-                    context.startActivity(intent)
-                } else {
-                    Toast.makeText(context, "Multiplayer not available for this core yet", Toast.LENGTH_SHORT).show()
-                }
-            },
-            enabled = isInputValid,
-            modifier = Modifier.fillMaxWidth().height(48.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = colors.green,
-                contentColor = Color.White,
-            ),
-            shape = RoundedCornerShape(24.dp),
-        ) {
-            Text(buttonText, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+@Composable
+private fun MultiplayerRow(
+    title: String,
+    subtitle: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = watermelon
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = if (enabled) colors.text else colors.text3,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = subtitle,
+                color = if (enabled) colors.text2 else colors.text3.copy(alpha = 0.6f),
+                fontSize = 12.sp,
+                modifier = Modifier.padding(top = 2.dp),
+            )
         }
     }
 }

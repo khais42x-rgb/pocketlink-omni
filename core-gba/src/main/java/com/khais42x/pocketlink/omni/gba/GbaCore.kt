@@ -7,7 +7,6 @@ import com.khais42x.pocketlink.omni.core.CoreId
 import com.khais42x.pocketlink.omni.core.EmulatorCore
 import com.khais42x.pocketlink.omni.core.LaunchRequest
 
-import com.khais42x.pocketlink.omni.core.MultiplayerRequest
 import dev.neofodere.agba.settings.Page
 import dev.neofodere.agba.settings.SettingsActivity
 
@@ -36,7 +35,7 @@ class GbaCore : EmulatorCore {
         SettingsActivity.intentFor(context)
 
     // replaced by GbaMultiplayerActivity in Prompt H3
-    override fun multiplayerIntent(context: Context, request: MultiplayerRequest): Intent =
+    override fun multiplayerIntent(context: Context): Intent =
         SettingsActivity.intentFor(context, Page.MULTIPLAYER)
 
     // aGBA only applies IPS and UPS patches.

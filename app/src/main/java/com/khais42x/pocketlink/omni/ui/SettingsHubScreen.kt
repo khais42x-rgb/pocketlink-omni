@@ -31,7 +31,6 @@ import com.khais42x.pocketlink.omni.library.ShellViewModel
 fun SettingsHubScreen(
     viewModel: ShellViewModel,
     onAddFolder: () -> Unit,
-    onSwitchToMultiplayerTab: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -67,13 +66,6 @@ fun SettingsHubScreen(
                 subtitle = "${viewModel.folders.size} folder(s) configured. Tap to add folder.",
                 enabled = true,
                 onClick = onAddFolder,
-            )
-            WatermelonRowSeparator()
-            SettingsRow(
-                title = "Multiplayer Defaults",
-                subtitle = "Configure display name and multiplayer modes",
-                enabled = true,
-                onClick = onSwitchToMultiplayerTab,
             )
         }
 
