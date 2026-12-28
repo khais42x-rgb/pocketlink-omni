@@ -267,17 +267,19 @@ fun OmniMultiplayerScreen(
                                 intent?.putExtra("rom_uri", entry.uri.toString())
                                 if (intent != null) context.startActivity(intent)
                             } else if (isGba) {
-                                val currentCode = generatedCode ?: generateRoomCode().also {
+                                if (generatedCode == null) {
+                                    val it = generateRoomCode()
                                     generatedCode = it
                                     code = it
+                                } else {
+                                    val port = portText.toIntOrNull()?.coerceIn(1, 65535) ?: initialSettings.linkPort
+                                    val agbaSettings = context.app.settings
+                                    agbaSettings.linkMode = "ONLINE"
+                                    agbaSettings.linkHost = host.trim()
+                                    agbaSettings.linkPort = port
+                                    agbaSettings.linkRoomCode = generatedCode!!
+                                    launchGame(context, entry)
                                 }
-                                val port = portText.toIntOrNull() ?: 26800
-                                val agbaSettings = context.app.settings
-                                agbaSettings.linkMode = "ONLINE"
-                                agbaSettings.linkHost = host.trim()
-                                agbaSettings.linkPort = port
-                                agbaSettings.linkRoomCode = currentCode
-                                launchGame(context, entry)
                             }
                         },
                         modifier = Modifier
@@ -319,7 +321,7 @@ fun OmniMultiplayerScreen(
                                     Toast.makeText(context, "GBA room codes are 6 characters", Toast.LENGTH_SHORT).show()
                                     return@Button
                                 }
-                                val port = portText.toIntOrNull() ?: 26800
+                                val port = portText.toIntOrNull()?.coerceIn(1, 65535) ?: initialSettings.linkPort
                                 val agbaSettings = context.app.settings
                                 agbaSettings.linkMode = "ONLINE"
                                 agbaSettings.linkHost = host.trim()

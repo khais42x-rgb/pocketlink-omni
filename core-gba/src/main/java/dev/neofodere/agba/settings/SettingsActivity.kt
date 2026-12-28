@@ -289,43 +289,42 @@ private fun HomeCategoryTile(
         color = colors.card,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 76.dp)
-            .border(1.dp, colors.border, RoundedCornerShape(15.dp)),
+            .heightIn(min = 92.dp),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(14.dp),
+                .padding(start = 15.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(38.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(colors.accent.copy(alpha = 0.15f)),
+                    .background(colors.iconBox),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     painter = painterResource(icon),
                     contentDescription = null,
                     tint = colors.accent,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(21.dp),
                 )
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(13.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.text,
-                    fontSize = 15.sp,
+                    fontSize = 14.5.sp,
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.subtext,
-                    fontSize = 12.sp,
+                    fontSize = 11.5.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 2.dp),
@@ -335,7 +334,7 @@ private fun HomeCategoryTile(
                 painter = painterResource(R.drawable.ic_chevron),
                 contentDescription = null,
                 tint = colors.subtext,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(18.dp),
             )
         }
     }
@@ -368,7 +367,7 @@ private fun HomePage(versionName: String, colors: SettingsColors, onOpen: (Page)
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         entries.chunked(cols).forEach { rowItems ->
             Row(
@@ -633,7 +632,7 @@ private fun MultiplayerSettingsPage(settings: Settings) {
                 },
                 label = { Text(stringResource(R.string.server_address)) },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
             )
             OutlinedTextField(
                 value = portText,
@@ -644,7 +643,7 @@ private fun MultiplayerSettingsPage(settings: Settings) {
                 },
                 label = { Text("UDP port") },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
             )
             OutlinedTextField(
                 value = roomCode,
@@ -655,7 +654,7 @@ private fun MultiplayerSettingsPage(settings: Settings) {
                 },
                 label = { Text(stringResource(R.string.room_code)) },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
             )
         }
     }
