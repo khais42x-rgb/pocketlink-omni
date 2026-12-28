@@ -73,8 +73,8 @@ fun settingsColors(settings: Settings = LocalContext.current.app.settings): Sett
     return if (isDark) {
         SettingsColors(
             bg = Color(0xFF141317),
-            card = Color(0xFF1E1D24),
-            iconBox = Color(0xFF2A2833),
+            card = Color(0xFF2A2833),
+            iconBox = Color(0x2E38BDF8),
             text = Color(0xFFF6F5F3),
             subtext = Color(0xFFB3B1BD),
             accent = Color(0xFF38BDF8),
@@ -82,11 +82,11 @@ fun settingsColors(settings: Settings = LocalContext.current.app.settings): Sett
         )
     } else {
         SettingsColors(
-            bg = Color(0xFFE4E6EA),
-            card = Color(0xFFEFF1F4),
-            iconBox = Color(0xFFD5D9E0),
-            text = Color(0xFF1B1D22),
-            subtext = Color(0xFF474C56),
+            bg = Color(0xFFF4F3F0),
+            card = Color(0xFFEEECE7),
+            iconBox = Color(0x210284C7),
+            text = Color(0xFF1B1A1F),
+            subtext = Color(0xFF5B5962),
             accent = Color(0xFF0284C7),
             border = Color(0x1A000000),
         )
@@ -103,12 +103,12 @@ fun currentSettingsColors(): SettingsColors {
 fun SectionTitle(text: String, colors: SettingsColors = currentSettingsColors()) {
     Text(
         text = text.uppercase(),
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Bold,
+        fontSize = 10.sp,
+        fontWeight = FontWeight.SemiBold,
         fontFamily = FontFamily.Monospace,
         letterSpacing = 0.8.sp,
         color = colors.subtext,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
     )
 }
 
@@ -117,12 +117,10 @@ fun SettingsCard(colors: SettingsColors = currentSettingsColors(), content: @Com
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
-            .border(1.dp, colors.border, RoundedCornerShape(15.dp)),
-        shape = RoundedCornerShape(15.dp),
-        color = colors.card,
+            .padding(horizontal = 16.dp, vertical = 2.dp),
+        color = Color.Transparent,
     ) {
-        Column(Modifier.padding(vertical = 4.dp)) { content() }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
     }
 }
 
@@ -148,15 +146,18 @@ fun SettingRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 58.dp)
+            .clip(RoundedCornerShape(13.dp))
+            .background(colors.card)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(start = 15.dp, end = 12.dp, top = 11.dp, bottom = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (icon != null) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(38.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .background(colors.iconBox),
                 contentAlignment = Alignment.Center,
@@ -165,17 +166,17 @@ fun SettingRow(
                     painter = painterResource(icon),
                     contentDescription = null,
                     tint = colors.accent,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(21.dp),
                 )
             }
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, color = colors.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(title, color = colors.text, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (subtitle != null) {
                 Text(
                     subtitle,
                     color = colors.subtext,
-                    fontSize = 13.sp,
+                    fontSize = 11.5.sp,
                 )
             }
         }
@@ -227,11 +228,19 @@ fun SliderRow(
     colors: SettingsColors = currentSettingsColors(),
 ) {
     var value by remember { mutableStateOf(get()) }
-    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 58.dp)
+            .clip(RoundedCornerShape(13.dp))
+            .background(colors.card)
+            .padding(start = 15.dp, end = 12.dp, top = 11.dp, bottom = 11.dp)
+    ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(title, color = colors.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Text(format(value), color = colors.accent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(title, color = colors.text, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+            Text(format(value), color = colors.subtext, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
         }
+        Spacer(Modifier.height(6.dp))
         Slider(
             value = value.toFloat(),
             onValueChange = { value = (it / step).toInt() * step },
