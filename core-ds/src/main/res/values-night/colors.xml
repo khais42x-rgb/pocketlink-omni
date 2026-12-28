@@ -2,7 +2,7 @@
 <resources>
     <color name="colorPrimary">#f44336</color>
     <color name="colorPrimaryDark">#141317</color>
-    <color name="colorAccent">#6fbf4a</color>
+    <color name="colorAccent">#38BDF8</color>
     <color name="colorSurface">#1e1d24</color>
     <color name="colorBackground">#141317</color>
 
@@ -15,18 +15,21 @@
     <color name="romConfigButtonDefault">#AAA</color>
 
     <color name="navigationBarBackground">#141317</color>
-    <color name="prefSwitchRailColor">#806fbf4a</color>
+    <color name="prefSwitchRailColor">#8038BDF8</color>
 
     <color name="buttonContrasted">#DFFF</color>
     <color name="divider">#2a2833</color>
 
-    <color name="romConfigButtonEnabled">#6fbf4a</color>
-    <color name="statusOk">#6fbf4a</color>
+    <color name="romConfigButtonEnabled">#38BDF8</color>
+    <color name="melonMain">#38BDF8</color>
+    <color name="melonDark">#0369A1</color>
+
+    <color name="statusOk">#38BDF8</color>
     <color name="statusError">#f44336</color>
 
     <color name="splashBackground">#141317</color>
     <color name="splashToolbar">#141317</color>
-    <color name="watermelonGreenDim">#2E6FBF4A</color>
+    <color name="watermelonGreenDim">#2E38BDF8</color>
     <color name="watermelonSurface2">#2a2833</color>
     <color name="watermelonSurface3">#343240</color>
 </resources>
