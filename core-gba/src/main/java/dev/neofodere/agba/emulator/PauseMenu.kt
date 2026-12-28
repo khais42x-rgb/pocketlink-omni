@@ -418,84 +418,61 @@ private fun PauseHeader(
 }
 
 @Composable
-private fun SlotItems(
-    screen: MenuScreen,
-    slots: List<SlotInfo>,
-    actions: MenuActions,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(if (screen == MenuScreen.SAVE) R.string.save_state else R.string.load_state),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = Color.White,
-        )
-        TextButton(onClick = actions.onBackToMain) {
-            Text(stringResource(R.string.back), color = AccentGreen)
-        }
-    }
-
-    slots.forEach { item ->
-        val df = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
-        val dateText = item.modified?.let { df.format(Date(it)) } ?: stringResource(R.string.slot_empty)
-        Surface(
-            onClick = { actions.onSlot(screen, item.slot) },
-            shape = RoundedCornerShape(12.dp),
-            color = DarkCard,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, DarkBorder, RoundedCornerShape(12.dp)),
-        ) {
+private fun SlotItems(screen: MenuScreen, slots: List<SlotInfo>, actions: MenuActions) {
+    val saving = screen == MenuScreen.SAVE
+    Text(
+        text = stringResource(if (saving) R.string.save_state else R.string.load_state),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = Color.White,
+        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+    )
+    val format = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
+    PauseActionGroup {
+        for (info in slots) {
+            val enabled = saving || info.modified != null
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(12.dp),
+                    .clickable(enabled = enabled) { actions.onSlot(screen, info.slot) }
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Box(
                     modifier = Modifier
-                        .size(width = 80.dp, height = 53.dp)
-                        .clip(RoundedCornerShape(6.dp))
+                        .size(width = 96.dp, height = 64.dp)
+                        .clip(RoundedCornerShape(8.dp))
                         .background(DarkSurfaceElevated),
                     contentAlignment = Alignment.Center,
                 ) {
-                    val thumb = item.thumbnail
-                    if (thumb != null) {
+                    if (info.thumbnail != null) {
                         Image(
-                            bitmap = thumb,
+                            bitmap = info.thumbnail,
                             contentDescription = null,
-                            contentScale = ContentScale.Crop,
+                            contentScale = ContentScale.Fit,
+                            filterQuality = FilterQuality.None,
                             modifier = Modifier.fillMaxSize(),
-                        )
-                    } else {
-                        Text(
-                            text = "${item.slot}",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = Color(0xFF6B7280),
-                            fontWeight = FontWeight.Bold,
                         )
                     }
                 }
-                Column(Modifier.weight(1f)) {
+                Column {
                     Text(
-                        text = stringResource(R.string.slot_n, item.slot),
+                        stringResource(R.string.slot_n, info.slot),
                         style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = if (enabled) Color.White else Color(0xFF6B7280),
                     )
                     Text(
-                        text = dateText,
+                        text = info.modified?.let { format.format(Date(it)) } ?: stringResource(R.string.slot_empty),
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (item.modified != null) Color(0xFF9CA3AF) else Color(0xFF6B7280),
+                        color = Color(0xFF9CA3AF),
                     )
                 }
             }
         }
+    }
+    OutlinedButton(onClick = actions.onBackToMain) {
+        Text(stringResource(R.string.back), color = Color.White)
     }
 }
 
@@ -639,21 +616,6 @@ private fun RadialWheelOverlay(
         WheelSlice("SHOT", R.drawable.ic_camera, onClick = actions.onScreenshot),
     )
 
-    val satellites = listOf(
-        Triple(-122.dp, -122.dp, WheelSlice("MUTE", R.drawable.ic_volume_off, muted, actions.onToggleMute)),
-        Triple(122.dp, -122.dp, WheelSlice("SOLAR", R.drawable.ic_sun, solarOn, actions.onToggleSolar)),
-        Triple(-122.dp, 122.dp, WheelSlice("FPS", R.drawable.ic_speed, showFps, actions.onToggleFps)),
-        Triple(
-            122.dp,
-            122.dp,
-            when {
-                hasSecondPlayer -> WheelSlice("P${activePlayer + 1}/P${2 - activePlayer}", R.drawable.ic_swap, true, actions.onSwitchPlayer)
-                platform == Platform.GBA -> WheelSlice("CARD", R.drawable.ic_chip, false, actions.onAccessory)
-                else -> WheelSlice("RESET", R.drawable.ic_refresh, false, actions.onReset)
-            },
-        ),
-    )
-
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
@@ -665,6 +627,27 @@ private fun RadialWheelOverlay(
             ),
     ) {
         val clusterDp = (minOf(maxWidth, maxHeight) * 0.64f).coerceIn(320.dp, 400.dp)
+        val outerDiameter = clusterDp * 0.78f
+        val outerRadiusDp = outerDiameter / 2f
+        val innerRadiusDp = outerRadiusDp * 0.368f
+        val itemRadiusDp = innerRadiusDp + (outerRadiusDp - innerRadiusDp) * 0.48f
+        val satDistDp = outerRadiusDp * 1.20f
+        val diagDp = satDistDp * 0.7071f
+
+        val satellites = listOf(
+            Triple(-diagDp, -diagDp, WheelSlice("MUTE", R.drawable.ic_volume_off, muted, actions.onToggleMute)),
+            Triple(diagDp, -diagDp, WheelSlice("SOLAR", R.drawable.ic_sun, solarOn, actions.onToggleSolar)),
+            Triple(-diagDp, diagDp, WheelSlice("FPS", R.drawable.ic_speed, showFps, actions.onToggleFps)),
+            Triple(
+                diagDp,
+                diagDp,
+                when {
+                    hasSecondPlayer -> WheelSlice("P${activePlayer + 1}/P${2 - activePlayer}", R.drawable.ic_swap, true, actions.onSwitchPlayer)
+                    platform == Platform.GBA -> WheelSlice("CARD", R.drawable.ic_chip, false, actions.onAccessory)
+                    else -> WheelSlice("RESET", R.drawable.ic_refresh, false, actions.onReset)
+                },
+            ),
+        )
 
         Box(
             modifier = Modifier
@@ -678,10 +661,6 @@ private fun RadialWheelOverlay(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            val outerDiameter = 228.dp
-            val innerRadiusDp = 42.dp
-            val outerRadiusDp = 114.dp
-
             Canvas(modifier = Modifier.size(outerDiameter)) {
                 val rOuter = outerRadiusDp.toPx()
                 val rInner = innerRadiusDp.toPx()
@@ -691,43 +670,37 @@ private fun RadialWheelOverlay(
                 val topLeft = Offset(center.x - strokeRadius, center.y - strokeRadius)
                 val arcSize = Size(strokeRadius * 2f, strokeRadius * 2f)
 
+                val pieColor = Color(0xFFC8C8CE)
+                val dividerColor = Color(0xFF18181B)
+
                 drawCircle(
-                    color = Color(0xFF1C1B20),
+                    color = pieColor,
                     radius = rOuter,
                     center = center,
                 )
                 for (i in 0 until 8) {
                     val startAngle = -112.5f + i * 45f
-                    drawArc(
-                        color = Color(0x3DFFFFFF),
-                        startAngle = startAngle,
-                        sweepAngle = 45f,
-                        useCenter = false,
-                        topLeft = topLeft,
-                        size = arcSize,
-                        style = Stroke(width = ringWidth),
-                    )
                     val rad = (startAngle * PI / 180.0).toFloat()
                     drawLine(
-                        color = Color(0x2EFFFFFF),
+                        color = dividerColor,
                         start = Offset(center.x + rInner * cos(rad), center.y + rInner * sin(rad)),
                         end = Offset(center.x + rOuter * cos(rad), center.y + rOuter * sin(rad)),
-                        strokeWidth = 2.dp.toPx(),
+                        strokeWidth = 3.5.dp.toPx(),
                     )
                 }
 
-                drawCircle(color = Color(0xFF16151A), radius = rInner, center = center)
-                drawCircle(color = Color(0x2EFFFFFF), radius = rInner, center = center, style = Stroke(width = 2.dp.toPx()))
+                drawCircle(color = Color(0xFF9A9AA0), radius = rInner, center = center)
+                drawCircle(color = dividerColor, radius = rInner, center = center, style = Stroke(width = 3.5.dp.toPx()))
             }
 
             for (i in 0 until 8) {
                 val angleDeg = -90f + i * 45f
                 val angleRad = Math.toRadians(angleDeg.toDouble())
-                val itemRadiusDp = 78.dp
                 val x = (itemRadiusDp.value * cos(angleRad)).dp
                 val y = (itemRadiusDp.value * sin(angleRad)).dp
 
                 val item = wheelItems[i]
+                val itemContentColor = if (item.active) AccentGreen else Color(0xFF18181B)
                 Box(
                     modifier = Modifier
                         .offset(x = x, y = y)
@@ -743,27 +716,31 @@ private fun RadialWheelOverlay(
                         Icon(
                             painter = painterResource(item.icon),
                             contentDescription = item.label,
-                            tint = if (item.active) AccentGreen else Color.White,
+                            tint = itemContentColor,
                             modifier = Modifier.size(18.dp),
                         )
                         Text(
                             text = item.label,
                             fontSize = 8.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (item.active) AccentGreen else Color.White.copy(alpha = 0.8f),
+                            color = itemContentColor,
                         )
                     }
                 }
             }
 
             satellites.forEach { (dx, dy, slice) ->
+                val satBg = if (slice.active) AccentGreen.copy(alpha = 0.25f) else Color(0xFFC8C8CE)
+                val satBorder = if (slice.active) AccentGreen else Color(0xFF18181B)
+                val satContent = if (slice.active) AccentGreen else Color(0xFF18181B)
+
                 Box(
                     modifier = Modifier
                         .offset(x = dx, y = dy)
                         .size(54.dp)
                         .clip(CircleShape)
-                        .background(if (slice.active) AccentGreen.copy(alpha = 0.25f) else Color(0xFF1C1B20))
-                        .border(1.5.dp, if (slice.active) AccentGreen else Color(0x2EFFFFFF), CircleShape)
+                        .background(satBg)
+                        .border(1.5.dp, satBorder, CircleShape)
                         .clickable { slice.onClick() },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -774,14 +751,14 @@ private fun RadialWheelOverlay(
                         Icon(
                             painter = painterResource(slice.icon),
                             contentDescription = slice.label,
-                            tint = if (slice.active) AccentGreen else Color.White,
+                            tint = satContent,
                             modifier = Modifier.size(18.dp),
                         )
                         Text(
                             text = slice.label,
                             fontSize = 8.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (slice.active) AccentGreen else Color.White.copy(alpha = 0.8f),
+                            color = satContent,
                         )
                     }
                 }
@@ -790,20 +767,20 @@ private fun RadialWheelOverlay(
             // Centre Hub Button
             Box(
                 modifier = Modifier
-                    .size(80.dp)
+                    .size(innerRadiusDp * 2)
                     .clip(CircleShape)
-                    .background(Color(0xFF16151A))
-                    .border(2.dp, Color(0x2EFFFFFF), CircleShape)
+                    .background(Color(0xFF9A9AA0))
+                    .border(2.dp, Color(0xFF18181B), CircleShape)
                     .clickable { actions.onToggleFastForward() },
                 contentAlignment = Alignment.Center,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("GBA", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AccentGreen)
+                    Text("GBA", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF18181B))
                     Text(
                         if (fastForwardLocked) "FAST" else "QUICK",
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Medium,
-                        color = Color.White.copy(alpha = 0.7f),
+                        color = Color(0xFF18181B).copy(alpha = 0.8f),
                     )
                 }
             }
