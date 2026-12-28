@@ -100,7 +100,13 @@ class MultiplayerActions(
 )
 
 @Composable
-fun MultiplayerScreen(viewModel: MultiplayerViewModel, pad: SharedFlow<Int>, actions: MultiplayerActions, pendingJoin: String? = null) {
+fun MultiplayerScreen(
+    viewModel: MultiplayerViewModel,
+    pad: SharedFlow<Int>,
+    actions: MultiplayerActions,
+    pendingJoin: String? = null,
+    initialRomUri: String? = null,
+) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val room by viewModel.room.collectAsState()
     val status by viewModel.status.collectAsState()
@@ -189,6 +195,7 @@ fun MultiplayerScreen(viewModel: MultiplayerViewModel, pad: SharedFlow<Int>, act
             MultiplayerPage.HUB -> MultiplayerHub(
                 viewModel = viewModel,
                 pad = pad,
+                initialRomUri = initialRomUri,
                 onCreate = {
                     val open = {
                         viewModel.host(MultiplayerRoom.Play.CROSS_TITLE, null, 8, true) { ok ->
@@ -365,6 +372,7 @@ fun multiplayerTitle(): AnnotatedString {
 fun MultiplayerHub(
     viewModel: MultiplayerViewModel,
     pad: SharedFlow<Int>,
+    initialRomUri: String? = null,
     onCreate: () -> Unit,
     onCode: () -> Unit,
     onProfile: () -> Unit,
@@ -382,6 +390,13 @@ fun MultiplayerHub(
     var hubSelectedRom by remember { mutableStateOf<Rom?>(null) }
     var showPickerSheet by remember { mutableStateOf(false) }
     var showOnlineSheet by remember { mutableStateOf(false) }
+
+    LaunchedEffect(library, initialRomUri) {
+        if (initialRomUri != null && hubSelectedRom == null) {
+            hubSelectedRom = library.firstOrNull { it.uri.toString() == initialRomUri }
+                ?: library.firstOrNull { it.name == initialRomUri.substringAfterLast('/') }
+        }
+    }
 
     if (showOnlineSheet) {
         OnlineRoomSheet(

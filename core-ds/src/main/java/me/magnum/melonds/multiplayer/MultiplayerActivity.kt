@@ -70,9 +70,16 @@ class MultiplayerActivity : AppCompatActivity() {
             permissionPrompted = { preferences.getBoolean("permission_prompted", false) },
             markPermissionPrompted = { preferences.edit().putBoolean("permission_prompted", true).apply() },
         )
+        val initialRomUri = intent.getStringExtra(EXTRA_ROM_URI)
         setContent {
             MelonTheme {
-                MultiplayerScreen(viewModel, pad, actions, intent.getStringExtra(EXTRA_JOIN))
+                MultiplayerScreen(
+                    viewModel = viewModel,
+                    pad = pad,
+                    actions = actions,
+                    pendingJoin = intent.getStringExtra(EXTRA_JOIN),
+                    initialRomUri = initialRomUri,
+                )
             }
         }
     }
@@ -90,6 +97,7 @@ class MultiplayerActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_JOIN = "join"
+        const val EXTRA_ROM_URI = "rom_uri"
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
