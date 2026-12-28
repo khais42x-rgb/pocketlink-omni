@@ -134,7 +134,7 @@ fun PauseMenu(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(DarkBg.copy(alpha = 0.94f))
+            .background(Color(0xE008070A))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
