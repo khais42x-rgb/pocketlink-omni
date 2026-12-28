@@ -26,6 +26,7 @@ class DefaultLayoutProvider(
     private val context: Context,
     private val screenUnitsConverter: ScreenUnitsConverter,
 ) {
+    // Default layout factory proportions: L/R shoulders, D-pad bottom-left, ABXY bottom-right, SELECT/START bottom-center
 
     fun buildDefaultLayout(variant: UILayoutVariant): UILayout {
         val width = variant.uiSize.x
