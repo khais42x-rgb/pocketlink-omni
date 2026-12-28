@@ -150,7 +150,7 @@ fun OmniMultiplayerScreen(
                     onClick = {
                         val entry = selected
                         if (entry == null) {
-                            Toast.makeText(context, "Long-press a game, then choose Multiplayer", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Long-press a game, then choose Link Local", Toast.LENGTH_SHORT).show()
                             return@MultiplayerTile
                         }
                         showJoin = false
@@ -205,7 +205,7 @@ fun OmniMultiplayerScreen(
                     iconTint = colors.text,
                     modifier = Modifier.weight(1f),
                     onClick = {
-                        Toast.makeText(context, "Long-press a game, then choose Multiplayer", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Long-press a game, then choose Link Local", Toast.LENGTH_SHORT).show()
                     },
                 )
             }
