@@ -40,11 +40,13 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -75,8 +77,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -1044,54 +1047,8 @@ class EmulatorActivity : BaseActivity(), SensorEventListener {
                     val maxWidth = constraints.maxWidth.toFloat()
                     val isLandscape = maxWidth > maxHeight
                     val targetFraction = if (isLandscape) 0.35f else 0.30f
-                    val targetY = maxHeight * targetFraction
-
-                    val tabWidth = 26f
-                    val tabHeight = 52f
-                    val tabX = maxWidth - tabWidth
-
-                    val placements = remember(controls.layout) { controls.layout.placements }
-                    
-                    var bestY = targetY
-                    val minY = maxHeight * 0.20f
-                    val maxY = maxHeight * 0.80f
-
-                    val stepPx = 24f
-                    var foundFree = false
-                    var step = 0f
-                    while (!foundFree && step <= maxHeight * 0.3f) {
-                        for (sign in listOf(0f, 1f, -1f)) {
-                            if (sign == 0f && step > 0f) continue
-                            val candidateY = targetY + sign * step
-                            if (candidateY < minY || candidateY + tabHeight > maxY) continue
-
-                            val tabRect = android.graphics.RectF(tabX, candidateY, tabX + tabWidth, candidateY + tabHeight)
-                            var colliding = false
-
-                            placements.forEach { (_, placement) ->
-                                if (placement.visible) {
-                                    val cx = placement.x * maxWidth
-                                    val cy = placement.y * maxHeight
-                                    val half = 48f * placement.scale
-                                    val r = android.graphics.RectF(cx - half - 24f, cy - half - 24f, cx + half + 24f, cy + half + 24f)
-                                    if (android.graphics.RectF.intersects(tabRect, r)) {
-                                        colliding = true
-                                    }
-                                }
-                            }
-
-                            if (!colliding) {
-                                bestY = candidateY
-                                foundFree = true
-                                break
-                            }
-                        }
-                        if (foundFree) break
-                        step += stepPx
-                    }
-
-                    val density = LocalDensity.current
-                    val offsetYDp = with(density) { (bestY - maxHeight * 0.5f).toDp() }
+                    val offsetY = (targetFraction - 0.5f) * maxHeight
+                    val offsetYDp = with(LocalDensity.current) { offsetY.toDp() }
 
                     Box(
                         modifier = Modifier
