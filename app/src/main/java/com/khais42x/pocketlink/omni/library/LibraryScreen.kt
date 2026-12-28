@@ -343,25 +343,25 @@ fun LibraryScreen(
                             tint = colors.text2,
                         )
                     }
+                    IconButton(onClick = onOpenMultiplayer, modifier = Modifier.size(40.dp)) {
+                        Icon(
+                            painter = painterResource(dev.neofodere.agba.R.drawable.ic_link),
+                            contentDescription = "Multiplayer",
+                            tint = colors.text2,
+                        )
+                    }
+                    IconButton(onClick = onOpenSettings, modifier = Modifier.size(40.dp)) {
+                        Icon(
+                            painter = painterResource(dev.neofodere.agba.R.drawable.ic_settings),
+                            contentDescription = "Settings",
+                            tint = colors.text2,
+                        )
+                    }
                     Box {
                         IconButton(onClick = { overflowOpen = true }, modifier = Modifier.size(40.dp)) {
                             Text("⋮", color = colors.text2, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                         }
                         DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
-                            DropdownMenuItem(
-                                text = { Text("Multiplayer") },
-                                onClick = {
-                                    overflowOpen = false
-                                    onOpenMultiplayer()
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Settings") },
-                                onClick = {
-                                    overflowOpen = false
-                                    onOpenSettings()
-                                },
-                            )
                             DropdownMenuItem(
                                 text = { Text("Add ROM Folder") },
                                 onClick = {
@@ -665,9 +665,13 @@ fun LibraryScreen(
         if (entry != null) {
             val hasCover = agbaApp.library.coverFile(game.id).exists()
             val fav = isFavorite(game.id)
+            val hasCustomTitle = agbaApp.library.hasCustomTitle(game.id)
+            val displayTitle = if (hasCustomTitle) game.title else cleanRomTitle(game.title)
             RomActionsMenu(
                 entry = entry,
                 game = game,
+                coverRevision = coverRevision,
+                displayTitle = displayTitle,
                 hasCover = hasCover,
                 isFavorite = fav,
                 onDismiss = {
@@ -704,9 +708,12 @@ fun LibraryScreen(
         )
         val hasCover = agbaApp.library.coverFile(gameId).exists()
         val fav = isFavorite(gameId)
+        val displayTitle = cleanRomTitle(entry.title)
         RomActionsMenu(
             entry = entry,
             game = game,
+            coverRevision = coverRevision,
+            displayTitle = displayTitle,
             hasCover = hasCover,
             isFavorite = fav,
             onDismiss = { selectedNonGbaEntry = null },
@@ -744,6 +751,8 @@ fun LibraryScreen(
 private fun RomActionsMenu(
     entry: RomEntry,
     game: Game,
+    coverRevision: Int,
+    displayTitle: String,
     hasCover: Boolean,
     isFavorite: Boolean,
     onDismiss: () -> Unit,
@@ -764,11 +773,6 @@ private fun RomActionsMenu(
         CoreId.DS -> "Nintendo DS"
         CoreId.GBA -> "Game Boy Advance"
         CoreId.GC -> "GameCube"
-    }
-    val platformTag = when (entry.core) {
-        CoreId.DS -> "DS"
-        CoreId.GBA -> "GBA"
-        CoreId.GC -> "GC"
     }
 
     Dialog(
@@ -792,21 +796,14 @@ private fun RomActionsMenu(
                     Box(
                         modifier = Modifier
                             .size(40.dp)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(colors.surface2),
-                        contentAlignment = Alignment.Center,
+                            .clip(RoundedCornerShape(9.dp)),
                     ) {
-                        Text(
-                            text = platformTag,
-                            color = Color(0xFF38BDF8),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
+                        RomArtThumbnail(entry, game, coverRevision, displayTitle)
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            text = entry.title,
+                            text = displayTitle,
                             style = MaterialTheme.typography.titleMedium,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -841,7 +838,7 @@ private fun RomActionsMenu(
                 RomActionRow(
                     icon = if (isFavorite) dev.neofodere.agba.R.drawable.ic_star_filled else dev.neofodere.agba.R.drawable.ic_star,
                     iconTint = if (isFavorite) WatermelonColors.favoriteStar else colors.text2,
-                    label = if (isFavorite) "★ Remove from Favorites" else "★ Add to Favorites",
+                    label = if (isFavorite) "Remove from Favorites" else "Add to Favorites",
                     colors = colors,
                     onClick = {
                         onDismiss()
@@ -862,7 +859,7 @@ private fun RomActionsMenu(
                 }
                 // 4. Set cover
                 RomActionRow(
-                    icon = dev.neofodere.agba.R.drawable.ic_camera,
+                    icon = dev.neofodere.agba.R.drawable.ic_palette,
                     label = "Set Custom Cover",
                     colors = colors,
                     onClick = {
