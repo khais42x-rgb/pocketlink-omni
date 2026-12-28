@@ -512,6 +512,7 @@ class ControlsView(
                     rect.set(cx - hw, cy - hh, cx + hw, cy + hh)
                     val isPill = control == Control.L || control == Control.R || control == Control.SELECT || control == Control.START
                     if (isPill && !pressed) {
+                        fill.alpha = (opacity * dim * 255).toInt()
                         fill.shader = android.graphics.LinearGradient(
                             rect.left, rect.top, rect.left, rect.bottom,
                             android.graphics.Color.parseColor("#7B9A9AA0"),
@@ -519,6 +520,7 @@ class ControlsView(
                             android.graphics.Shader.TileMode.CLAMP
                         )
                     } else {
+                        fill.alpha = ((if (pressed) 0.75f else 0.48f) * opacity * dim * 255).toInt()
                         fill.shader = null
                     }
                     canvas.drawRoundRect(rect, radius, radius, fill)
