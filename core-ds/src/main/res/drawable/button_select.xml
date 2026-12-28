@@ -1,0 +1,20 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="80dp"
+    android:height="30dp"
+    android:viewportWidth="80"
+    android:viewportHeight="30">
+    <path
+        android:pathData="M 12,2 H 68 C 73.5,2 78,6.5 78,15 C 78,23.5 73.5,28 68,28 H 12 C 6.5,28 2,23.5 2,15 C 2,6.5 6.5,2 12,2 Z"
+        android:strokeColor="#2B2B30"
+        android:strokeWidth="1.5">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="40" android:startY="2" android:endX="40" android:endY="28" android:type="linear">
+                <item android:offset="0.0" android:color="#7B9A9AA0" />
+                <item android:offset="1.0" android:color="#7B68686E" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- SELECT bold vector text in #222226 -->
+    <path android:fillColor="#222226" android:pathData="M 19,10 H 14.5 V 13.5 H 19 V 20 H 13 V 17.5 H 17.5 V 15.5 H 13 V 10 Z M 22,10 H 27 V 12 H 24.2 V 14.2 H 26.5 V 16.2 H 24.2 V 18 H 27 V 20 H 22 Z M 30,10 H 32.2 V 18 H 35 V 20 H 30 Z M 38,10 H 43 V 12 H 40.2 V 14.2 H 42.5 V 16.2 H 40.2 V 18 H 43 V 20 H 38 Z M 51,10 H 46 V 20 H 51 V 18 H 48.2 V 12 H 51 Z M 54,10 H 60 V 12 H 58.2 V 20 H 55.8 V 12 H 54 Z" />
+</vector>

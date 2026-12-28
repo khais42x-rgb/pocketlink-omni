@@ -1,0 +1,20 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="80dp"
+    android:height="30dp"
+    android:viewportWidth="80"
+    android:viewportHeight="30">
+    <path
+        android:pathData="M 12,2 H 68 C 73.5,2 78,6.5 78,15 C 78,23.5 73.5,28 68,28 H 12 C 6.5,28 2,23.5 2,15 C 2,6.5 6.5,2 12,2 Z"
+        android:strokeColor="#2B2B30"
+        android:strokeWidth="1.5">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="40" android:startY="2" android:endX="40" android:endY="28" android:type="linear">
+                <item android:offset="0.0" android:color="#7B9A9AA0" />
+                <item android:offset="1.0" android:color="#7B68686E" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- START bold vector text in #222226 -->
+    <path android:fillColor="#222226" android:pathData="M 22,10 H 17.5 V 13.5 H 22 V 20 H 16 V 17.5 H 20.5 V 15.5 H 16 V 10 Z M 25,10 H 31 V 12 H 29.2 V 20 H 26.8 V 12 H 25 Z M 36.5,10 H 38.5 L 41,20 H 38.6 L 38.1,17.5 H 36.9 L 36.4,20 H 34 Z M 37.5,12.2 L 37.2,15.5 H 37.8 Z M 44,10 H 48.5 C 50,10 50.8,10.8 50.8,12 C 50.8,13 50.2,13.6 49.2,13.8 L 51,20 H 48.5 L 47,14.5 H 46.2 V 20 H 44 Z M 46.2,11.8 V 13.2 H 48.2 C 48.8,13.2 49,12.5 49,12.5 C 49,12.1 48.8,11.8 48.2,11.8 Z M 53,10 H 59 V 12 H 57.2 V 20 H 54.8 V 12 H 53 Z" />
+</vector>

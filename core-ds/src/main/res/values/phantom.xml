@@ -1,0 +1,32 @@
+<resources>
+    <string name="phantom_title">Link two saves (same game)</string>
+    <string name="phantom_trade_saves">Trade using two games or saves</string>
+    <string name="phantom_select_peer_game">Select the second Pokémon DS game ROM to link with %1$s. Only game-compatible pairs can trade (for example, compatible Generation IV titles or compatible Generation V titles). Cross-generation transfers are a separate one-way process.</string>
+    <string name="phantom_choose_game">Choose second game</string>
+    <string name="phantom_peer_rom_invalid">The selected file could not be opened as a DS game. Choose a supported DS ROM.</string>
+    <string name="phantom_peer_rom_access">This storage provider did not grant persistent read access to the second game. Choose a ROM from a provider that supports it.</string>
+    <string name="phantom_select_peer_save">Choose the save file for %1$s. The app cannot verify which game or region the save belongs to. Back up both saves before starting.</string>
+    <string name="phantom_choose_save">Choose second save</string>
+    <string name="phantom_peer_same">Choose a different save file from the active game.</string>
+    <string name="phantom_peer_invalid">The selected file does not look like a valid DS save file.</string>
+    <string name="phantom_peer_access">This storage provider did not grant persistent read and write access. Choose a save from a provider that supports it.</string>
+    <string name="phantom_ds_only">Choose a DS cartridge in DS mode with the DLDI card and GBA cartridge disconnected.</string>
+    <string name="phantom_conflict">The save changed outside this session. Both copies have been preserved.</string>
+    <string name="phantom_busy">Close the running game before opening or saving a link session.</string>
+    <string name="phantom_save_failed">Could not verify the written save. The previous save and the result are available for recovery.</string>
+    <string name="phantom_link_error">Could not connect the two players (code %1$d).</string>
+    <string name="phantom_to_peer">Player 1 → Player 2</string>
+    <string name="phantom_to_primary">Player 2 → Player 1</string>
+    <string name="phantom_playing_main">Playing on Player 1</string>
+    <string name="phantom_playing_clone">Playing on Player 2</string>
+    <string name="phantom_unavailable">A player disconnected before the session finished.</string>
+    <string name="phantom_result_title">Do you want to keep the save?</string>
+    <string name="phantom_result_body">Your original save hasn\'t been changed yet. Choose Keep Player 1 game to overwrite it with Player 1\'s in-game save. Player 2\'s save is discarded.</string>
+    <string name="phantom_result_body_dual">Neither selected save has been changed yet. Choose Save both files to write each player\'s in-game result back to its matching save. Discard leaves both original files unchanged.</string>
+    <string name="phantom_keep">Keep Player 1 game</string>
+    <string name="phantom_keep_both">Save both files</string>
+    <string name="phantom_discard">Discard session</string>
+    <string name="phantom_kept">Player 1 save verified</string>
+    <string name="phantom_both_kept">Both saves verified</string>
+    <string name="phantom_discarded">Session discarded</string>
+</resources>

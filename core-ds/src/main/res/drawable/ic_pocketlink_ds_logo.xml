@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:scaleX="0.68"
+        android:scaleY="0.68"
+        android:pivotX="54"
+        android:pivotY="54">
+
+        <!-- Solid Black Background Card -->
+        <path
+            android:fillColor="#000000"
+            android:pathData="M 18,12 L 90,12 A 12,12 0 0,1 102,24 L 102,96 A 12,12 0 0,1 90,108 L 18,108 A 12,12 0 0,1 6,96 L 6,24 A 12,12 0 0,1 18,12 Z" />
+
+        <!-- 3 Concentric Wi-Fi Signal Arcs above top hinge -->
+        <!-- Arc 1 (Top / Outer) -->
+        <path
+            android:strokeColor="#38BDF8"
+            android:strokeWidth="3.5"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000"
+            android:pathData="M 38,18 A 18,18 0 0,1 70,18" />
+
+        <!-- Arc 2 (Middle) -->
+        <path
+            android:strokeColor="#38BDF8"
+            android:strokeWidth="3.5"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000"
+            android:pathData="M 43,24 A 12,12 0 0,1 65,24" />
+
+        <!-- Arc 3 (Inner / Hinge Signal) -->
+        <path
+            android:strokeColor="#38BDF8"
+            android:strokeWidth="3.5"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000"
+            android:pathData="M 48,30 A 6,6 0 0,1 60,30" />
+
+        <!-- NDS Clamshell Top Body Unit -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M 28,36 L 80,36 A 6,6 0 0,1 86,42 L 86,64 A 4,4 0 0,1 82,68 L 26,68 A 4,4 0 0,1 22,64 L 22,42 A 6,6 0 0,1 28,36 Z" />
+
+        <!-- Top Screen Cutout (Clean Solid Black) -->
+        <path
+            android:fillColor="#000000"
+            android:pathData="M 32,42 L 76,42 A 3,3 0 0,1 79,45 L 79,61 A 3,3 0 0,1 76,64 L 32,64 A 3,3 0 0,1 29,61 L 29,45 A 3,3 0 0,1 32,42 Z" />
+
+        <!-- NDS Center Hinge Line -->
+        <path
+            android:strokeColor="#000000"
+            android:strokeWidth="3"
+            android:pathData="M 22,68 L 86,68" />
+
+        <!-- NDS Clamshell Bottom Body Unit -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M 22,70 L 86,70 A 4,4 0 0,1 90,74 L 90,96 A 8,8 0 0,1 82,104 L 26,104 A 8,8 0 0,1 18,96 L 18,74 A 4,4 0 0,1 22,70 Z" />
+
+        <!-- Bottom Touchscreen Cutout (Clean Solid Black) -->
+        <path
+            android:fillColor="#000000"
+            android:pathData="M 32,76 L 76,76 A 3,3 0 0,1 79,79 L 79,95 A 3,3 0 0,1 76,98 L 32,98 A 3,3 0 0,1 29,95 L 29,79 A 3,3 0 0,1 32,76 Z" />
+
+    </group>
+</vector>

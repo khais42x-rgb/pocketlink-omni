@@ -1,0 +1,32 @@
+<resources>
+    <string name="phantom_title">Vincular dos partidas (mismo juego)</string>
+    <string name="phantom_trade_saves">Intercambiar entre dos juegos o partidas guardadas</string>
+    <string name="phantom_select_peer_game">Selecciona la ROM del segundo juego de Pokémon para DS que se conectará con %1$s. Solo pueden intercambiar juegos compatibles (por ejemplo, títulos compatibles de la generación IV o de la generación V). Las transferencias entre generaciones son un proceso unidireccional distinto.</string>
+    <string name="phantom_choose_game">Elegir segundo juego</string>
+    <string name="phantom_peer_rom_invalid">No se pudo abrir el archivo seleccionado como un juego de DS. Elige una ROM de DS compatible.</string>
+    <string name="phantom_peer_rom_access">Este proveedor de almacenamiento no concedió acceso persistente de lectura al segundo juego. Elige una ROM de un proveedor compatible.</string>
+    <string name="phantom_select_peer_save">Elige el archivo de guardado de %1$s. La aplicación no puede verificar el juego ni la región del guardado. Haz una copia de seguridad de ambos archivos antes de empezar.</string>
+    <string name="phantom_choose_save">Elegir segundo guardado</string>
+    <string name="phantom_peer_same">Elige un archivo distinto al guardado activo.</string>
+    <string name="phantom_peer_invalid">El archivo seleccionado no parece ser una partida guardada válida de DS.</string>
+    <string name="phantom_peer_access">El proveedor de almacenamiento no concedió acceso persistente de lectura y escritura. Elige un guardado de un proveedor compatible.</string>
+    <string name="phantom_ds_only">Elige un cartucho en modo DS con la tarjeta DLDI y el cartucho GBA desconectados.</string>
+    <string name="phantom_conflict">El guardado cambió fuera de esta sesión. Ambas copias están conservadas.</string>
+    <string name="phantom_busy">Cierra la partida en ejecución antes de abrir o guardar una sesión vinculada.</string>
+    <string name="phantom_save_failed">No se pudo verificar el guardado. La copia anterior y el resultado están disponibles para recuperación.</string>
+    <string name="phantom_link_error">No se pudo conectar a los dos jugadores (código %1$d).</string>
+    <string name="phantom_to_peer">Jugador 1 → Jugador 2</string>
+    <string name="phantom_to_primary">Jugador 2 → Jugador 1</string>
+    <string name="phantom_playing_main">Jugando en Jugador 1</string>
+    <string name="phantom_playing_clone">Jugando en Jugador 2</string>
+    <string name="phantom_unavailable">Un jugador se desconectó antes del cierre de la sesión.</string>
+    <string name="phantom_result_title">¿Quieres conservar el guardado?</string>
+    <string name="phantom_result_body">Tu guardado original sigue intacto. Elige Conservar Jugador 1 para sobrescribirlo con lo que guardaste dentro de la partida del Jugador 1. El guardado del Jugador 2 siempre se descarta.</string>
+    <string name="phantom_result_body_dual">Ninguno de los guardados seleccionados se ha modificado. Elige Guardar ambos archivos para escribir el resultado de cada jugador en su guardado correspondiente. Descartar mantiene intactos los dos archivos originales.</string>
+    <string name="phantom_keep">Conservar Jugador 1</string>
+    <string name="phantom_keep_both">Guardar ambos archivos</string>
+    <string name="phantom_discard">Descartar sesión</string>
+    <string name="phantom_kept">Guardado del Jugador 1 verificado</string>
+    <string name="phantom_both_kept">Ambos guardados verificados</string>
+    <string name="phantom_discarded">Sesión descartada</string>
+</resources>
