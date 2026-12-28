@@ -45,6 +45,7 @@
         <activity
             android:name="me.magnum.melonds.ui.romdetails.RomDetailsActivity"
             android:process=":ds"
+            android:theme="@style/AppTheme"
             android:parentActivityName="me.magnum.melonds.ui.romlist.RomListActivity"
             android:exported="false" />
 
@@ -65,6 +66,7 @@
         <activity
             android:name="me.magnum.melonds.multiplayer.phantom.PhantomActivity"
             android:process=":ds"
+            android:theme="@style/AppTheme"
             android:launchMode="singleTask"
             android:configChanges="keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|keyboard|uiMode"
             android:exported="false" />
@@ -120,17 +122,20 @@
         <activity
             android:name="me.magnum.melonds.multiplayer.MultiplayerActivity"
             android:process=":ds"
+            android:theme="@style/AppTheme"
             android:exported="false" />
 
         <activity
             android:name="me.magnum.melonds.ui.dsiwaremanager.DSiWareManagerActivity"
             android:process=":ds"
+            android:theme="@style/AppTheme"
             android:label="@string/dsiware_manager"
             android:exported="false" />
 
         <activity
             android:name="me.magnum.melonds.ui.settings.SettingsActivity"
             android:process=":ds"
+            android:theme="@style/AppTheme"
             android:label="@string/title_activity_settings"
             android:launchMode="singleTop"
             android:exported="false" />
@@ -138,42 +143,49 @@
         <activity
             android:name="me.magnum.melonds.ui.inputsetup.InputSetupActivity"
             android:process=":ds"
+            android:theme="@style/AppTheme"
             android:label="@string/key_mapping"
             android:exported="false" />
 
         <activity
             android:name="me.magnum.melonds.ui.shortcutsetup.ShortcutSetupActivity"
             android:process=":ds"
+            android:theme="@style/AppTheme"
             android:label="@string/rom_shortcut"
             android:exported="false" />
 
         <activity
             android:name="me.magnum.melonds.ui.shortcutsetup.DSFirmwareShortcutSetupActivity"
             android:process=":ds"
+            android:theme="@style/AppTheme"
             android:label="DS Firmware"
             android:exported="false" />
 
         <activity
             android:name="me.magnum.melonds.ui.shortcutsetup.DSiFirmwareShortcutSetupActivity"
             android:process=":ds"
+            android:theme="@style/AppTheme"
             android:label="DSi Firmware"
             android:exported="false" />
 
         <activity
             android:name="me.magnum.melonds.ui.cheats.CheatsActivity"
             android:process=":ds"
+            android:theme="@style/AppTheme"
             android:label="@string/cheats"
             android:exported="false" />
 
         <activity
             android:name="me.magnum.melonds.ui.layouts.LayoutListActivity"
             android:process=":ds"
+            android:theme="@style/AppTheme"
             android:label="@string/layouts"
             android:exported="false" />
 
         <activity
             android:name="me.magnum.melonds.ui.layouts.LayoutSelectorActivity"
             android:process=":ds"
+            android:theme="@style/AppTheme"
             android:label="@string/layouts"
             android:exported="false" />
 
@@ -188,6 +200,7 @@
         <activity
             android:name="me.magnum.melonds.ui.backgrounds.BackgroundsActivity"
             android:process=":ds"
+            android:theme="@style/AppTheme"
             android:label="@string/backgrounds"
             android:exported="false" />
 
