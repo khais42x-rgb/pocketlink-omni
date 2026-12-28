@@ -94,6 +94,7 @@ import dev.neofodere.agba.core.Platform
 import dev.neofodere.agba.data.Game
 import dev.neofodere.agba.data.GameIdResolver
 import dev.neofodere.agba.data.PlayStats
+import android.widget.Toast
 import dev.neofodere.agba.data.ViewMode
 import dev.neofodere.agba.library.LibraryViewModel
 import dev.neofodere.agba.library.RenameDialog
@@ -171,6 +172,8 @@ fun LibraryScreen(
     var selectedActionGame by remember { mutableStateOf<Game?>(null) }
     var selectedNonGbaEntry by remember { mutableStateOf<RomEntry?>(null) }
     var renameGameTarget by remember { mutableStateOf<Game?>(null) }
+    var showMultiplayerDialog by remember { mutableStateOf(false) }
+    val effectiveCoverRevision = coverRevision + viewModel.coversRevision
 
     val agbaApp = remember { context.app }
     val uiPrefs = remember { context.getSharedPreferences("omni_ui", Context.MODE_PRIVATE) }
@@ -296,7 +299,7 @@ fun LibraryScreen(
                     )
                 } else {
                     Row(
-                        modifier = Modifier.weight(1f, fill = false),
+                        modifier = Modifier.weight(1f),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Image(
@@ -317,13 +320,12 @@ fun LibraryScreen(
                             fontWeight = FontWeight.Bold,
                             color = colors.text,
                             maxLines = 1,
-                            softWrap = false,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
+                            modifier = Modifier.weight(1f),
                         )
                     }
 
-                    Spacer(Modifier.weight(1f))
+                    Spacer(Modifier.width(8.dp))
 
                     MultiplayerPillButton(onClick = onOpenMultiplayer)
 
@@ -377,6 +379,21 @@ fun LibraryScreen(
                                     },
                                 )
                             }
+                            DropdownMenuItem(
+                                text = { Text("Download Covers") },
+                                onClick = {
+                                    overflowOpen = false
+                                    viewModel.fetchMissingCovers(manual = true) { downloaded, missingCount, networkFailures ->
+                                        val message = when {
+                                            downloaded > 0 -> "Downloaded $downloaded cover(s)"
+                                            networkFailures > 0 && networkFailures == missingCount -> "Cover download failed (network)"
+                                            missingCount == 0 -> "All covers present"
+                                            else -> "No covers matched"
+                                        }
+                                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                            )
                             DropdownMenuItem(
                                 text = { Text("Rescan Library") },
                                 onClick = {
@@ -669,7 +686,7 @@ fun LibraryScreen(
             RomActionsMenu(
                 entry = entry,
                 game = game,
-                coverRevision = coverRevision,
+                coverRevision = effectiveCoverRevision,
                 displayTitle = displayTitle,
                 hasCover = hasCover,
                 isFavorite = fav,
@@ -689,6 +706,7 @@ fun LibraryScreen(
                     onToggleFavorite(it)
                     favoritesRevision++
                 },
+                onShowMultiplayerDialog = { showMultiplayerDialog = true },
             )
         }
     }
@@ -712,7 +730,7 @@ fun LibraryScreen(
         RomActionsMenu(
             entry = entry,
             game = game,
-            coverRevision = coverRevision,
+            coverRevision = effectiveCoverRevision,
             displayTitle = displayTitle,
             hasCover = hasCover,
             isFavorite = fav,
@@ -729,6 +747,7 @@ fun LibraryScreen(
                 onToggleFavorite(it)
                 favoritesRevision++
             },
+            onShowMultiplayerDialog = {},
         )
     }
 
@@ -743,6 +762,14 @@ fun LibraryScreen(
                 renameGameTarget = null
                 onRename(game, newTitle)
             },
+        )
+    }
+
+    // Multiplayer Link Settings Dialog
+    if (showMultiplayerDialog) {
+        dev.neofodere.agba.library.MultiplayerDialog(
+            viewModel = agbaLibViewModel,
+            onDismiss = { showMultiplayerDialog = false },
         )
     }
 }
@@ -765,6 +792,7 @@ private fun RomActionsMenu(
     onExportSave: (Game) -> Unit,
     onRename: (Game) -> Unit,
     onToggleFavorite: (String) -> Unit,
+    onShowMultiplayerDialog: () -> Unit,
 ) {
     val context = LocalContext.current
     val colors = watermelon
@@ -925,18 +953,16 @@ private fun RomActionsMenu(
                         },
                     )
                 }
-                // 10. Multiplayer (entry.core != GC)
-                if (entry.core != CoreId.GC) {
+                // 10. Link Local (GBA only)
+                if (isGba) {
                     RomActionRow(
                         icon = dev.neofodere.agba.R.drawable.ic_link,
                         iconTint = Color(0xFF38BDF8),
-                        label = "Multiplayer",
+                        label = "Link Local",
                         colors = colors,
                         onClick = {
                             onDismiss()
-                            val core = CoreRegistry.cores.firstOrNull { it.id == entry.core }
-                            val intent = core?.multiplayerIntent(context)
-                            intent?.let { context.startActivity(it) }
+                            onShowMultiplayerDialog()
                         },
                     )
                 }

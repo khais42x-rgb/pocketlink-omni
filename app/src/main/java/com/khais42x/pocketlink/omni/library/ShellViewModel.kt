@@ -5,11 +5,16 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.khais42x.pocketlink.omni.core.CoreId
+import dev.neofodere.agba.app
+import dev.neofodere.agba.core.Platform
+import dev.neofodere.agba.data.Game
+import dev.neofodere.agba.data.GameIdResolver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -26,6 +31,11 @@ class ShellViewModel(application: Application) : AndroidViewModel(application) {
     var scanning by mutableStateOf(false)
         private set
     var filter by mutableStateOf<CoreId?>(null)
+
+    var coversRevision by mutableIntStateOf(0)
+        private set
+    var fetchingCovers by mutableStateOf(false)
+        private set
 
     val visibleGames: List<RomEntry>
         get() = filter?.let { core -> games.filter { it.core == core } } ?: games
@@ -61,6 +71,42 @@ class ShellViewModel(application: Application) : AndroidViewModel(application) {
                     .sortedWith(compareBy<RomEntry> { it.core.ordinal }.thenBy { it.title.lowercase() })
             }
             scanning = false
+            fetchMissingCovers(manual = false)
+        }
+    }
+
+    fun fetchMissingCovers(manual: Boolean, onResult: ((Int, Int, Int) -> Unit)? = null) {
+        if (fetchingCovers) return
+        val gbaEntries = games.filter { it.core == CoreId.GBA }
+        val list = gbaEntries.map { entry ->
+            val resolved = GameIdResolver.resolve(entry.name, entry.innerExtension)
+            Game(
+                id = resolved.gameId,
+                title = resolved.baseName,
+                platform = resolved.platform ?: Platform.GBA,
+                uri = entry.uri.toString(),
+                fileName = entry.name,
+                patchUri = entry.patch?.toString(),
+            )
+        }
+        if (list.isEmpty()) {
+            if (manual) onResult?.invoke(0, 0, 0)
+            return
+        }
+        fetchingCovers = true
+        viewModelScope.launch {
+            val result = runCatching {
+                getApplication<Application>().app.library.fetchMissingCovers(list)
+            }.getOrNull()
+            fetchingCovers = false
+            if (result != null && result.downloaded > 0) {
+                coversRevision++
+            }
+            if (result != null) {
+                onResult?.invoke(result.downloaded, result.missingCount, result.networkFailures)
+            } else {
+                onResult?.invoke(0, 0, 0)
+            }
         }
     }
 
