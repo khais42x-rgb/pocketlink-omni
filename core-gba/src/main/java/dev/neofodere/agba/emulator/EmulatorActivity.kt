@@ -1032,18 +1032,29 @@ class EmulatorActivity : BaseActivity(), SensorEventListener {
                             modifier = Modifier.size(18.dp),
                         )
                     }
-                    IconButton(
-                        onClick = { openWheel() },
+                }
+            }
+            if (screen == MenuScreen.NONE && settings.touchControls && !editMode) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding(),
+                ) {
+                    Box(
                         modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFF9A9AA0).copy(alpha = 0.55f)),
+                            .align(Alignment.CenterEnd)
+                            .size(width = 26.dp, height = 52.dp)
+                            .clip(RoundedCornerShape(topStart = 26.dp, bottomStart = 26.dp, topEnd = 0.dp, bottomEnd = 0.dp))
+                            .background(Color(0xFF1E1D24).copy(alpha = 0.85f))
+                            .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(topStart = 26.dp, bottomStart = 26.dp, topEnd = 0.dp, bottomEnd = 0.dp))
+                            .clickable { openWheel() },
+                        contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_arrow_up),
-                            contentDescription = "Pause Menu",
-                            tint = Color(0xFF222226),
-                            modifier = Modifier.size(18.dp),
+                            painter = painterResource(R.drawable.ic_chevron),
+                            contentDescription = "Open Wheel",
+                            tint = Color.White.copy(alpha = 0.85f),
+                            modifier = Modifier.size(16.dp),
                         )
                     }
                 }
