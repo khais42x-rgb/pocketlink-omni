@@ -7,6 +7,10 @@ import com.khais42x.pocketlink.omni.core.CoreId
 import com.khais42x.pocketlink.omni.core.EmulatorCore
 import com.khais42x.pocketlink.omni.core.LaunchRequest
 
+import com.khais42x.pocketlink.omni.core.MultiplayerRequest
+import dev.neofodere.agba.settings.Page
+import dev.neofodere.agba.settings.SettingsActivity
+
 /** GB / GBC / GBA core: aGBA (mGBA 0.11.0) with the PocketLink RFU / Union Room link. */
 class GbaCore : EmulatorCore {
     override val id: CoreId = CoreId.GBA
@@ -27,6 +31,13 @@ class GbaCore : EmulatorCore {
             .putExtra(GbaLaunchActivity.EXTRA_DISPLAY_NAME, request.displayName)
             .putExtra(GbaLaunchActivity.EXTRA_INNER_EXTENSION, request.innerExtension)
             .putExtra(GbaLaunchActivity.EXTRA_PATCH, supportedPatch(request))
+
+    override fun settingsIntent(context: Context): Intent =
+        SettingsActivity.intentFor(context)
+
+    // replaced by GbaMultiplayerActivity in Prompt H3
+    override fun multiplayerIntent(context: Context, request: MultiplayerRequest): Intent =
+        SettingsActivity.intentFor(context, Page.MULTIPLAYER)
 
     // aGBA only applies IPS and UPS patches.
     private fun supportedPatch(request: LaunchRequest): String? {

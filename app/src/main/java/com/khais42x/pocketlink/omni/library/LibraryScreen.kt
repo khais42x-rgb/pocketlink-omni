@@ -138,6 +138,7 @@ fun LibraryScreen(
     onRename: (Game, String) -> Unit,
     onToggleFavorite: (String) -> Unit,
     isFavorite: (String) -> Boolean,
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val mode = context.app.themeMode.value
@@ -250,6 +251,7 @@ fun LibraryScreen(
     }
 
     Scaffold(
+        modifier = modifier,
         containerColor = colors.bg,
     ) { padding ->
         Column(

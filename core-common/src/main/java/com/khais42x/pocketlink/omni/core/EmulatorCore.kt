@@ -37,6 +37,23 @@ data class LaunchRequest(
     val patchName: String? = null,
 )
 
+object MultiplayerMode {
+    const val CREATE = "CREATE"
+    const val JOIN = "JOIN"
+    const val LOCAL = "LOCAL"
+    const val REMOTE = "REMOTE"
+    const val ONLINE = "ONLINE"
+}
+
+data class MultiplayerRequest(
+    val rom: Uri,
+    val displayName: String,
+    val mode: String,
+    val joinCode: String? = null,
+    val host: String? = null,
+    val port: Int? = null,
+)
+
 /**
  * Contract every core module implements. A core runs in its own Android process
  * ([CoreId.process]); the shell only ever talks to it through the Intent returned here,
@@ -56,4 +73,10 @@ interface EmulatorCore {
 
     /** Intent that starts this core on [request]. */
     fun launchIntent(context: Context, request: LaunchRequest): Intent
+
+    fun settingsIntent(context: Context): Intent? = null
+
+    fun multiplayerIntent(context: Context, request: MultiplayerRequest): Intent? = null
+
+    fun romConfigIntent(context: Context, request: LaunchRequest): Intent? = null
 }
