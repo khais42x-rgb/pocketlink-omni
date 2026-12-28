@@ -10,17 +10,24 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,19 +39,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -131,6 +142,9 @@ fun PauseMenu(
         return
     }
 
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.screenWidthDp > configuration.screenHeightDp
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -152,23 +166,151 @@ fun PauseMenu(
                 onOpenWheel = actions.onOpenWheel,
             )
 
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                if (screen == MenuScreen.MAIN) {
-                    MainPauseItems(
-                        platform = platform,
-                        fastForwardLocked = fastForwardLocked,
-                        hasSecondPlayer = hasSecondPlayer,
-                        activePlayer = activePlayer,
-                        actions = actions,
-                    )
-                } else {
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.09f)))
+
+            if (screen == MenuScreen.MAIN) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(if (isLandscape) 3 else 1),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .widthIn(max = 640.dp)
+                        .align(Alignment.CenterHorizontally)
+                        .padding(horizontal = if (isLandscape) 22.dp else 16.dp, vertical = 12.dp),
+                ) {
+                    item(key = "resume") {
+                        PauseActionRow(
+                            label = stringResource(R.string.resume),
+                            icon = R.drawable.ic_play,
+                            highlighted = true,
+                            onClick = actions.onResume,
+                        )
+                    }
+                    item(key = "settings") {
+                        PauseActionRow(
+                            label = stringResource(R.string.settings),
+                            icon = R.drawable.ic_settings,
+                            onClick = actions.onSettings,
+                        )
+                    }
+                    item(key = "save_state") {
+                        PauseActionRow(
+                            label = stringResource(R.string.save_state),
+                            icon = R.drawable.ic_save,
+                            onClick = { actions.onShowSlots(MenuScreen.SAVE) },
+                        )
+                    }
+                    item(key = "load_state") {
+                        PauseActionRow(
+                            label = stringResource(R.string.load_state),
+                            icon = R.drawable.ic_load,
+                            onClick = { actions.onShowSlots(MenuScreen.LOAD) },
+                        )
+                    }
+                    item(key = "quick_save") {
+                        PauseActionRow(
+                            label = stringResource(R.string.quick_save),
+                            icon = R.drawable.ic_save,
+                            onClick = actions.onQuickSave,
+                        )
+                    }
+                    item(key = "quick_load") {
+                        PauseActionRow(
+                            label = stringResource(R.string.quick_load),
+                            icon = R.drawable.ic_load,
+                            onClick = actions.onQuickLoad,
+                        )
+                    }
+                    item(key = "cheats") {
+                        PauseActionRow(
+                            label = stringResource(R.string.cheats),
+                            icon = R.drawable.ic_code,
+                            onClick = actions.onCheats,
+                        )
+                    }
+                    if (hasSecondPlayer) {
+                        item(key = "switch_player") {
+                            PauseActionRow(
+                                label = "${stringResource(R.string.switch_player)} (P${activePlayer + 1})",
+                                icon = R.drawable.ic_swap,
+                                accentTint = AccentGreen,
+                                onClick = actions.onSwitchPlayer,
+                            )
+                        }
+                    }
+                    if (platform == Platform.GBA) {
+                        item(key = "load_player_2") {
+                            PauseActionRow(
+                                label = stringResource(R.string.load_player_2),
+                                icon = R.drawable.ic_link,
+                                onClick = actions.onPickPlayer2,
+                            )
+                        }
+                    }
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        PauseActionGroup {
+                            PauseSubRow(
+                                label = stringResource(if (fastForwardLocked) R.string.fast_forward_on else R.string.fast_forward_off),
+                                icon = R.drawable.ic_fast_forward,
+                                onClick = actions.onToggleFastForward,
+                            )
+                            PauseSubRow(
+                                label = stringResource(R.string.screenshot),
+                                icon = R.drawable.ic_camera,
+                                onClick = actions.onScreenshot,
+                            )
+                            PauseSubRow(
+                                label = stringResource(R.string.edit_controls),
+                                icon = R.drawable.ic_touch,
+                                onClick = actions.onEditControls,
+                            )
+                            PauseSubRow(
+                                label = stringResource(R.string.import_save),
+                                icon = R.drawable.ic_load,
+                                onClick = actions.onImportSave,
+                            )
+                            PauseSubRow(
+                                label = stringResource(R.string.export_save),
+                                icon = R.drawable.ic_save,
+                                onClick = actions.onExportSave,
+                            )
+                            if (platform == Platform.GBA) {
+                                PauseSubRow(
+                                    label = stringResource(R.string.ereader_card),
+                                    icon = R.drawable.ic_chip,
+                                    onClick = actions.onAccessory,
+                                )
+                            }
+                        }
+                    }
+                    item(key = "reset_game") {
+                        PauseActionRow(
+                            label = stringResource(R.string.reset_game),
+                            icon = R.drawable.ic_refresh,
+                            accentTint = Color(0xFFF87171),
+                            onClick = actions.onReset,
+                        )
+                    }
+                    item(key = "exit") {
+                        PauseActionRow(
+                            label = stringResource(R.string.exit),
+                            icon = R.drawable.ic_exit,
+                            accentTint = Color(0xFFEF4444),
+                            onClick = actions.onQuit,
+                        )
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     SlotItems(screen, slots, actions)
                 }
             }
@@ -188,18 +330,22 @@ private fun PauseHeader(
     activePlayer: Int,
     onOpenWheel: () -> Unit,
 ) {
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.screenWidthDp > configuration.screenHeightDp
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = if (isLandscape) 22.dp else 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
             modifier = Modifier
-                .size(48.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .border(1.dp, DarkBorder, RoundedCornerShape(10.dp)),
+                .size(40.dp)
+                .clip(RoundedCornerShape(9.dp))
+                .background(Color.White.copy(alpha = 0.08f)),
+            contentAlignment = Alignment.Center,
         ) {
             if (cover != null) {
                 Image(
@@ -212,15 +358,15 @@ private fun PauseHeader(
                 ConsoleCover(platform)
             }
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.weight(1f)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -244,18 +390,20 @@ private fun PauseHeader(
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(top = 2.dp),
             ) {
                 Text(
                     text = stringResource(R.string.paused_badge),
                     color = Color(0xFFEF4444),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.8.sp,
                 )
                 Text(
                     text = formatPlayDuration(playTimeMs),
-                    color = Color(0xFF9CA3AF),
-                    fontSize = 11.sp,
+                    color = Color.White.copy(alpha = 0.5f),
+                    fontSize = 9.5.sp,
+                    modifier = Modifier.padding(start = 10.dp),
                 )
             }
         }
@@ -270,118 +418,84 @@ private fun PauseHeader(
 }
 
 @Composable
-private fun MainPauseItems(
-    platform: Platform,
-    fastForwardLocked: Boolean,
-    hasSecondPlayer: Boolean,
-    activePlayer: Int,
+private fun SlotItems(
+    screen: MenuScreen,
+    slots: List<SlotInfo>,
     actions: MenuActions,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        PauseActionRow(
-            label = stringResource(R.string.resume),
-            icon = R.drawable.ic_play,
-            highlighted = true,
-            onClick = actions.onResume,
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(if (screen == MenuScreen.SAVE) R.string.save_state else R.string.load_state),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = Color.White,
         )
-        PauseActionRow(
-            label = stringResource(R.string.settings),
-            icon = R.drawable.ic_settings,
-            onClick = actions.onSettings,
-        )
-        PauseActionRow(
-            label = stringResource(R.string.save_state),
-            icon = R.drawable.ic_save,
-            onClick = { actions.onShowSlots(MenuScreen.SAVE) },
-        )
-        PauseActionRow(
-            label = stringResource(R.string.load_state),
-            icon = R.drawable.ic_load,
-            onClick = { actions.onShowSlots(MenuScreen.LOAD) },
-        )
-        PauseActionRow(
-            label = stringResource(R.string.quick_save),
-            icon = R.drawable.ic_save,
-            onClick = actions.onQuickSave,
-        )
-        PauseActionRow(
-            label = stringResource(R.string.quick_load),
-            icon = R.drawable.ic_load,
-            onClick = actions.onQuickLoad,
-        )
-        PauseActionRow(
-            label = stringResource(R.string.cheats),
-            icon = R.drawable.ic_code,
-            onClick = actions.onCheats,
-        )
-
-        if (hasSecondPlayer) {
-            PauseActionRow(
-                label = "${stringResource(R.string.switch_player)} (P${activePlayer + 1})",
-                icon = R.drawable.ic_swap,
-                accentTint = AccentGreen,
-                onClick = actions.onSwitchPlayer,
-            )
+        TextButton(onClick = actions.onBackToMain) {
+            Text(stringResource(R.string.back), color = AccentGreen)
         }
-        if (platform == Platform.GBA) {
-            PauseActionRow(
-                label = stringResource(R.string.load_player_2),
-                icon = R.drawable.ic_link,
-                onClick = actions.onPickPlayer2,
-            )
-        }
+    }
 
-        Spacer(Modifier.height(4.dp))
-
-        PauseActionGroup {
-            PauseSubRow(
-                label = stringResource(if (fastForwardLocked) R.string.fast_forward_on else R.string.fast_forward_off),
-                icon = R.drawable.ic_fast_forward,
-                onClick = actions.onToggleFastForward,
-            )
-            PauseSubRow(
-                label = stringResource(R.string.screenshot),
-                icon = R.drawable.ic_camera,
-                onClick = actions.onScreenshot,
-            )
-            PauseSubRow(
-                label = stringResource(R.string.edit_controls),
-                icon = R.drawable.ic_touch,
-                onClick = actions.onEditControls,
-            )
-            PauseSubRow(
-                label = stringResource(R.string.import_save),
-                icon = R.drawable.ic_load,
-                onClick = actions.onImportSave,
-            )
-            PauseSubRow(
-                label = stringResource(R.string.export_save),
-                icon = R.drawable.ic_save,
-                onClick = actions.onExportSave,
-            )
-            if (platform == Platform.GBA) {
-                PauseSubRow(
-                    label = stringResource(R.string.ereader_card),
-                    icon = R.drawable.ic_chip,
-                    onClick = actions.onAccessory,
-                )
+    slots.forEach { item ->
+        val df = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
+        val dateText = item.modified?.let { df.format(Date(it)) } ?: stringResource(R.string.slot_empty)
+        Surface(
+            onClick = { actions.onSlot(screen, item.slot) },
+            shape = RoundedCornerShape(12.dp),
+            color = DarkCard,
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, DarkBorder, RoundedCornerShape(12.dp)),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(width = 80.dp, height = 53.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(DarkSurfaceElevated),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val thumb = item.thumbnail
+                    if (thumb != null) {
+                        Image(
+                            bitmap = thumb,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        Text(
+                            text = "${item.slot}",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = Color(0xFF6B7280),
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.slot_n, item.slot),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                    )
+                    Text(
+                        text = dateText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (item.modified != null) Color(0xFF9CA3AF) else Color(0xFF6B7280),
+                    )
+                }
             }
         }
-
-        Spacer(Modifier.height(4.dp))
-
-        PauseActionRow(
-            label = stringResource(R.string.reset_game),
-            icon = R.drawable.ic_refresh,
-            accentTint = Color(0xFFF87171),
-            onClick = actions.onReset,
-        )
-        PauseActionRow(
-            label = stringResource(R.string.exit),
-            icon = R.drawable.ic_exit,
-            accentTint = Color(0xFFEF4444),
-            onClick = actions.onQuit,
-        )
     }
 }
 
@@ -415,13 +529,13 @@ private fun PauseActionRow(
         color = DarkCard,
         modifier = Modifier
             .fillMaxWidth()
-            .height(PauseMenuDefaults.PrimaryRowHeight)
+            .heightIn(min = PauseMenuDefaults.PrimaryRowHeight)
             .border(if (highlighted) 1.5.dp else 1.dp, borderColor, PauseMenuDefaults.PrimaryShape),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = PauseMenuDefaults.HorizontalPadding),
+                .padding(horizontal = PauseMenuDefaults.HorizontalPadding, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(PauseMenuDefaults.IconToLabelSpacing),
         ) {
@@ -444,7 +558,7 @@ private fun PauseActionRow(
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Medium,
                 color = contentColor,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -540,20 +654,23 @@ private fun RadialWheelOverlay(
         ),
     )
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.58f))
+            .background(Color(0xD008070A))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = actions.onResume,
             ),
-        contentAlignment = Alignment.Center,
     ) {
+        val clusterDp = (minOf(maxWidth, maxHeight) * 0.64f).coerceIn(320.dp, 400.dp)
+
         Box(
             modifier = Modifier
-                .size(320.dp)
+                .size(clusterDp)
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 36.dp)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -564,7 +681,6 @@ private fun RadialWheelOverlay(
             val outerDiameter = 228.dp
             val innerRadiusDp = 42.dp
             val outerRadiusDp = 114.dp
-            val midRadiusDp = (innerRadiusDp + outerRadiusDp) / 2f
 
             Canvas(modifier = Modifier.size(outerDiameter)) {
                 val rOuter = outerRadiusDp.toPx()
@@ -576,14 +692,14 @@ private fun RadialWheelOverlay(
                 val arcSize = Size(strokeRadius * 2f, strokeRadius * 2f)
 
                 drawCircle(
-                    color = Color(0xFF20242A),
+                    color = Color(0xFF1C1B20),
                     radius = rOuter,
                     center = center,
                 )
                 for (i in 0 until 8) {
                     val startAngle = -112.5f + i * 45f
                     drawArc(
-                        color = Color(0xFF2A2F37),
+                        color = Color(0x3DFFFFFF),
                         startAngle = startAngle,
                         sweepAngle = 45f,
                         useCenter = false,
@@ -593,45 +709,36 @@ private fun RadialWheelOverlay(
                     )
                     val rad = (startAngle * PI / 180.0).toFloat()
                     drawLine(
-                        color = Color(0xFF121316),
+                        color = Color(0x2EFFFFFF),
                         start = Offset(center.x + rInner * cos(rad), center.y + rInner * sin(rad)),
                         end = Offset(center.x + rOuter * cos(rad), center.y + rOuter * sin(rad)),
                         strokeWidth = 2.dp.toPx(),
                     )
                 }
-                drawCircle(
-                    color = Color(0xFF121316),
-                    radius = rOuter,
-                    center = center,
-                    style = Stroke(width = 2.dp.toPx()),
-                )
-                drawCircle(
-                    color = Color(0xFF121316),
-                    radius = rInner,
-                    center = center,
-                    style = Stroke(width = 2.dp.toPx()),
-                )
+
+                drawCircle(color = Color(0xFF16151A), radius = rInner, center = center)
+                drawCircle(color = Color(0x2EFFFFFF), radius = rInner, center = center, style = Stroke(width = 2.dp.toPx()))
             }
 
-            wheelItems.forEachIndexed { index, item ->
-                val angleRad = (-90.0 + index * 45.0) * PI / 180.0
+            for (i in 0 until 8) {
+                val angleDeg = -90f + i * 45f
+                val angleRad = Math.toRadians(angleDeg.toDouble())
+                val itemRadiusDp = 78.dp
+                val x = (itemRadiusDp.value * cos(angleRad)).dp
+                val y = (itemRadiusDp.value * sin(angleRad)).dp
+
+                val item = wheelItems[i]
                 Box(
                     modifier = Modifier
-                        .offset {
-                            val rPx = midRadiusDp.toPx()
-                            IntOffset(
-                                (rPx * cos(angleRad)).roundToInt(),
-                                (rPx * sin(angleRad)).roundToInt(),
-                            )
-                        }
-                        .size(54.dp)
+                        .offset(x = x, y = y)
+                        .size(44.dp)
                         .clip(CircleShape)
-                        .clickable(onClick = item.onClick),
+                        .clickable { item.onClick() },
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalArrangement = Arrangement.Center,
                     ) {
                         Icon(
                             painter = painterResource(item.icon),
@@ -641,140 +748,66 @@ private fun RadialWheelOverlay(
                         )
                         Text(
                             text = item.label,
-                            color = if (item.active) AccentGreen else Color(0xFFE5E7EB),
-                            fontSize = 10.sp,
+                            fontSize = 8.sp,
                             fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            softWrap = false,
+                            color = if (item.active) AccentGreen else Color.White.copy(alpha = 0.8f),
                         )
                     }
                 }
             }
 
-            Surface(
-                onClick = actions.onToggleFastForward,
-                shape = CircleShape,
-                color = if (fastForwardLocked) AccentGreen else DarkSurfaceElevated,
-                modifier = Modifier
-                    .size(78.dp)
-                    .border(2.dp, if (fastForwardLocked) AccentGreen else DarkBorder, CircleShape),
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_fast_forward),
-                        contentDescription = "FF",
-                        tint = if (fastForwardLocked) Color(0xFF052E16) else Color.White,
-                        modifier = Modifier.size(22.dp),
-                    )
-                    Text(
-                        text = "FF",
-                        color = if (fastForwardLocked) Color(0xFF052E16) else Color.White,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
-
-            satellites.forEach { (dx, dy, item) ->
-                Surface(
-                    onClick = item.onClick,
-                    shape = CircleShape,
-                    color = if (item.active) AccentGreen.copy(alpha = 0.22f) else DarkCard,
+            satellites.forEach { (dx, dy, slice) ->
+                Box(
                     modifier = Modifier
                         .offset(x = dx, y = dy)
-                        .size(56.dp)
-                        .border(
-                            1.5.dp,
-                            if (item.active) AccentGreen else DarkBorder,
-                            CircleShape,
-                        ),
+                        .size(54.dp)
+                        .clip(CircleShape)
+                        .background(if (slice.active) AccentGreen.copy(alpha = 0.25f) else Color(0xFF1C1B20))
+                        .border(1.5.dp, if (slice.active) AccentGreen else Color(0x2EFFFFFF), CircleShape)
+                        .clickable { slice.onClick() },
+                    contentAlignment = Alignment.Center,
                 ) {
                     Column(
-                        modifier = Modifier.fillMaxSize().padding(4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Icon(
-                            painter = painterResource(item.icon),
-                            contentDescription = item.label,
-                            tint = if (item.active) AccentGreen else Color.White,
-                            modifier = Modifier.size(16.dp),
+                            painter = painterResource(slice.icon),
+                            contentDescription = slice.label,
+                            tint = if (slice.active) AccentGreen else Color.White,
+                            modifier = Modifier.size(18.dp),
                         )
                         Text(
-                            text = item.label,
-                            color = if (item.active) AccentGreen else Color(0xFFE5E7EB),
-                            fontSize = 9.sp,
+                            text = slice.label,
+                            fontSize = 8.sp,
                             fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            softWrap = false,
+                            color = if (slice.active) AccentGreen else Color.White.copy(alpha = 0.8f),
                         )
                     }
                 }
             }
-        }
-    }
-}
 
-@Composable
-private fun SlotItems(screen: MenuScreen, slots: List<SlotInfo>, actions: MenuActions) {
-    val saving = screen == MenuScreen.SAVE
-    Text(
-        text = stringResource(if (saving) R.string.save_state else R.string.load_state),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-        color = Color.White,
-        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
-    )
-    val format = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
-    PauseActionGroup {
-        for (info in slots) {
-            val enabled = saving || info.modified != null
-            Row(
+            // Centre Hub Button
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = enabled) { actions.onSlot(screen, info.slot) }
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    .size(80.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF16151A))
+                    .border(2.dp, Color(0x2EFFFFFF), CircleShape)
+                    .clickable { actions.onToggleFastForward() },
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(width = 96.dp, height = 64.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(DarkSurfaceElevated),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (info.thumbnail != null) {
-                        Image(
-                            bitmap = info.thumbnail,
-                            contentDescription = null,
-                            contentScale = ContentScale.Fit,
-                            filterQuality = FilterQuality.None,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                }
-                Column {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("GBA", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AccentGreen)
                     Text(
-                        stringResource(R.string.slot_n, info.slot),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = if (enabled) Color.White else Color(0xFF6B7280),
-                    )
-                    Text(
-                        text = info.modified?.let { format.format(Date(it)) } ?: stringResource(R.string.slot_empty),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF9CA3AF),
+                        if (fastForwardLocked) "FAST" else "QUICK",
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White.copy(alpha = 0.7f),
                     )
                 }
             }
         }
-    }
-    OutlinedButton(onClick = actions.onBackToMain) {
-        Text(stringResource(R.string.back), color = Color.White)
     }
 }
 

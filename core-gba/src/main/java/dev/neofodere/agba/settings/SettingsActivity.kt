@@ -233,13 +233,16 @@ private fun SettingsScreen(
     Scaffold(
         containerColor = colors.bg,
         topBar = {
-            AgbaHeader(
-                title = when (page) {
-                    Page.GBA_MENU -> "GBA settings"
-                    else -> page?.title?.let { stringResource(it) } ?: stringResource(R.string.settings)
-                },
-                onBack = handleBack,
-            )
+            Column {
+                AgbaHeader(
+                    title = when (page) {
+                        Page.GBA_MENU -> "GBA settings"
+                        else -> page?.title?.let { stringResource(it) } ?: stringResource(R.string.settings)
+                    },
+                    onBack = handleBack,
+                )
+                Box(Modifier.fillMaxWidth().height(1.dp).background(colors.border))
+            }
         },
         bottomBar = { BottomHintBar() },
     ) { padding ->
@@ -306,6 +309,7 @@ private fun HomePage(versionName: String, colors: SettingsColors, onOpen: (Page)
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        SectionTitle("General", colors)
         SettingsCard(colors) {
             HomeRow(stringResource(Page.APPEARANCE.title), "Language, orientation", Page.APPEARANCE.icon, { onOpen(Page.APPEARANCE) }, colors)
             HomeRow(stringResource(Page.ROM_FOLDERS.title), stringResource(Page.ROM_FOLDERS.summary), Page.ROM_FOLDERS.icon, { onOpen(Page.ROM_FOLDERS) }, colors)
@@ -313,6 +317,7 @@ private fun HomePage(versionName: String, colors: SettingsColors, onOpen: (Page)
         }
 
         Spacer(Modifier.height(8.dp))
+        SectionTitle("About", colors)
         SettingsCard(colors) {
             SettingRow(
                 title = stringResource(R.string.app_version),
@@ -328,14 +333,17 @@ private fun HomePage(versionName: String, colors: SettingsColors, onOpen: (Page)
 
 @Composable
 private fun GbaSettingsPage(colors: SettingsColors, onOpen: (Page) -> Unit) {
-    SettingsCard(colors) {
-        HomeRow(stringResource(Page.VIDEO.title), stringResource(Page.VIDEO.summary), Page.VIDEO.icon, { onOpen(Page.VIDEO) }, colors)
-        HomeRow(stringResource(Page.AUDIO.title), stringResource(Page.AUDIO.summary), Page.AUDIO.icon, { onOpen(Page.AUDIO) }, colors)
-        HomeRow(stringResource(Page.EMULATION.title), stringResource(Page.EMULATION.summary), Page.EMULATION.icon, { onOpen(Page.EMULATION) }, colors)
-        HomeRow(stringResource(Page.BIOS.title), stringResource(Page.BIOS.summary), Page.BIOS.icon, { onOpen(Page.BIOS) }, colors)
-        HomeRow(stringResource(Page.TOUCH.title), stringResource(Page.TOUCH.summary), Page.TOUCH.icon, { onOpen(Page.TOUCH) }, colors)
-        HomeRow(stringResource(Page.GAMEPAD.title), stringResource(Page.GAMEPAD.summary), Page.GAMEPAD.icon, { onOpen(Page.GAMEPAD) }, colors)
-        HomeRow(stringResource(Page.MULTIPLAYER.title), stringResource(Page.MULTIPLAYER.summary), Page.MULTIPLAYER.icon, { onOpen(Page.MULTIPLAYER) }, colors)
+    Column(modifier = Modifier.fillMaxWidth()) {
+        SectionTitle("Game Boy Advance", colors)
+        SettingsCard(colors) {
+            HomeRow(stringResource(Page.VIDEO.title), stringResource(Page.VIDEO.summary), Page.VIDEO.icon, { onOpen(Page.VIDEO) }, colors)
+            HomeRow(stringResource(Page.AUDIO.title), stringResource(Page.AUDIO.summary), Page.AUDIO.icon, { onOpen(Page.AUDIO) }, colors)
+            HomeRow(stringResource(Page.EMULATION.title), stringResource(Page.EMULATION.summary), Page.EMULATION.icon, { onOpen(Page.EMULATION) }, colors)
+            HomeRow(stringResource(Page.BIOS.title), stringResource(Page.BIOS.summary), Page.BIOS.icon, { onOpen(Page.BIOS) }, colors)
+            HomeRow(stringResource(Page.TOUCH.title), stringResource(Page.TOUCH.summary), Page.TOUCH.icon, { onOpen(Page.TOUCH) }, colors)
+            HomeRow(stringResource(Page.GAMEPAD.title), stringResource(Page.GAMEPAD.summary), Page.GAMEPAD.icon, { onOpen(Page.GAMEPAD) }, colors)
+            HomeRow(stringResource(Page.MULTIPLAYER.title), stringResource(Page.MULTIPLAYER.summary), Page.MULTIPLAYER.icon, { onOpen(Page.MULTIPLAYER) }, colors)
+        }
     }
 }
 
