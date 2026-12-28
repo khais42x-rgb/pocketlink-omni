@@ -245,7 +245,7 @@ fun PauseMenu(
                         PauseActionRow(
                             label = stringResource(R.string.reset_game),
                             icon = R.drawable.ic_refresh,
-                            accentTint = Color(0xFFF87171),
+                            accentTint = Color(0xFFF44336),
                             onClick = actions.onReset,
                         )
                     }
@@ -253,7 +253,7 @@ fun PauseMenu(
                         PauseActionRow(
                             label = stringResource(R.string.exit),
                             icon = R.drawable.ic_exit,
-                            accentTint = Color(0xFFEF4444),
+                            accentTint = Color(0xFFF44336),
                             onClick = actions.onQuit,
                         )
                     }
@@ -319,6 +319,9 @@ fun PauseMenu(
                             onClick = actions.onAccessory,
                         )
                     }
+                    OutlinedButton(onClick = actions.onBackToMain) {
+                        Text(stringResource(R.string.back), color = Color.White)
+                    }
                 }
             } else if (screen == MenuScreen.FILES) {
                 Column(
@@ -344,6 +347,9 @@ fun PauseMenu(
                         icon = R.drawable.ic_camera,
                         onClick = actions.onScreenshot,
                     )
+                    OutlinedButton(onClick = actions.onBackToMain) {
+                        Text(stringResource(R.string.back), color = Color.White)
+                    }
                 }
             }
 
@@ -426,7 +432,7 @@ private fun PauseHeader(
             ) {
                 Text(
                     text = stringResource(R.string.paused_badge),
-                    color = Color(0xFFEF4444),
+                    color = Color(0xFFF44336),
                     fontSize = 9.sp,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = 0.8.sp,
@@ -558,7 +564,7 @@ private fun PauseActionRow(
                     modifier = Modifier
                         .size(width = 3.dp, height = 20.dp)
                         .clip(RoundedCornerShape(2.dp))
-                        .background(AccentGreen),
+                        .background(Color(0xFFF44336)),
                 )
                 Spacer(Modifier.width(10.dp))
             }
