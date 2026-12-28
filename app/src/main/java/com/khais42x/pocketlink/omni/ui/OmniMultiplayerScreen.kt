@@ -151,7 +151,7 @@ fun OmniMultiplayerScreen(
                 Text(
                     text = buildAnnotatedString {
                         append("Multi")
-                        withStyle(SpanStyle(color = OmniBlue)) {
+                        withStyle(SpanStyle(color = colors.green)) {
                             append("player")
                         }
                     },
@@ -453,7 +453,7 @@ fun OmniMultiplayerScreen(
                         modifier = Modifier
                             .size(6.dp)
                             .clip(CircleShape)
-                            .background(OmniBlue),
+                            .background(colors.green),
                     )
                     Text(
                         text = "SEARCHING",
@@ -612,7 +612,7 @@ internal fun GamePickerOverlay(
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
-                    text = "Pick Game",
+                    text = "Select your game for this room",
                     color = colors.text,
                     fontFamily = SpaceGrotesk,
                     fontWeight = FontWeight.Bold,

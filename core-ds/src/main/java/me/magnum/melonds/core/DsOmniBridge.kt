@@ -35,7 +35,9 @@ object DsOmniBridge {
 
     suspend fun openRomDetails(context: Context, romUri: Uri) {
         val entryPoint = resolve(context)
-        val rom = entryPoint.romsRepository().getRomAtUri(romUri)
+        val rom = withContext(Dispatchers.IO) {
+            entryPoint.romsRepository().getRomAtUri(romUri)
+        }
         if (rom == null) {
             withContext(Dispatchers.Main) {
                 Toast.makeText(context, "ROM not in DS library — add its folder in DS Settings → ROMs", Toast.LENGTH_LONG).show()
@@ -51,7 +53,9 @@ object DsOmniBridge {
 
     suspend fun playWithClone(context: Context, romUri: Uri, trade: Boolean) {
         val entryPoint = resolve(context)
-        val rom = entryPoint.romsRepository().getRomAtUri(romUri)
+        val rom = withContext(Dispatchers.IO) {
+            entryPoint.romsRepository().getRomAtUri(romUri)
+        }
         if (rom == null) {
             withContext(Dispatchers.Main) {
                 Toast.makeText(context, "ROM not in DS library — add its folder in DS Settings → ROMs", Toast.LENGTH_LONG).show()
@@ -68,7 +72,9 @@ object DsOmniBridge {
 
     suspend fun shareSave(context: Context, romUri: Uri): Boolean {
         val entryPoint = resolve(context)
-        val rom = entryPoint.romsRepository().getRomAtUri(romUri)
+        val rom = withContext(Dispatchers.IO) {
+            entryPoint.romsRepository().getRomAtUri(romUri)
+        }
         if (rom == null) {
             withContext(Dispatchers.Main) {
                 Toast.makeText(context, "ROM not in DS library — add its folder in DS Settings → ROMs", Toast.LENGTH_LONG).show()
@@ -93,7 +99,9 @@ object DsOmniBridge {
 
     suspend fun importSave(context: Context, romUri: Uri, sourceUri: Uri): Boolean {
         val entryPoint = resolve(context)
-        val rom = entryPoint.romsRepository().getRomAtUri(romUri)
+        val rom = withContext(Dispatchers.IO) {
+            entryPoint.romsRepository().getRomAtUri(romUri)
+        }
         if (rom == null) {
             withContext(Dispatchers.Main) {
                 Toast.makeText(context, "ROM not in DS library — add its folder in DS Settings → ROMs", Toast.LENGTH_LONG).show()
