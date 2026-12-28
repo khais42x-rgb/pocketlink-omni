@@ -5,6 +5,7 @@ import androidx.compose.material.OutlinedTextField
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import android.view.KeyEvent
 import android.os.Build
 import androidx.compose.foundation.layout.ColumnScope
@@ -636,7 +637,9 @@ private fun RoomCard(room: MultiplayerViewModel.Nearby, rom: Rom?, onJoin: (Mult
     val name = stringResource(R.string.mp_room_of, room.host.nickname)
     Column(Modifier.width(136.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Pressable(onClick = { onJoin(room) }, modifier = Modifier.size(136.dp, 122.dp).onFocusChanged { if (it.isFocused) onFocused() }, border = colors.text.copy(alpha = 0.13f), label = name) {
-            GameArt(rom, roomTitle(room), Modifier.fillMaxSize(), initials = 40.sp)
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Icon(painter = painterResource(R.drawable.ic_pokeball), contentDescription = null, tint = colors.text2, modifier = Modifier.size(64.dp))
+            }
             Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(38.dp).clip(CircleShape).background(colors.bg), contentAlignment = Alignment.Center) {
                 MultiplayerAvatar(room.host, 34.dp)
             }
