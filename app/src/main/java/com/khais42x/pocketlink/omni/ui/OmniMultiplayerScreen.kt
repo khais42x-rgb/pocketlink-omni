@@ -3,6 +3,7 @@ package com.khais42x.pocketlink.omni.ui
 import android.content.Context
 import android.widget.Toast
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,12 +12,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,9 +34,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,10 +49,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.khais42x.pocketlink.omni.R
 import com.khais42x.pocketlink.omni.core.CoreId
 import com.khais42x.pocketlink.omni.core.CoreRegistry
@@ -73,19 +89,22 @@ fun OmniMultiplayerScreen(
     var generatedCode by remember { mutableStateOf<String?>(null) }
     var showJoin by remember { mutableStateOf(false) }
     var showOnline by remember { mutableStateOf(false) }
+    var showPickerSheet by remember { mutableStateOf(false) }
 
     val initialSettings = remember { context.app.settings }
     var host by remember { mutableStateOf(initialSettings.linkHost) }
     var portText by remember { mutableStateOf(initialSettings.linkPort.toString()) }
+
+    val availableGames = remember(viewModel.games) {
+        viewModel.games.filter { it.core == CoreId.GBA || it.core == CoreId.DS }.sortedBy { it.title.lowercase() }
+    }
 
     LaunchedEffect(viewModel.games, effectiveUri) {
         if (selected == null && viewModel.games.isNotEmpty()) {
             val matched = effectiveUri?.let { uri ->
                 viewModel.games.firstOrNull { it.uri.toString() == uri }
             }
-            selected = matched ?: viewModel.games.firstOrNull {
-                it.core == CoreId.GBA || it.core == CoreId.DS
-            }
+            selected = matched ?: availableGames.firstOrNull()
         }
     }
 
@@ -93,6 +112,19 @@ fun OmniMultiplayerScreen(
         selected?.let {
             prefs.edit().putString("last_rom_uri", it.uri.toString()).apply()
         }
+    }
+
+    if (showPickerSheet) {
+        GamePickerOverlay(
+            roms = availableGames,
+            onSelect = { rom ->
+                selected = rom
+                generatedCode = null
+                code = ""
+                showPickerSheet = false
+            },
+            onDismiss = { showPickerSheet = false },
+        )
     }
 
     Column(
@@ -103,11 +135,34 @@ fun OmniMultiplayerScreen(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        // Header profile chip
+        // DS-style Header Row (In-content, no TopAppBar)
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Image(
+                    painter = painterResource(R.drawable.omni_ic_launcher_foreground),
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp),
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = buildAnnotatedString {
+                        append("Multi")
+                        withStyle(SpanStyle(color = OmniBlue)) {
+                            append("player")
+                        }
+                    },
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.text,
+                )
+            }
+
+            // Player Pill right
             Row(
                 modifier = Modifier
                     .height(42.dp)
@@ -141,10 +196,10 @@ fun OmniMultiplayerScreen(
             }
         }
 
-        // Action Tiles Grid
+        // Four 52dp tiles 2x2, DS MenuTile look
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MultiplayerTile(
+                MultiplayerMenuTile(
                     title = "Create room",
                     icon = R.drawable.ic_mp_add,
                     iconTint = colors.text,
@@ -153,7 +208,7 @@ fun OmniMultiplayerScreen(
                         val entry = selected
                         if (entry == null) {
                             Toast.makeText(context, "Long-press a game, then choose Link Local", Toast.LENGTH_SHORT).show()
-                            return@MultiplayerTile
+                            return@MultiplayerMenuTile
                         }
                         showJoin = false
                         showOnline = false
@@ -179,7 +234,7 @@ fun OmniMultiplayerScreen(
                         }
                     },
                 )
-                MultiplayerTile(
+                MultiplayerMenuTile(
                     title = "Enter code",
                     icon = R.drawable.ic_mp_keyboard,
                     iconTint = colors.text,
@@ -191,7 +246,7 @@ fun OmniMultiplayerScreen(
                 )
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MultiplayerTile(
+                MultiplayerMenuTile(
                     title = "Online Room",
                     icon = R.drawable.ic_mp_cloud,
                     iconTint = Color(0xFFD4A017),
@@ -201,14 +256,10 @@ fun OmniMultiplayerScreen(
                         showJoin = false
                     },
                 )
-                MultiplayerTile(
-                    title = selected?.title ?: "No game selected",
-                    icon = dev.neofodere.agba.R.drawable.ic_gamepad,
-                    iconTint = colors.text,
+                SelectedGameMenuTile(
+                    gameTitle = selected?.title,
                     modifier = Modifier.weight(1f),
-                    onClick = {
-                        Toast.makeText(context, "Long-press a game, then choose Link Local", Toast.LENGTH_SHORT).show()
-                    },
+                    onClick = { showPickerSheet = true },
                 )
             }
         }
@@ -381,12 +432,44 @@ fun OmniMultiplayerScreen(
             }
 
             Spacer(Modifier.height(8.dp))
-            Text(
-                text = "Nearby rooms",
-                fontSize = 19.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.text,
-            )
+            // Nearby rooms header like DS
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = "Nearby rooms",
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.text,
+                    )
+                    // Searching indicator (dot + SEARCHING-style muted mono)
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(OmniBlue),
+                    )
+                    Text(
+                        text = "SEARCHING",
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.sp,
+                        color = colors.text3,
+                    )
+                }
+                Text(
+                    text = "0 rooms",
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 12.sp,
+                    color = colors.text3,
+                )
+            }
+
             if (isDs) {
                 Text(
                     text = "DS rooms are discovered in the DS lobby.",
@@ -405,7 +488,7 @@ fun OmniMultiplayerScreen(
 }
 
 @Composable
-private fun MultiplayerTile(
+private fun MultiplayerMenuTile(
     title: String,
     @DrawableRes icon: Int,
     iconTint: Color,
@@ -447,6 +530,133 @@ private fun MultiplayerTile(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
+    }
+}
+
+@Composable
+private fun SelectedGameMenuTile(
+    gameTitle: String?,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val colors = watermelon
+    Row(
+        modifier = modifier
+            .height(52.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(colors.surface2)
+            .border(1.dp, Color.Transparent, RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(start = 11.dp, end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 3.dp, height = 20.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(Color.Transparent),
+        )
+        Spacer(Modifier.width(10.dp))
+        Icon(
+            painter = painterResource(dev.neofodere.agba.R.drawable.ic_gamepad),
+            contentDescription = null,
+            tint = colors.text,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(10.dp))
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = "SELECTED GAME",
+                fontFamily = SpaceGrotesk,
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.sp,
+                color = colors.text3,
+                maxLines = 1,
+            )
+            Text(
+                text = gameTitle ?: "No Game Selected — Tap to Choose",
+                fontFamily = SpaceGrotesk,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                color = colors.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun GamePickerOverlay(
+    roms: List<RomEntry>,
+    onSelect: (RomEntry) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = watermelon
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            modifier = Modifier
+                .widthIn(max = 580.dp)
+                .heightIn(max = 480.dp)
+                .fillMaxWidth()
+                .padding(24.dp)
+                .border(1.dp, colors.line, RoundedCornerShape(20.dp)),
+            shape = RoundedCornerShape(20.dp),
+            color = colors.surface,
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "Pick Game",
+                    color = colors.text,
+                    fontFamily = SpaceGrotesk,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 21.sp,
+                    modifier = Modifier.padding(bottom = 12.dp),
+                )
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(3),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                ) {
+                    items(roms, key = { it.uri.toString() }) { item ->
+                        Surface(
+                            onClick = { onSelect(item) },
+                            shape = RoundedCornerShape(12.dp),
+                            color = colors.surface2,
+                            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(8.dp),
+                            ) {
+                                Text(
+                                    text = item.title,
+                                    color = colors.text,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Button(
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Cancel")
+                }
+            }
+        }
     }
 }
 
