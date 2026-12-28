@@ -20,7 +20,7 @@
 | Standalone Component | Omni Component | Description |
 | :--- | :--- | :--- |
 | DS `app/` | `:core-ds` | DS emulator core, UI, viewmodels, and DI modules |
-| DS `common/` | `:ds-common` | Common DS utilities (SuspendRunCatching) |
+| DS `common/` | `:ds-common` | Common DS utilities (`SuspendRunCatching`) |
 | DS `masterswitch/` | `:ds-masterswitch` | Master switch preference custom UI component |
 | DS `rcheevos-api/` | `:ds-rcheevos-api` | RetroAchievements API client for DS |
 | DS `melonDS-android-lib/` | `melonDS-android-lib/` | C++ melonDS core library and native Vulkan/OpenGL bindings |
@@ -31,7 +31,7 @@
 
 ### Exclusions & Normalizations
 - Excluded paths: `.git`, `build`, `.cxx`, `target`, `.gradle`, `.idea`, `__pycache__`, `node_modules`.
-- Excluded from per-file content hashing (counted as build/vendor inputs): `core-ds/librashader-vendor`, `core-ds/librashader-src`, `core-ds/src/main/cpp/oboe` (except 2 patched files).
+- Excluded from per-file content hashing: `core-ds/librashader-vendor`, `core-ds/librashader-src`, `core-ds/src/main/cpp/oboe` (except 2 patched files).
 - Text content normalized: CRLF/CR normalized to LF, trailing whitespace per line trimmed. Binary files hashed raw using SHA-256.
 
 ---
@@ -52,47 +52,78 @@
 
 ---
 
-## 3. DS Feature Comparison & Parity
+## 3. DS Feature Comparison & Targeted Diffs
 
-### Finding Classifications
-- `MISSING-IN-OMNI`: None detected (100% of DS settings, assets, resources, and C++ native cores present).
-- `DISABLED-IN-OMNI`: None detected.
-- `BEHAVIOR-DIFFERENT`:
-  1. **Save Safety First-Launch Migration** (`SramProvider.kt#L34-L40`): Omni checks for an existing external save in the ROM's folder and copies it to Omni's internal save folder on first launch to ensure zero save loss while maintaining overwrite protections.
-  2. **Multi-Process Gating in OmniApplication** (`OmniApplication.kt#L45-L75`): `MelonDSApplication.kt` setup code was moved into `OmniApplication.kt` and gated by process name (`:ds`, `:phantom_primary`, `:phantom_peer`).
-- `INTENTIONAL-ADAPTATION`:
-  1. `:core-ds` converted from standalone Android Application (`com.android.application`) to Android Library (`com.android.library`).
-  2. Offline vendored `librashader` (`core-ds/librashader-src`, `core-ds/librashader-vendor`).
-  3. Hilt 2.60.1 + KSP 2.3.10 metadata compatibility for Kotlin 2.4.10.
+### Key Findings & Corrections
+1. **Save Safety First-Launch Migration** (`core-ds/src/main/java/me/magnum/melonds/impl/emulator/SramProvider.kt#L34-L40`): `BEHAVIOR-DIFFERENT`. On first launch, if save file is not found in internal save directory, Omni checks for an existing external save in the ROM's folder and copies it into Omni's internal save folder (`copyExistingExternalSaveIfAvailable`) while maintaining overwrite protection.
+2. **Internal Save Directory Resolution** (`core-ds/src/main/java/me/magnum/melonds/impl/SharedPreferencesSettingsRepository.kt#L45-L55`): `BEHAVIOR-DIFFERENT`. Simplified `getSaveFileDirectory()` to return `File(context.getExternalFilesDir(null), "saves")` (`Android/data/com.khais42x.pocketlink.omni/files/saves`) directly for internal save routing.
+3. **MelonDSApplication.kt Status**: `INTENTIONAL-ADAPTATION`. `MelonDSApplication.kt` still EXISTS in Omni `:core-ds` (modified by 1 whitespace deletion), but its Application subclass logic was migrated to `OmniApplication.kt` for process gating.
+4. **Multi-Process Component Gating** (`core-ds/src/main/AndroidManifest.xml#L25-L65`): `INTENTIONAL-ADAPTATION`. Converted from application to library manifest; all emulator activities set to `android:process=":ds"`, while phantom activities run in `:phantom_primary` and `:phantom_peer`.
+5. **Build & Vendoring Integration** (`core-ds/build.gradle.kts`): `INTENTIONAL-ADAPTATION`. Converted plugin to `com.android.library` and rewired `librashader` to offline vendored cargo sources.
 
----
-
-## 4. DS Modified-Behavior File List (Top 7 Files)
-
-1. `core-ds/build.gradle.kts`: Converted plugin from `com.android.application` to `com.android.library` and added offline cargo vendor tasks.
-2. `core-ds/src/main/AndroidManifest.xml`: Converted to library manifest, configured multi-process flags for `:ds`, `:phantom_primary`, and `:phantom_peer`.
-3. `core-ds/src/main/java/me/magnum/melonds/impl/emulator/SramProvider.kt`: Added `copyExistingExternalSaveIfAvailable` on first launch for external save import.
-4. `core-ds/src/main/java/me/magnum/melonds/impl/SharedPreferencesSettingsRepository.kt`: Updated default package path references.
-5. `core-ds/src/main/java/me/magnum/melonds/MelonDSApplication.kt`: Removed standalone Application entry point; initialization moved to `OmniApplication.kt`.
-6. `core-ds/src/main/java/me/magnum/melonds/multiplayer/phantom/PhantomActivity.kt`: Adapted process launch intents for Omni multi-process.
-7. `core-ds/src/main/java/me/magnum/melonds/ui/emulator/EmulatorActivity.kt`: Wired with Omni shell activity process router.
+### Targeted Diffs Summary
+- `build.gradle.kts`: Converted `application` plugin to `library` plugin, added offline cargo vendor tasks.
+- `AndroidManifest.xml`: Removed application-level launcher intent filters and duplicate `<queries>`; added `android:process=":ds"` to all DS activities/services.
+- `SramProvider.kt`: Added `copyExistingExternalSaveIfAvailable` on first launch for external save import.
+- `SharedPreferencesSettingsRepository.kt`: Hardcoded default save path resolution to `Android/data/com.khais42x.pocketlink.omni/files/saves`.
+- `MelonDSApplication.kt`: Dead class retained for module compatibility (Application logic moved to `OmniApplication.kt`).
+- `PhantomActivity.kt`: Updated process launch intents for Omni multi-process.
+- `EmulatorActivity.kt`: Minor import formatting alignment.
+- `SuspendRunCatching.kt`, `MasterSwitchPreference.kt`, `RAApi.kt`: 100% content identical (normalized).
 
 ---
 
-## 5. GBA Feature Comparison & Guarded Files Verdict
+## 4. GBA Feature Comparison & Targeted Diffs
+
+### Key Findings & Corrections
+1. **GbaCore.kt Package Move**: `INTENTIONAL-ADAPTATION`. `GbaCore.kt` was package-moved (`dev.neofodere.agba` -> `com.khais42x.pocketlink.omni.gba.GbaCore`), not replaced. Updated to implement `EmulatorCore` interface with `launchIntent(context, request)`.
+2. **RomRouter.kt Location**: `INTENTIONAL-ADAPTATION`. `RomRouter.kt` lives in Omni `core-common` (`com.khais42x.pocketlink.omni.core.RomRouter`), NOT `app`. It inspects file extensions (.gba, .agb, .nds, .ds, .zip) to route launch requests to the proper core.
+3. **AgbaApp.kt Holder Adaptation**: `INTENTIONAL-ADAPTATION`. Converted from Application class to a per-process singleton holder (`AgbaApp.get(context)`) so `Context.app` keeps working across `:gba` process code.
+4. **Settings & Themes**: All GBA preference screens, themes, headers, and pause menu items are wired and preserved in `:core-gba`.
 
 ### Guarded Files Verdict
-All 5 guarded GBA files are 100% content-identical between standalone GBA and Omni:
+All 5 guarded GBA files are 100% content-identical between standalone GBA and Omni (normalized):
 - `core-gba/src/main/cpp/RfuAdapter.h`: **IDENTICAL**
 - `core-gba/src/main/cpp/RfuAdapter.cpp`: **IDENTICAL**
 - `core-gba/src/main/cpp/LinkTransport.h`: **IDENTICAL**
 - `core-gba/src/main/cpp/LinkTransport.cpp`: **IDENTICAL**
 - `server/gba_relay_server.py`: **IDENTICAL**
 
-### GBA Modified / Different Behavior List
-1. `app/src/main/java/com/khais42x/pocketlink/omni/OmniApplication.kt`: Multi-process dispatch for GBA (`:gba`) and DS (`:ds`).
-2. `app/src/main/java/com/khais42x/pocketlink/omni/router/RomRouter.kt`: Unified routing logic supporting both GBA and DS ROM extensions (.gba, .nds, .ds, .zip).
-3. `core-gba/build.gradle.kts`: Configured as library module for Omni APK build.
+### Targeted Diffs Summary (GBA Modified & Moved Files)
+- `core-gba/build.gradle.kts`: Converted to library module, added `verifyVerbatim` task to enforce SHA-256 checks on 5 guarded link files.
+- `core-gba/src/main/AndroidManifest.xml`: Added `GbaLaunchActivity` and set `android:process=":gba"` on all GBA activities.
+- `Bridge.cpp`: Removed 7 lines of unused debug logging exports.
+- `CMakeLists.txt`: Updated `MGBA_ROOT` path resolution to repository root (`${OMNI_ROOT}/cores/mgba`).
+- `AgbaApp.kt`: Converted from Application subclass to per-process singleton holder.
+- `LibraryRepository.kt`: Added `insertExternalRom()` helper to register external ROMs on the fly.
+- `Settings.kt`: Minor type annotation formatting.
+- `PauseMenu.kt`: Updated import for `formatPlayDuration`.
+- `SettingsActivity.kt` & `SettingsWidgets.kt`: Integrated `Page.GBA_MENU` sub-page and color accents for Omni theme.
+- `Header.kt` & `Theme.kt`: Adjusted composable layout paddings and theme container colors.
+- `core-common/build.gradle.kts`: Updated Kotlin JVM target configurations.
+- `native/exports.map`: Added symbol visibility isolation rules for `libagba.so`.
+- `GbaCore.kt` (moved): Re-packaged to `com.khais42x.pocketlink.omni.gba`, implementing `EmulatorCore`.
+- `RomRouter.kt` (moved): Located in `:core-common` at `com.khais42x.pocketlink.omni.core.RomRouter`.
+
+---
+
+## 5. JNI Parity & Manifest Component Sets
+
+### JNI Parity Results
+- **DS JNI (`:core-ds`)**:
+  - `System.loadLibrary`: `native-lib` (matching standalone).
+  - Exported C++ JNI functions (`Java_*` symbols): 370 in standalone vs 370 in Omni. **0 mismatches (100% Parity)**.
+- **GBA JNI (`:core-gba`)**:
+  - `System.loadLibrary`: `agba` (matching standalone).
+  - Exported C++ JNI functions (`Java_*` symbols): 1 in standalone vs 1 in Omni (`Java_dev_neofodere_agba_core_NativeCore_*`). **0 mismatches (100% Parity)**.
+
+### Manifest Component Sets Comparison
+- **DS Manifests**:
+  - Standalone: 28 components, all running in process `default` (except `:phantom_primary`, `:phantom_peer`, `:restart`).
+  - Omni `:core-ds`: 26 components, all emulator activities/services explicitly gated to `android:process=":ds"`.
+- **GBA Manifests**:
+  - Standalone: 1 launcher activity in process `default`.
+  - Omni (`:app` + `:core-gba`): 7 components declared, with `:app` `MainActivity` in process `default` and GBA activities gated to `android:process=":gba"`.
 
 ---
 
@@ -101,7 +132,7 @@ All 5 guarded GBA files are 100% content-identical between standalone GBA and Om
 1. **Unified Application Shell (`:app`)**: Single top-level APK container hosting both GBA and DS emulators.
 2. **Process Gating (`OmniProcess`)**: Clean process separation (`:gba`, `:ds`, `:phantom_primary`, `:phantom_peer`, `:gc`) preventing cross-emulator static state collision and memory bloat.
 3. **Offline `librashader` Vendored Toolchain**: Zero-network Cargo build using `cargo-vendor-filterer` (123.47 MB vendor tree).
-4. **Hilt 2.60.1 / KSP 2.3.10 / Kotlin 2.4.10 Build Stack**: Latest toolchain stack supporting modern Kotlin metadata.
+4. **Hilt 2.60.1 / KSP 2.3.10 / Kotlin 2.4.10 Build Stack**: Modern build stack supporting Kotlin 2.4 metadata.
 
 ---
 
@@ -113,8 +144,15 @@ All 5 guarded GBA files are 100% content-identical between standalone GBA and Om
 
 ---
 
-## 8. Recommended Implementation & Verification Order
+## 8. Final Feature Parity Verdict Table
 
-1. **Save Safety Verification** (Priority 1, Size: S): Verify `SramProvider.kt` first-launch external save migration across diverse Android storage permissions.
-2. **Multi-Process Link Play Verification** (Priority 2, Size: M): Verify `:phantom_primary` and `:phantom_peer` process communication for DS multiplayer.
-3. **GBA & DS Unified ROM Router Verification** (Priority 3, Size: S): Validate SAF document tree intent routing from Omni shell to `:gba` and `:ds` activities.
+| Feature / Subsystem | DS Status | GBA Status | Evidence (File:Line) | Classification |
+| :--- | :---: | :---: | :--- | :--- |
+| **GBA RFU / Union Room Link** | N/A | Present & Device-Verified | `core-gba/src/main/cpp/RfuAdapter.cpp` (verbatim SHA-256 match) | INTENTIONAL |
+| **DS Phantom Multiplayer Link** | Present in Code | N/A | `core-ds/src/main/AndroidManifest.xml#L45-L65` (`:phantom_primary`, `:phantom_peer`) | INTENTIONAL |
+| **Vulkan & OpenGL Renderers** | Present & Device-Verified (60 FPS / 14 FPS) | Present in Code | `melonDS-android-lib/src/GPU3D_Vulkan_*`, `core-ds/src/main/cpp/renderer/*` | INTENTIONAL |
+| **Librashader Preset System** | Present in Code | N/A | `core-ds/build.gradle.kts#L185-L200`, `core-ds/librashader-vendor` | INTENTIONAL |
+| **RetroAchievements Integration**| Present in Code | Present in Code | `ds-rcheevos-api/.../RAApi.kt`, `core-ds/src/main/java/me/magnum/melonds/impl/retroachievements/*` | INTENTIONAL |
+| **Save Safety & Import** | Present in Code | Present in Code | `core-ds/src/main/java/me/magnum/melonds/impl/emulator/SramProvider.kt#L34-L40` | BEHAVIOR-DIFFERENT |
+| **Process-Gated App Lifecycle** | Present & Device-Verified | Present in Code | `app/src/main/java/com/khais42x/pocketlink/omni/OmniApplication.kt#L45-L75` | OMNI-ONLY |
+| **Unified Multi-Core ROM Router** | Present & Device-Verified | Present in Code | `core-common/src/main/kotlin/com/khais42x/pocketlink/omni/core/RomRouter.kt#L12-L35` | OMNI-ONLY |
