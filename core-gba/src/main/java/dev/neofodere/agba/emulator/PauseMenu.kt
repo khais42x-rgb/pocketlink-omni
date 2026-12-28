@@ -80,7 +80,7 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-enum class MenuScreen { NONE, WHEEL, MAIN, SAVE, LOAD }
+enum class MenuScreen { NONE, WHEEL, MAIN, SAVE, LOAD, LINK, FILES }
 
 class SlotInfo(val slot: Int, val modified: Long?, val thumbnail: ImageBitmap?)
 
@@ -210,20 +210,6 @@ fun PauseMenu(
                             onClick = { actions.onShowSlots(MenuScreen.LOAD) },
                         )
                     }
-                    item(key = "quick_save") {
-                        PauseActionRow(
-                            label = stringResource(R.string.quick_save),
-                            icon = R.drawable.ic_save,
-                            onClick = actions.onQuickSave,
-                        )
-                    }
-                    item(key = "quick_load") {
-                        PauseActionRow(
-                            label = stringResource(R.string.quick_load),
-                            icon = R.drawable.ic_load,
-                            onClick = actions.onQuickLoad,
-                        )
-                    }
                     item(key = "cheats") {
                         PauseActionRow(
                             label = stringResource(R.string.cheats),
@@ -231,60 +217,29 @@ fun PauseMenu(
                             onClick = actions.onCheats,
                         )
                     }
-                    if (hasSecondPlayer) {
-                        item(key = "switch_player") {
-                            PauseActionRow(
-                                label = "${stringResource(R.string.switch_player)} (P${activePlayer + 1})",
-                                icon = R.drawable.ic_swap,
-                                accentTint = AccentGreen,
-                                onClick = actions.onSwitchPlayer,
-                            )
-                        }
+                    item(key = "link") {
+                        PauseActionRow(
+                            label = stringResource(R.string.menu_link),
+                            icon = R.drawable.ic_link,
+                            onClick = { actions.onShowSlots(MenuScreen.LINK) },
+                        )
                     }
-                    if (platform == Platform.GBA) {
-                        item(key = "load_player_2") {
-                            PauseActionRow(
-                                label = stringResource(R.string.load_player_2),
-                                icon = R.drawable.ic_link,
-                                onClick = actions.onPickPlayer2,
-                            )
-                        }
+                    item(key = "files") {
+                        PauseActionRow(
+                            label = stringResource(R.string.menu_files),
+                            icon = R.drawable.ic_folder,
+                            onClick = { actions.onShowSlots(MenuScreen.FILES) },
+                        )
+                    }
+                    item(key = "edit_controls") {
+                        PauseActionRow(
+                            label = stringResource(R.string.edit_controls),
+                            icon = R.drawable.ic_touch,
+                            onClick = actions.onEditControls,
+                        )
                     }
                     item(span = { GridItemSpan(maxLineSpan) }) {
-                        PauseActionGroup {
-                            PauseSubRow(
-                                label = stringResource(if (fastForwardLocked) R.string.fast_forward_on else R.string.fast_forward_off),
-                                icon = R.drawable.ic_fast_forward,
-                                onClick = actions.onToggleFastForward,
-                            )
-                            PauseSubRow(
-                                label = stringResource(R.string.screenshot),
-                                icon = R.drawable.ic_camera,
-                                onClick = actions.onScreenshot,
-                            )
-                            PauseSubRow(
-                                label = stringResource(R.string.edit_controls),
-                                icon = R.drawable.ic_touch,
-                                onClick = actions.onEditControls,
-                            )
-                            PauseSubRow(
-                                label = stringResource(R.string.import_save),
-                                icon = R.drawable.ic_load,
-                                onClick = actions.onImportSave,
-                            )
-                            PauseSubRow(
-                                label = stringResource(R.string.export_save),
-                                icon = R.drawable.ic_save,
-                                onClick = actions.onExportSave,
-                            )
-                            if (platform == Platform.GBA) {
-                                PauseSubRow(
-                                    label = stringResource(R.string.ereader_card),
-                                    icon = R.drawable.ic_chip,
-                                    onClick = actions.onAccessory,
-                                )
-                            }
-                        }
+                        Spacer(Modifier.height(12.dp))
                     }
                     item(key = "reset_game") {
                         PauseActionRow(
@@ -303,16 +258,92 @@ fun PauseMenu(
                         )
                     }
                 }
-            } else {
+            } else if (screen == MenuScreen.SAVE || screen == MenuScreen.LOAD) {
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                        .padding(horizontal = if (isLandscape) 22.dp else 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    if (screen == MenuScreen.SAVE) {
+                        PauseActionRow(
+                            label = stringResource(R.string.quick_save),
+                            icon = R.drawable.ic_save,
+                            onClick = actions.onQuickSave,
+                        )
+                        Spacer(Modifier.height(12.dp))
+                    } else {
+                        PauseActionRow(
+                            label = stringResource(R.string.quick_load),
+                            icon = R.drawable.ic_load,
+                            onClick = actions.onQuickLoad,
+                        )
+                        Spacer(Modifier.height(12.dp))
+                    }
                     SlotItems(screen, slots, actions)
+                }
+            } else if (screen == MenuScreen.LINK) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = if (isLandscape) 22.dp else 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (platform == Platform.GBA) {
+                        PauseActionRow(
+                            label = stringResource(R.string.load_player_2),
+                            icon = R.drawable.ic_link,
+                            onClick = actions.onPickPlayer2,
+                        )
+                    }
+                    if (hasSecondPlayer) {
+                        PauseActionRow(
+                            label = "${stringResource(R.string.switch_player)} (P${activePlayer + 1})",
+                            icon = R.drawable.ic_swap,
+                            onClick = actions.onSwitchPlayer,
+                        )
+                    }
+                    PauseActionRow(
+                        label = stringResource(R.string.multiplayer),
+                        icon = R.drawable.ic_link,
+                        onClick = actions.onLink,
+                    )
+                    if (platform == Platform.GBA) {
+                        PauseActionRow(
+                            label = stringResource(R.string.ereader_card),
+                            icon = R.drawable.ic_chip,
+                            onClick = actions.onAccessory,
+                        )
+                    }
+                }
+            } else if (screen == MenuScreen.FILES) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = if (isLandscape) 22.dp else 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    PauseActionRow(
+                        label = stringResource(R.string.import_save),
+                        icon = R.drawable.ic_load,
+                        onClick = actions.onImportSave,
+                    )
+                    PauseActionRow(
+                        label = stringResource(R.string.export_save),
+                        icon = R.drawable.ic_save,
+                        onClick = actions.onExportSave,
+                    )
+                    PauseActionRow(
+                        label = stringResource(R.string.screenshot),
+                        icon = R.drawable.ic_camera,
+                        onClick = actions.onScreenshot,
+                    )
                 }
             }
 
@@ -512,7 +543,7 @@ private fun PauseActionRow(
             .fillMaxWidth()
             .height(42.dp)
             .then(
-                if (highlighted) Modifier.border(1.dp, AccentGreen.copy(alpha = 0.6f), rowShape)
+                if (highlighted) Modifier.border(1.dp, Color(0xFFF44336).copy(alpha = 0.6f), rowShape)
                 else Modifier
             ),
     ) {
