@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -34,7 +35,13 @@ object DsOmniBridge {
 
     suspend fun openRomDetails(context: Context, romUri: Uri) {
         val entryPoint = resolve(context)
-        val rom = entryPoint.romsRepository().getRomAtUri(romUri) ?: return
+        val rom = entryPoint.romsRepository().getRomAtUri(romUri)
+        if (rom == null) {
+            withContext(Dispatchers.Main) {
+                Toast.makeText(context, "ROM not in DS library — add its folder in DS Settings → ROMs", Toast.LENGTH_LONG).show()
+            }
+            return
+        }
         val intent = Intent(context, RomDetailsActivity::class.java).apply {
             putExtra(RomDetailsActivity.KEY_ROM, RomParcelable(rom))
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -44,7 +51,13 @@ object DsOmniBridge {
 
     suspend fun playWithClone(context: Context, romUri: Uri, trade: Boolean) {
         val entryPoint = resolve(context)
-        val rom = entryPoint.romsRepository().getRomAtUri(romUri) ?: return
+        val rom = entryPoint.romsRepository().getRomAtUri(romUri)
+        if (rom == null) {
+            withContext(Dispatchers.Main) {
+                Toast.makeText(context, "ROM not in DS library — add its folder in DS Settings → ROMs", Toast.LENGTH_LONG).show()
+            }
+            return
+        }
         val intent = Intent(context, PhantomActivity::class.java).apply {
             putExtra(EmulatorActivity.KEY_ROM, RomParcelable(rom))
             if (trade) putExtra(PhantomActivity.EXTRA_TRADE_WITH_SECOND_SAVE, true)
@@ -55,7 +68,13 @@ object DsOmniBridge {
 
     suspend fun shareSave(context: Context, romUri: Uri): Boolean {
         val entryPoint = resolve(context)
-        val rom = entryPoint.romsRepository().getRomAtUri(romUri) ?: return false
+        val rom = entryPoint.romsRepository().getRomAtUri(romUri)
+        if (rom == null) {
+            withContext(Dispatchers.Main) {
+                Toast.makeText(context, "ROM not in DS library — add its folder in DS Settings → ROMs", Toast.LENGTH_LONG).show()
+            }
+            return false
+        }
         val sharedSaveFile = withContext(Dispatchers.IO) {
             entryPoint.romSaveFileManager().prepareShareFile(rom)
         } ?: return false
@@ -74,7 +93,13 @@ object DsOmniBridge {
 
     suspend fun importSave(context: Context, romUri: Uri, sourceUri: Uri): Boolean {
         val entryPoint = resolve(context)
-        val rom = entryPoint.romsRepository().getRomAtUri(romUri) ?: return false
+        val rom = entryPoint.romsRepository().getRomAtUri(romUri)
+        if (rom == null) {
+            withContext(Dispatchers.Main) {
+                Toast.makeText(context, "ROM not in DS library — add its folder in DS Settings → ROMs", Toast.LENGTH_LONG).show()
+            }
+            return false
+        }
         val isPlausible = withContext(Dispatchers.IO) {
             entryPoint.romSaveFileManager().isPlausibleSaveFile(sourceUri)
         }

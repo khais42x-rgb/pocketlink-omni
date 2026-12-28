@@ -799,9 +799,9 @@ private fun RomActionsMenu(
     val isGba = entry.core == CoreId.GBA
     val isDs = entry.core == CoreId.DS
     val platformLabel = when (entry.core) {
-        CoreId.DS -> "Nintendo DS"
-        CoreId.GBA -> "Game Boy Advance"
-        CoreId.GC -> "GameCube"
+        CoreId.DS -> "DS"
+        CoreId.GBA -> "GBA"
+        CoreId.GC -> "GC"
     }
     val playtimeText = if (playTimeMs > 0) " · " + formatPlayDuration(playTimeMs) else ""
     val sublabel = "$platformLabel$playtimeText"
@@ -850,6 +850,7 @@ private fun RomActionsMenu(
                             color = colors.text,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
+                            lineHeight = 18.sp,
                         )
                         Text(
                             text = sublabel,
@@ -924,35 +925,39 @@ private fun RomActionsMenu(
                     )
                 }
                 // 6. Send save file
-                RomActionRow(
-                    icon = dev.neofodere.agba.R.drawable.ic_save,
-                    label = "Send save file",
-                    colors = colors,
-                    onClick = {
-                        onDismiss()
-                        if (isGba) {
-                            onExportSave(game)
-                        } else if (isDs) {
-                            coroutineScope.launch {
-                                me.magnum.melonds.core.DsOmniBridge.shareSave(context, entry.uri)
+                if (isGba || isDs) {
+                    RomActionRow(
+                        icon = dev.neofodere.agba.R.drawable.ic_save,
+                        label = "Send save file",
+                        colors = colors,
+                        onClick = {
+                            onDismiss()
+                            if (isGba) {
+                                onExportSave(game)
+                            } else if (isDs) {
+                                coroutineScope.launch {
+                                    me.magnum.melonds.core.DsOmniBridge.shareSave(context, entry.uri)
+                                }
                             }
-                        }
-                    },
-                )
+                        },
+                    )
+                }
                 // 7. Import save file
-                RomActionRow(
-                    icon = dev.neofodere.agba.R.drawable.ic_load,
-                    label = "Import save file",
-                    colors = colors,
-                    onClick = {
-                        onDismiss()
-                        if (isGba) {
-                            onImportSave(game)
-                        } else if (isDs) {
-                            saveImportLauncher.launch(arrayOf("*/*"))
-                        }
-                    },
-                )
+                if (isGba || isDs) {
+                    RomActionRow(
+                        icon = dev.neofodere.agba.R.drawable.ic_load,
+                        label = "Import save file",
+                        colors = colors,
+                        onClick = {
+                            onDismiss()
+                            if (isGba) {
+                                onImportSave(game)
+                            } else if (isDs) {
+                                saveImportLauncher.launch(arrayOf("*/*"))
+                            }
+                        },
+                    )
+                }
                 // 8. Rename Game (all)
                 RomActionRow(
                     icon = dev.neofodere.agba.R.drawable.ic_code,
