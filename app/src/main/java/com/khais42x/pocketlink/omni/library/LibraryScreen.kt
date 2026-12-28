@@ -471,7 +471,7 @@ fun LibraryScreen(
                                             displayTitle = displayTitle,
                                             game = game,
                                             stats = stats,
-                                            coverRevision = coverRevision,
+                                            coverRevision = effectiveCoverRevision,
                                             onClick = { onLaunch(entry) },
                                             onLongClick = {
                                                 if (entry.core == CoreId.GBA) {
@@ -534,7 +534,7 @@ fun LibraryScreen(
                                 entry = entry,
                                 displayTitle = displayTitle,
                                 game = existingGame,
-                                coverRevision = coverRevision,
+                                coverRevision = effectiveCoverRevision,
                                 isFavorite = isFav,
                                 playTimeMs = playStatsMap[resolved.gameId]?.playTimeMs ?: 0L,
                                 onClick = { onLaunch(entry) },
@@ -583,7 +583,7 @@ fun LibraryScreen(
                                             displayTitle = displayTitle,
                                             game = game,
                                             stats = stats,
-                                            coverRevision = coverRevision,
+                                            coverRevision = effectiveCoverRevision,
                                             onClick = { onLaunch(entry) },
                                             onLongClick = {
                                                 if (entry.core == CoreId.GBA) {
@@ -646,7 +646,7 @@ fun LibraryScreen(
                                 entry = entry,
                                 displayTitle = displayTitle,
                                 game = existingGame,
-                                coverRevision = coverRevision,
+                                coverRevision = effectiveCoverRevision,
                                 isFavorite = isFav,
                                 playTimeMs = playStatsMap[resolved.gameId]?.playTimeMs ?: 0L,
                                 onClick = { onLaunch(entry) },
