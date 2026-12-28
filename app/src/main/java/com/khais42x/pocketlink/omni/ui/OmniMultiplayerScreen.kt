@@ -79,10 +79,12 @@ fun OmniMultiplayerScreen(
     var portText by remember { mutableStateOf(initialSettings.linkPort.toString()) }
 
     LaunchedEffect(viewModel.games, effectiveUri) {
-        if (effectiveUri != null && selected == null) {
-            val matched = viewModel.games.firstOrNull { it.uri.toString() == effectiveUri }
-            if (matched != null) {
-                selected = matched
+        if (selected == null && viewModel.games.isNotEmpty()) {
+            val matched = effectiveUri?.let { uri ->
+                viewModel.games.firstOrNull { it.uri.toString() == uri }
+            }
+            selected = matched ?: viewModel.games.firstOrNull {
+                it.core == CoreId.GBA || it.core == CoreId.DS
             }
         }
     }

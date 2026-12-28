@@ -24,6 +24,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,6 +64,12 @@ fun OmniLinkLocalScreen(
     val entry = remember(viewModel.games, romUri) {
         viewModel.games.firstOrNull { it.uri.toString() == romUri }
     }
+
+    val prefs = remember { context.getSharedPreferences("omni_multiplayer", Context.MODE_PRIVATE) }
+    LaunchedEffect(romUri) {
+        romUri?.let { prefs.edit().putString("last_rom_uri", it).apply() }
+    }
+
     val displayTitle = entry?.title ?: title ?: "Unknown Game"
 
     var selectedP2 by remember { mutableStateOf<RomEntry?>(null) }
