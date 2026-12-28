@@ -2,6 +2,7 @@ package com.khais42x.pocketlink.omni.ui
 
 import android.content.Context
 import android.widget.Toast
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,13 +14,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -45,12 +44,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.khais42x.pocketlink.omni.R
 import com.khais42x.pocketlink.omni.core.CoreId
 import com.khais42x.pocketlink.omni.core.CoreRegistry
 import com.khais42x.pocketlink.omni.core.LaunchRequest
 import com.khais42x.pocketlink.omni.library.RomEntry
 import com.khais42x.pocketlink.omni.library.ShellViewModel
-import dev.neofodere.agba.R as AgbaR
 import dev.neofodere.agba.app
 import dev.neofodere.agba.core.Platform
 import dev.neofodere.agba.data.Game
@@ -67,27 +66,30 @@ fun OmniMultiplayerScreen(
 ) {
     val context = LocalContext.current
     val colors = watermelon
-
+    val prefs = remember { context.getSharedPreferences("omni_multiplayer", Context.MODE_PRIVATE) }
+    val effectiveUri = preselectUri ?: prefs.getString("last_rom_uri", null)
     var selected by remember { mutableStateOf<RomEntry?>(null) }
-    var showPicker by remember { mutableStateOf(preselectUri == null) }
     var code by remember { mutableStateOf("") }
     var generatedCode by remember { mutableStateOf<String?>(null) }
+    var showJoin by remember { mutableStateOf(false) }
+    var showOnline by remember { mutableStateOf(false) }
 
     val initialSettings = remember { context.app.settings }
     var host by remember { mutableStateOf(initialSettings.linkHost) }
     var portText by remember { mutableStateOf(initialSettings.linkPort.toString()) }
 
-    val availableGames = remember(viewModel.games) {
-        viewModel.games.filter { it.core != CoreId.GC }.sortedBy { it.title.lowercase() }
-    }
-
-    LaunchedEffect(viewModel.games, preselectUri) {
-        if (preselectUri != null && selected == null) {
-            val matched = viewModel.games.firstOrNull { it.uri.toString() == preselectUri }
+    LaunchedEffect(viewModel.games, effectiveUri) {
+        if (effectiveUri != null && selected == null) {
+            val matched = viewModel.games.firstOrNull { it.uri.toString() == effectiveUri }
             if (matched != null) {
                 selected = matched
-                showPicker = false
             }
+        }
+    }
+
+    LaunchedEffect(selected) {
+        selected?.let {
+            prefs.edit().putString("last_rom_uri", it.uri.toString()).apply()
         }
     }
 
@@ -99,304 +101,348 @@ fun OmniMultiplayerScreen(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        // Selected Game Section
-        WatermelonSectionLabel("GAME FOR MULTIPLAYER")
-        WatermelonCard {
-            Column(modifier = Modifier.padding(16.dp)) {
-                if (selected != null) {
-                    val entry = selected!!
-                    val platformLabel = when (entry.core) {
-                        CoreId.DS -> "Nintendo DS"
-                        CoreId.GBA -> "Game Boy Advance"
-                        CoreId.GC -> "GameCube"
-                    }
-                    val platformTag = when (entry.core) {
-                        CoreId.DS -> "DS"
-                        CoreId.GBA -> "GBA"
-                        CoreId.GC -> "GC"
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(colors.surface2),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = platformTag,
-                                color = OmniBlue,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                            )
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = entry.title,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = colors.text,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = platformLabel,
-                                fontSize = 12.sp,
-                                color = colors.text2,
-                            )
-                        }
-                        OutlinedButton(
-                            onClick = { showPicker = !showPicker },
-                            shape = RoundedCornerShape(18.dp),
-                        ) {
-                            Text(if (showPicker) "Hide" else "Change", color = colors.text)
-                        }
-                    }
-                } else {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            text = "No game selected",
-                            color = colors.text2,
-                            fontSize = 15.sp,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Button(onClick = { showPicker = true }) {
-                            Text("Select Game")
-                        }
-                    }
-                }
-            }
-        }
-
-        // Game Picker List
-        if (showPicker) {
-            WatermelonCard {
-                Column(modifier = Modifier.padding(8.dp)) {
-                    Text(
-                        text = "Select a Game",
-                        fontWeight = FontWeight.Bold,
-                        color = colors.text,
-                        fontSize = 14.sp,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                    )
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 320.dp),
-                    ) {
-                        items(availableGames, key = { it.uri.toString() }) { entry ->
-                            val isSelected = selected?.uri == entry.uri
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(if (isSelected) OmniBlue.copy(alpha = 0.15f) else Color.Transparent)
-                                    .clickable {
-                                        selected = entry
-                                        generatedCode = null
-                                        code = ""
-                                        showPicker = false
-                                    }
-                                    .padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = entry.title,
-                                    color = if (isSelected) OmniBlue else colors.text,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                    fontSize = 14.sp,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Text(
-                                    text = entry.core.label,
-                                    color = colors.text3,
-                                    fontSize = 12.sp,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Actions Card (when a game is selected)
-        if (selected != null) {
-            val entry = selected!!
-            val isGba = entry.core == CoreId.GBA
-            val isDs = entry.core == CoreId.DS
-
-            WatermelonSectionLabel("ROOM ACTIONS")
-            WatermelonCard {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+        // Header profile chip
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            Row(
+                modifier = Modifier
+                    .height(42.dp)
+                    .clip(RoundedCornerShape(21.dp))
+                    .background(colors.surface2)
+                    .padding(end = 16.dp, start = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(OmniBlue),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    // Generated Room Code Banner (GBA)
-                    if (isGba && generatedCode != null) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(OmniBlue.copy(alpha = 0.15f))
-                                .border(1.dp, OmniBlue, RoundedCornerShape(10.dp))
-                                .padding(12.dp),
-                        ) {
-                            Text(
-                                text = "Your room code: $generatedCode — share it, then start the game",
-                                color = colors.text,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    }
-
-                    // Create Room Primary Button
-                    val createButtonLabel = if (isGba && generatedCode != null) "Start game" else "Create room"
-                    Button(
-                        onClick = {
-                            if (isDs) {
-                                val core = CoreRegistry.find(CoreId.DS)
-                                val intent = core?.multiplayerIntent(context)
-                                intent?.putExtra("rom_uri", entry.uri.toString())
-                                if (intent != null) context.startActivity(intent)
-                            } else if (isGba) {
-                                if (generatedCode == null) {
-                                    val it = generateRoomCode()
-                                    generatedCode = it
-                                    code = it
-                                } else {
-                                    val port = portText.toIntOrNull()?.coerceIn(1, 65535) ?: initialSettings.linkPort
-                                    val agbaSettings = context.app.settings
-                                    agbaSettings.linkMode = "ONLINE"
-                                    agbaSettings.linkHost = host.trim()
-                                    agbaSettings.linkPort = port
-                                    agbaSettings.linkRoomCode = generatedCode!!
-                                    launchGame(context, entry)
-                                }
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF0284C7),
-                            contentColor = Color.White,
-                        ),
-                        shape = RoundedCornerShape(24.dp),
-                    ) {
-                        Text(createButtonLabel, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    }
-
-                    // Join Room Section
-                    WatermelonRowSeparator()
-
-                    Text("Join Existing Room", fontWeight = FontWeight.Bold, color = colors.text, fontSize = 14.sp)
-                    OutlinedTextField(
-                        value = code,
-                        onValueChange = { input ->
-                            code = input.uppercase().filter(Char::isLetterOrDigit).take(12)
-                        },
-                        label = { Text("Room Code", color = colors.text2) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = colors.text,
-                            unfocusedTextColor = colors.text,
-                            focusedBorderColor = OmniBlue,
-                            unfocusedBorderColor = colors.line,
-                        ),
+                    Icon(
+                        painter = painterResource(dev.neofodere.agba.R.drawable.ic_star_filled),
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp),
                     )
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "Player",
+                    fontFamily = SpaceGrotesk,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = colors.text,
+                )
+            }
+        }
 
-                    Button(
-                        onClick = {
-                            if (isGba) {
-                                if (code.length != 6) {
-                                    Toast.makeText(context, "GBA room codes are 6 characters", Toast.LENGTH_SHORT).show()
-                                    return@Button
-                                }
+        // Action Tiles Grid
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MultiplayerTile(
+                    title = "Create room",
+                    icon = R.drawable.ic_mp_add,
+                    iconTint = colors.text,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        val entry = selected
+                        if (entry == null) {
+                            Toast.makeText(context, "Long-press a game, then choose Multiplayer", Toast.LENGTH_SHORT).show()
+                            return@MultiplayerTile
+                        }
+                        showJoin = false
+                        showOnline = false
+                        if (entry.core == CoreId.DS) {
+                            val dsCore = CoreRegistry.find(CoreId.DS)
+                            val intent = dsCore?.multiplayerIntent(context)
+                            intent?.putExtra("rom_uri", entry.uri.toString())
+                            if (intent != null) context.startActivity(intent)
+                        } else if (entry.core == CoreId.GBA) {
+                            if (generatedCode == null) {
+                                val it = generateRoomCode()
+                                generatedCode = it
+                                code = it
+                            } else {
                                 val port = portText.toIntOrNull()?.coerceIn(1, 65535) ?: initialSettings.linkPort
                                 val agbaSettings = context.app.settings
                                 agbaSettings.linkMode = "ONLINE"
                                 agbaSettings.linkHost = host.trim()
                                 agbaSettings.linkPort = port
-                                agbaSettings.linkRoomCode = code
+                                agbaSettings.linkRoomCode = generatedCode!!
                                 launchGame(context, entry)
-                            } else if (isDs) {
-                                if (code.length < 4) {
-                                    Toast.makeText(context, "Enter a valid DS join code", Toast.LENGTH_SHORT).show()
-                                    return@Button
-                                }
-                                val core = CoreRegistry.find(CoreId.DS)
-                                val intent = core?.multiplayerIntent(context)
-                                intent?.putExtra("join", code)
-                                if (intent != null) context.startActivity(intent)
                             }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
+                        }
+                    },
+                )
+                MultiplayerTile(
+                    title = "Enter code",
+                    icon = R.drawable.ic_mp_keyboard,
+                    iconTint = colors.text,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        showJoin = !showJoin
+                        showOnline = false
+                    },
+                )
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MultiplayerTile(
+                    title = "Online Room",
+                    icon = R.drawable.ic_mp_cloud,
+                    iconTint = Color(0xFFD4A017),
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        showOnline = !showOnline
+                        showJoin = false
+                    },
+                )
+                MultiplayerTile(
+                    title = selected?.title ?: "Select a Game",
+                    icon = dev.neofodere.agba.R.drawable.ic_gamepad,
+                    iconTint = colors.text,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        Toast.makeText(context, "Long-press a game, then choose Multiplayer", Toast.LENGTH_SHORT).show()
+                    },
+                )
+            }
+        }
+
+        // Action Content Sections
+        if (selected != null) {
+            val entry = selected!!
+            val isGba = entry.core == CoreId.GBA
+            val isDs = entry.core == CoreId.DS
+
+            // Generated Code Banner
+            if (isGba && generatedCode != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(OmniBlue.copy(alpha = 0.15f))
+                        .border(1.dp, OmniBlue, RoundedCornerShape(10.dp))
+                        .padding(12.dp),
+                ) {
+                    Text(
+                        text = "Your room code: $generatedCode — share it, then start the game",
+                        color = colors.text,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                Button(
+                    onClick = {
+                        val port = portText.toIntOrNull()?.coerceIn(1, 65535) ?: initialSettings.linkPort
+                        val agbaSettings = context.app.settings
+                        agbaSettings.linkMode = "ONLINE"
+                        agbaSettings.linkHost = host.trim()
+                        agbaSettings.linkPort = port
+                        agbaSettings.linkRoomCode = generatedCode!!
+                        launchGame(context, entry)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF0284C7),
+                        contentColor = Color.White,
+                    ),
+                    shape = RoundedCornerShape(24.dp),
+                ) {
+                    Text("Start game", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                }
+            }
+
+            // Enter Code Section
+            if (showJoin) {
+                WatermelonCard {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
-                        Text("Join room")
-                    }
-
-                    // GBA Specific Options: Host / Port & Local 2-Player
-                    if (isGba) {
-                        WatermelonRowSeparator()
-
-                        Text("Relay Server Settings", fontWeight = FontWeight.Bold, color = colors.text, fontSize = 14.sp)
+                        Text("Join Existing Room", fontWeight = FontWeight.Bold, color = colors.text, fontSize = 14.sp)
                         OutlinedTextField(
-                            value = host,
-                            onValueChange = { host = it },
-                            label = { Text("Relay Host Address", color = colors.text2) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        OutlinedTextField(
-                            value = portText,
+                            value = code,
                             onValueChange = { input ->
-                                portText = input.filter(Char::isDigit).take(5)
+                                code = input.uppercase().filter(Char::isLetterOrDigit).take(12)
                             },
-                            label = { Text("UDP Port", color = colors.text2) },
+                            label = { Text("Room Code", color = colors.text2) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = colors.text,
+                                unfocusedTextColor = colors.text,
+                                focusedBorderColor = OmniBlue,
+                                unfocusedBorderColor = colors.line,
+                            ),
                         )
-
-                        OutlinedButton(
+                        Button(
                             onClick = {
-                                val agbaSettings = context.app.settings
-                                agbaSettings.linkMode = "LOCAL"
-                                agbaSettings.linkLocalGameId = null
-                                launchGame(context, entry)
+                                if (isGba) {
+                                    if (code.length != 6) {
+                                        Toast.makeText(context, "GBA room codes are 6 characters", Toast.LENGTH_SHORT).show()
+                                        return@Button
+                                    }
+                                    val port = portText.toIntOrNull()?.coerceIn(1, 65535) ?: initialSettings.linkPort
+                                    val agbaSettings = context.app.settings
+                                    agbaSettings.linkMode = "ONLINE"
+                                    agbaSettings.linkHost = host.trim()
+                                    agbaSettings.linkPort = port
+                                    agbaSettings.linkRoomCode = code
+                                    launchGame(context, entry)
+                                } else if (isDs) {
+                                    if (code.length < 4) {
+                                        Toast.makeText(context, "Enter a valid DS join code", Toast.LENGTH_SHORT).show()
+                                        return@Button
+                                    }
+                                    val dsCore = CoreRegistry.find(CoreId.DS)
+                                    val intent = dsCore?.multiplayerIntent(context)
+                                    intent?.putExtra("join", code)
+                                    if (intent != null) context.startActivity(intent)
+                                }
                             },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text("Local 2-player (same game)", color = colors.text)
+                            Text("Join room")
                         }
-
-                        Text(
-                            text = "Anyone with the same code on the GBA relay joins your game. DS and GBA rooms can't connect to each other.",
-                            color = colors.text3,
-                            fontSize = 11.sp,
-                        )
-                    }
-
-                    // DS Specific Help Text
-                    if (isDs) {
-                        Text(
-                            text = "Nearby + online DS rooms are managed in the DS lobby. If your game is missing there, add its folder in DS Settings → ROMs.",
-                            color = colors.text3,
-                            fontSize = 12.sp,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
                     }
                 }
             }
+
+            // Online / Settings Section
+            if (showOnline) {
+                WatermelonCard {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        if (isGba) {
+                            Text("Relay Server Settings", fontWeight = FontWeight.Bold, color = colors.text, fontSize = 14.sp)
+                            OutlinedTextField(
+                                value = host,
+                                onValueChange = { host = it },
+                                label = { Text("Relay Host Address", color = colors.text2) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            OutlinedTextField(
+                                value = portText,
+                                onValueChange = { input ->
+                                    portText = input.filter(Char::isDigit).take(5)
+                                },
+                                label = { Text("UDP Port", color = colors.text2) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            OutlinedButton(
+                                onClick = {
+                                    val agbaSettings = context.app.settings
+                                    agbaSettings.linkMode = "LOCAL"
+                                    agbaSettings.linkLocalGameId = null
+                                    launchGame(context, entry)
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text("Local 2-player (same game)", color = colors.text)
+                            }
+                            Text(
+                                text = "Anyone with the same code on the GBA relay joins your game. DS and GBA rooms can't connect to each other.",
+                                color = colors.text3,
+                                fontSize = 11.sp,
+                            )
+                        } else if (isDs) {
+                            Button(
+                                onClick = {
+                                    val dsCore = CoreRegistry.find(CoreId.DS)
+                                    val intent = dsCore?.multiplayerIntent(context)
+                                    if (intent != null) context.startActivity(intent)
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = OmniBlue),
+                            ) {
+                                Text("Open DS lobby", color = Color.White)
+                            }
+                            Text(
+                                text = "Nearby + online DS rooms are managed in the DS lobby. If your game is missing there, add its folder in DS Settings → ROMs.",
+                                color = colors.text3,
+                                fontSize = 12.sp,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "Nearby rooms",
+                fontSize = 19.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.text,
+            )
+            if (isDs) {
+                Text(
+                    text = "DS rooms are discovered in the DS lobby.",
+                    color = colors.text2,
+                    fontSize = 14.sp,
+                )
+            } else if (isGba) {
+                Text(
+                    text = "GBA rooms are code-only — no discovery.",
+                    color = colors.text2,
+                    fontSize = 14.sp,
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun MultiplayerTile(
+    title: String,
+    @DrawableRes icon: Int,
+    iconTint: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val colors = watermelon
+    Row(
+        modifier = modifier
+            .height(52.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(colors.surface2)
+            .border(1.dp, Color.Transparent, RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(start = 11.dp, end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 3.dp, height = 20.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(Color.Transparent),
+        )
+        Spacer(Modifier.width(10.dp))
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = iconTint,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = title,
+            fontFamily = SpaceGrotesk,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 16.sp,
+            color = colors.text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
