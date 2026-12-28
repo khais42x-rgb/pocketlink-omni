@@ -654,7 +654,7 @@ private fun RadialWheelOverlay(
         WheelSlice("SAVE", R.drawable.ic_save, onClick = actions.onQuickSave),
         WheelSlice("LAYOUT", R.drawable.ic_touch, onClick = actions.onEditControls),
         WheelSlice("MENU", R.drawable.ic_menu, onClick = actions.onOpenMain),
-        WheelSlice("SCREENSHOT", R.drawable.ic_camera, onClick = actions.onScreenshot),
+        WheelSlice("SHOT", R.drawable.ic_camera, onClick = actions.onScreenshot),
         WheelSlice("LOAD", R.drawable.ic_load, onClick = actions.onQuickLoad),
         WheelSlice("PAD", R.drawable.ic_gamepad, onClick = actions.onToggleControls),
     )
@@ -689,7 +689,7 @@ private fun RadialWheelOverlay(
             Triple(-diagDp, -diagDp, WheelSlice("MUTE", R.drawable.ic_volume_off, muted, actions.onToggleMute)),
             Triple(diagDp, -diagDp, WheelSlice("SOLAR", R.drawable.ic_sun, solarOn, actions.onToggleSolar)),
             Triple(-diagDp, diagDp, WheelSlice("FPS", R.drawable.ic_speed, showFps, actions.onToggleFps)),
-            Triple(diagDp, diagDp, WheelSlice("ACCESSORY", R.drawable.ic_chip, false, actions.onAccessory)),
+            Triple(diagDp, diagDp, WheelSlice("CARD", R.drawable.ic_chip, false, actions.onAccessory)),
         )
 
         Box(
@@ -780,7 +780,7 @@ private fun RadialWheelOverlay(
                         .size(54.dp)
                         .clip(CircleShape)
                         .background(satBg)
-                        .border(if (isActive) 1.5.dp else 1.dp, satBorder, CircleShape)
+                        .border(1.5.dp, satBorder, CircleShape)
                         .clickable { slice.onClick() },
                     contentAlignment = Alignment.Center,
                 ) {

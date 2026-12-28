@@ -1035,17 +1035,71 @@ class EmulatorActivity : BaseActivity(), SensorEventListener {
                 }
             }
             if (screen == MenuScreen.NONE && settings.touchControls && !editing) {
-                Box(
+                BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxSize()
                         .statusBarsPadding(),
                 ) {
+                    val maxHeight = constraints.maxHeight.toFloat()
+                    val maxWidth = constraints.maxWidth.toFloat()
+                    val isLandscape = maxWidth > maxHeight
+                    val targetFraction = if (isLandscape) 0.35f else 0.30f
+                    val targetY = maxHeight * targetFraction
+
+                    val tabWidth = 26f
+                    val tabHeight = 52f
+                    val tabX = maxWidth - tabWidth
+
+                    val placements = remember(controls.layout) { controls.layout.placements }
+                    
+                    var bestY = targetY
+                    val minY = maxHeight * 0.20f
+                    val maxY = maxHeight * 0.80f
+
+                    val stepPx = 24f
+                    var foundFree = false
+                    var step = 0f
+                    while (!foundFree && step <= maxHeight * 0.3f) {
+                        for (sign in listOf(0f, 1f, -1f)) {
+                            if (sign == 0f && step > 0f) continue
+                            val candidateY = targetY + sign * step
+                            if (candidateY < minY || candidateY + tabHeight > maxY) continue
+
+                            val tabRect = android.graphics.RectF(tabX, candidateY, tabX + tabWidth, candidateY + tabHeight)
+                            var colliding = false
+
+                            placements.forEach { (_, placement) ->
+                                if (placement.visible) {
+                                    val cx = placement.x * maxWidth
+                                    val cy = placement.y * maxHeight
+                                    val half = 48f * placement.scale
+                                    val r = android.graphics.RectF(cx - half - 24f, cy - half - 24f, cx + half + 24f, cy + half + 24f)
+                                    if (android.graphics.RectF.intersects(tabRect, r)) {
+                                        colliding = true
+                                    }
+                                }
+                            }
+
+                            if (!colliding) {
+                                bestY = candidateY
+                                foundFree = true
+                                break
+                            }
+                        }
+                        if (foundFree) break
+                        step += stepPx
+                    }
+
+                    val density = LocalDensity.current
+                    val offsetYDp = with(density) { (bestY - maxHeight * 0.5f).toDp() }
+
                     Box(
                         modifier = Modifier
                             .align(Alignment.CenterEnd)
+                            .offset(y = offsetYDp)
                             .size(width = 26.dp, height = 52.dp)
                             .clip(RoundedCornerShape(topStart = 26.dp, bottomStart = 26.dp, topEnd = 0.dp, bottomEnd = 0.dp))
-                            .background(Color(0xFF1E1D24).copy(alpha = 0.85f))
+                            .background(Color(0xFF2A2833).copy(alpha = 0.85f))
                             .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(topStart = 26.dp, bottomStart = 26.dp, topEnd = 0.dp, bottomEnd = 0.dp))
                             .clickable { openWheel() },
                         contentAlignment = Alignment.Center,
@@ -1054,7 +1108,9 @@ class EmulatorActivity : BaseActivity(), SensorEventListener {
                             painter = painterResource(R.drawable.ic_chevron),
                             contentDescription = "Open Wheel",
                             tint = Color.White.copy(alpha = 0.85f),
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier
+                                .size(16.dp)
+                                .graphicsLayer(scaleX = -1f),
                         )
                     }
                 }
