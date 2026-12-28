@@ -114,7 +114,9 @@ val vulkanShaderSources = listOf(
     rootProject.file("melonDS-android-lib/src/GPU3D_Vulkan_GraphicsEdgeShader.frag"),
     rootProject.file("melonDS-android-lib/src/GPU3D_Vulkan_GraphicsEdgeFogShader.frag"),
     rootProject.file("melonDS-android-lib/src/GPU3D_Vulkan_GraphicsFogShader.frag"),
-    project.file("src/main/cpp/renderer/VulkanCompositorShader.comp"),
+    project.file("src/main/cpp/renderer/VulkanFaithfulShader.comp"),
+    project.file("src/main/cpp/renderer/VulkanFaithfulObjScanlineShader.comp"),
+    project.file("src/main/cpp/renderer/VulkanRenderer3dNativeProjectionShader.comp"),
     project.file("src/main/cpp/renderer/VulkanSurfacePresenter.vert"),
     project.file("src/main/cpp/renderer/VulkanSurfacePresenter.frag"),
 )
@@ -146,7 +148,9 @@ val vulkanShaderHeaders = listOf(
     rootProject.file("melonDS-android-lib/src/GPU3D_Vulkan_GraphicsEdgeShaderData.h"),
     rootProject.file("melonDS-android-lib/src/GPU3D_Vulkan_GraphicsEdgeFogShaderData.h"),
     rootProject.file("melonDS-android-lib/src/GPU3D_Vulkan_GraphicsFogShaderData.h"),
-    project.file("src/main/cpp/renderer/VulkanCompositorShaderData.h"),
+    project.file("src/main/cpp/renderer/VulkanFaithfulShaderData.h"),
+    project.file("src/main/cpp/renderer/VulkanFaithfulObjScanlineShaderData.h"),
+    project.file("src/main/cpp/renderer/VulkanRenderer3dNativeProjectionShaderData.h"),
     project.file("src/main/cpp/renderer/VulkanSurfacePresenterVertexShaderData.h"),
     project.file("src/main/cpp/renderer/VulkanSurfacePresenterFragmentShaderData.h"),
 )
