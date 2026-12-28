@@ -42,8 +42,8 @@ val DarkWatermelonColors = WatermelonColors(
     text3 = Color(0xFF7A7885),
     red = Color(0xFFF44336),
     redGlow = Color(0x59F44336),
-    green = Color(0xFF6FBF4A),
-    greenDim = Color(0x2E6FBF4A),
+    green = Color(0xFF38BDF8),
+    greenDim = Color(0x2E38BDF8),
     switchOff = Color(0x29FFFFFF),
     shadow = Color(0x73000000),
 )
@@ -60,8 +60,8 @@ val LightWatermelonColors = WatermelonColors(
     text3 = Color(0xFF8D8B94),
     red = Color(0xFFE8392C),
     redGlow = Color(0x47E8392C),
-    green = Color(0xFF4F8A2F),
-    greenDim = Color(0x214F8A2F),
+    green = Color(0xFF0284C7),
+    greenDim = Color(0x210284C7),
     switchOff = Color(0x29000000),
     shadow = Color(0x24000000),
 )

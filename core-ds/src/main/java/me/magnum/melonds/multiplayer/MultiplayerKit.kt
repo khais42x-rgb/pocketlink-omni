@@ -387,7 +387,7 @@ enum class TagKind { GOOD, HOST, NEUTRAL, BAD, APP }
 fun Tag(text: String, kind: TagKind) {
     val colors = watermelon
     val (background, ink) = when (kind) {
-        TagKind.GOOD -> colors.green.copy(alpha = 0.18f) to if (colors.isDark) Color(0xFF8FD46A) else colors.green
+        TagKind.GOOD -> colors.green.copy(alpha = 0.18f) to if (colors.isDark) Color(0xFF7DD3FC) else colors.green
         TagKind.HOST -> colors.red.copy(alpha = 0.18f) to if (colors.isDark) Color(0xFFFF8A80) else colors.red
         TagKind.NEUTRAL -> colors.surface2 to colors.text2
         TagKind.BAD -> Color.Transparent to if (colors.isDark) Color(0xFFFF8A80) else colors.red
@@ -410,7 +410,7 @@ fun RowScope.Grow() = Spacer(Modifier.weight(1f))
 
 val WatermelonColors.gold: Color get() = WatermelonColors.gold
 val WatermelonColors.goldText: Color get() = if (isDark) WatermelonColors.favoriteStar else WatermelonColors.gold
-val WatermelonColors.goodText: Color get() = if (isDark) Color(0xFF8FD46A) else green
+val WatermelonColors.goodText: Color get() = if (isDark) Color(0xFF7DD3FC) else green
 val WatermelonColors.appText: Color get() = if (isDark) Color(0xFF7FD3F7) else Color(0xFF1C7FAD)
 
 @Composable

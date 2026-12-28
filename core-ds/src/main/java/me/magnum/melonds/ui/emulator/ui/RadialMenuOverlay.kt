@@ -265,7 +265,7 @@ private fun RadialMenuContent(
                     )
 
                     for ((label, satCenter, type) in satBadges) {
-                        val badgeBg = if (type == 1 && isMicActive) Color(0xFF4F8A2F) else Color(0xFFC8C8CE)
+                        val badgeBg = if (type == 1 && isMicActive) Color(0xFF38BDF8) else Color(0xFFC8C8CE)
                         val badgeIconColor = if (type == 1 && isMicActive) Color.White else iconColor
 
                         drawCircle(color = badgeBg, radius = satRadius, center = satCenter)

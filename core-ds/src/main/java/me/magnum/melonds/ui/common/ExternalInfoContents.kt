@@ -282,7 +282,7 @@ fun ExternalBootInfo(
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = 1.sp,
                     )
-                    ExternalLoadingDots(color = Color(0xFF6FBF4A))
+                    ExternalLoadingDots(color = Color(0xFF38BDF8))
                 }
             }
         }
@@ -346,7 +346,7 @@ fun ExternalAchievementInfo(achievementModel: AchievementUiModel) {
         )
         Text(
             text = "${stringResource(if (unlocked) R.string.retro_achievements_unlocked else R.string.retro_achievements_locked)} · ${achievement.points} ${stringResource(R.string.points_abbreviated)}".uppercase(),
-            color = if (unlocked) Color(0xFF6FBF4A) else Color.White.copy(alpha = 0.5f),
+            color = if (unlocked) Color(0xFF38BDF8) else Color.White.copy(alpha = 0.5f),
             fontFamily = WatermelonMono,
             fontSize = 10.sp,
             letterSpacing = 0.8.sp,
@@ -407,7 +407,7 @@ fun ExternalIdleInfo() {
             )
             Text(
                 text = stringResource(R.string.app_brand_ds),
-                color = Color(0xFF6FBF4A),
+                color = Color(0xFF38BDF8),
                 fontFamily = SpaceGrotesk,
                 fontSize = 34.sp,
                 fontWeight = FontWeight.Bold,
@@ -432,7 +432,7 @@ fun ExternalCrumbInfo(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = Color(0xFF6FBF4A),
+            tint = Color(0xFF38BDF8),
             modifier = Modifier.size(46.dp),
         )
         Text(
@@ -488,14 +488,14 @@ fun ExternalSettingInfo(
             Icon(
                 painter = painter,
                 contentDescription = null,
-                tint = Color(0xFF6FBF4A),
+                tint = Color(0xFF38BDF8),
                 modifier = Modifier.size(46.dp),
             )
         } else {
             Icon(
                 imageVector = androidx.compose.material.icons.Icons.Filled.Settings,
                 contentDescription = null,
-                tint = Color(0xFF6FBF4A),
+                tint = Color(0xFF38BDF8),
                 modifier = Modifier.size(46.dp),
             )
         }
