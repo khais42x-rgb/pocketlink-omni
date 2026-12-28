@@ -200,7 +200,7 @@ fun OmniMultiplayerScreen(
                     },
                 )
                 MultiplayerTile(
-                    title = selected?.title ?: "Select a Game",
+                    title = selected?.title ?: "No game selected",
                     icon = dev.neofodere.agba.R.drawable.ic_gamepad,
                     iconTint = colors.text,
                     modifier = Modifier.weight(1f),
@@ -359,6 +359,7 @@ fun OmniMultiplayerScreen(
                                 onClick = {
                                     val dsCore = CoreRegistry.find(CoreId.DS)
                                     val intent = dsCore?.multiplayerIntent(context)
+                                    intent?.putExtra("rom_uri", entry.uri.toString())
                                     if (intent != null) context.startActivity(intent)
                                 },
                                 modifier = Modifier.fillMaxWidth(),
@@ -442,6 +443,7 @@ private fun MultiplayerTile(
             color = colors.text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
     }
 }

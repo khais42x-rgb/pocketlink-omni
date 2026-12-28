@@ -89,7 +89,7 @@ fun OmniLinkLocalScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         // Selected Game Section
-        WatermelonSectionLabel("GAME FOR MULTIPLAYER")
+        WatermelonSectionLabel("GAME")
         WatermelonCard {
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(
