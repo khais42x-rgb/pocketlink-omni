@@ -993,7 +993,7 @@ class EmulatorActivity : BaseActivity(), SensorEventListener {
                     style = MaterialTheme.typography.labelMedium,
                     color = Color.White,
                     modifier = Modifier
-                        .align(Alignment.TopEnd)
+                        .align(Alignment.TopStart)
                         .statusBarsPadding()
                         .padding(8.dp)
                         .background(Color.Black.copy(alpha = 0.5f))
@@ -1027,7 +1027,7 @@ class EmulatorActivity : BaseActivity(), SensorEventListener {
                         )
                     }
                     IconButton(
-                        onClick = { openMenu() },
+                        onClick = { openWheel() },
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
