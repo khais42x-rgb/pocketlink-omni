@@ -106,6 +106,7 @@ fun MultiplayerScreen(
     actions: MultiplayerActions,
     pendingJoin: String? = null,
     initialRomUri: String? = null,
+    localCreate: Boolean = false,
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val room by viewModel.room.collectAsState()
@@ -114,6 +115,7 @@ fun MultiplayerScreen(
         val mode = status.optInt("mode")
         when {
             room != null || MultiplayerSession.active || mode == 1 || mode == 2 -> MultiplayerPage.LOBBY
+            localCreate -> MultiplayerPage.CREATE
             pendingJoin == null && viewModel.directSupported && !viewModel.directPermitted() && !actions.permissionPrompted() -> MultiplayerPage.PERMISSION
             else -> MultiplayerPage.HUB
         }
@@ -138,6 +140,14 @@ fun MultiplayerScreen(
 
     var waiting by rememberSaveable { mutableStateOf(pendingJoin) }
     val nearby by viewModel.nearby.collectAsState()
+    val localRoms by viewModel.roms.collectAsState()
+    val localRom = remember(localRoms, initialRomUri) {
+        if (initialRomUri == null) null else {
+            localRoms.firstOrNull { it.uri.toString() == initialRomUri }
+                ?: localRoms.firstOrNull { it.name == initialRomUri.substringAfterLast('/') }
+        }
+    }
+
     LaunchedEffect(nearby, waiting, page) {
         val key = waiting ?: return@LaunchedEffect
         if (page != MultiplayerPage.HUB) return@LaunchedEffect
@@ -212,9 +222,12 @@ fun MultiplayerScreen(
                 onOnlineDone = { go(MultiplayerPage.LOBBY) },
                 onBack = actions.exit,
             )
-            MultiplayerPage.CREATE -> LaunchedEffect(Unit) {
+            MultiplayerPage.CREATE -> LaunchedEffect(localRom, localRoms.isNotEmpty()) {
+                if (localCreate && initialRomUri != null && localRoms.isEmpty()) return@LaunchedEffect
                 val open = {
-                    viewModel.host(MultiplayerRoom.Play.CROSS_TITLE, null, 8, true) { ok ->
+                    val play = if (localCreate && localRom != null) MultiplayerRoom.Play.ROM else MultiplayerRoom.Play.CROSS_TITLE
+                    val rom = if (localCreate) localRom else null
+                    viewModel.host(play, rom, 8, true) { ok ->
                         if (ok) go(MultiplayerPage.LOBBY) else go(MultiplayerPage.HUB)
                     }
                 }
