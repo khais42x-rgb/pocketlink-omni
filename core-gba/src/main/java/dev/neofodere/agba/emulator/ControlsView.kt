@@ -66,6 +66,7 @@ class ControlsView(
     private val density = resources.displayMetrics.density
     private var landscape: Boolean? = null
     private var layout = ControlLayout.defaults(platform, false)
+    fun currentPlacements(): Map<Control, Placement> = layout.placements
     private val resolvedCenters = HashMap<Control, Pair<Float, Float>>()
     private var opacity = 0.6f
     private var joystick = false

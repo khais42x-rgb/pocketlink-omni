@@ -1047,8 +1047,56 @@ class EmulatorActivity : BaseActivity(), SensorEventListener {
                     val maxHeight = constraints.maxHeight.toFloat()
                     val maxWidth = constraints.maxWidth.toFloat()
                     val isLandscape = maxWidth > maxHeight
-                    val targetFraction = if (isLandscape) 0.35f else 0.30f
-                    val offsetY = (targetFraction - 0.5f) * maxHeight
+                    val fraction = if (isLandscape) 0.35f else 0.30f
+                    val targetTopY = maxHeight * fraction - 26f
+
+                    val tabWidth = 26f
+                    val tabHeight = 52f
+                    val tabX = maxWidth - tabWidth
+
+                    val placements = remember(controls) { controls.currentPlacements() }
+
+                    val minY = maxHeight * 0.20f
+                    val maxY = maxHeight * 0.80f
+
+                    var chosenTopY = targetTopY
+                    val stepPx = 8f * LocalDensity.current.density
+                    var foundFree = false
+                    var step = 0f
+
+                    while (!foundFree && step <= maxHeight * 0.3f) {
+                        for (sign in listOf(0f, 1f, -1f)) {
+                            if (sign == 0f && step > 0f) continue
+                            val candidateTopY = targetTopY + sign * step
+                            if (candidateTopY < minY || candidateTopY + tabHeight > maxY) continue
+
+                            val tabRect = android.graphics.RectF(tabX, candidateTopY, tabX + tabWidth, candidateTopY + tabHeight)
+                            var colliding = false
+
+                            val expand24 = 24.dp.value * LocalDensity.current.density
+                            placements.forEach { (_, placement) ->
+                                if (placement.visible) {
+                                    val cx = placement.x * maxWidth
+                                    val cy = placement.y * maxHeight
+                                    val half = 44f * placement.scale
+                                    val rect = android.graphics.RectF(cx - half - expand24, cy - half - expand24, cx + half + expand24, cy + half + expand24)
+                                    if (android.graphics.RectF.intersects(tabRect, rect)) {
+                                        colliding = true
+                                    }
+                                }
+                            }
+
+                            if (!colliding) {
+                                chosenTopY = candidateTopY
+                                foundFree = true
+                                break
+                            }
+                        }
+                        if (foundFree) break
+                        step += stepPx
+                    }
+
+                    val offsetY = chosenTopY - (maxHeight / 2f - 26f)
                     val offsetYDp = with(LocalDensity.current) { offsetY.toDp() }
 
                     Box(
