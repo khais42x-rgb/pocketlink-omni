@@ -1049,11 +1049,10 @@ class EmulatorActivity : BaseActivity(), SensorEventListener {
                     val isLandscape = maxWidth > maxHeight
                     val fraction = if (isLandscape) 0.35f else 0.30f
                     val density = LocalDensity.current.density
-                    val targetTopY = maxHeight * fraction - 26f * density
-
                     val tabWidth = 26f * density
                     val tabHeight = 52f * density
                     val tabX = maxWidth - tabWidth
+                    val targetTopY = maxHeight * fraction - tabWidth
 
                     val placements = remember(controls) { controls.currentPlacements() }
 
@@ -1097,7 +1096,7 @@ class EmulatorActivity : BaseActivity(), SensorEventListener {
                         step += stepPx
                     }
 
-                    val offsetY = chosenTopY - (maxHeight / 2f - 26f * density)
+                    val offsetY = chosenTopY - (maxHeight / 2f - tabWidth)
                     val offsetYDp = with(LocalDensity.current) { offsetY.toDp() }
 
                     Box(
