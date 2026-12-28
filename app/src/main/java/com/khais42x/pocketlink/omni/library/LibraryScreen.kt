@@ -47,12 +47,15 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -84,6 +87,7 @@ import com.khais42x.pocketlink.omni.core.CoreId
 import com.khais42x.pocketlink.omni.core.CoreRegistry
 import com.khais42x.pocketlink.omni.ui.Manrope
 import com.khais42x.pocketlink.omni.ui.SpaceGrotesk
+import com.khais42x.pocketlink.omni.ui.OmniLinkLocalActivity
 import com.khais42x.pocketlink.omni.ui.WatermelonCard
 import com.khais42x.pocketlink.omni.ui.WatermelonColors
 import com.khais42x.pocketlink.omni.ui.WatermelonRowSeparator
@@ -100,6 +104,7 @@ import dev.neofodere.agba.library.LibraryViewModel
 import dev.neofodere.agba.library.RenameDialog
 import dev.neofodere.agba.ui.ConsoleCover
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 val DsBoxArtAspectRatio: Float = 512f / 458f
@@ -683,6 +688,7 @@ fun LibraryScreen(
             val fav = isFavorite(game.id)
             val hasCustomTitle = agbaApp.library.hasCustomTitle(game.id)
             val displayTitle = if (hasCustomTitle) game.title else cleanRomTitle(game.title)
+            val ptMs = playStatsMap[game.id]?.playTimeMs ?: 0L
             RomActionsMenu(
                 entry = entry,
                 game = game,
@@ -690,6 +696,7 @@ fun LibraryScreen(
                 displayTitle = displayTitle,
                 hasCover = hasCover,
                 isFavorite = fav,
+                playTimeMs = ptMs,
                 onDismiss = {
                     selectedActionGame = null
                     selectedActionEntry = null
@@ -726,6 +733,7 @@ fun LibraryScreen(
         val fav = isFavorite(gameId)
         val hasCustomTitle = agbaApp.library.hasCustomTitle(gameId)
         val displayTitle = if (hasCustomTitle) cleanRomTitle(agbaApp.library.find(gameId)?.title ?: entry.title) else cleanRomTitle(entry.title)
+        val ptMs = playStatsMap[resolved.gameId]?.playTimeMs ?: 0L
         RomActionsMenu(
             entry = entry,
             game = game,
@@ -733,6 +741,7 @@ fun LibraryScreen(
             displayTitle = displayTitle,
             hasCover = hasCover,
             isFavorite = fav,
+            playTimeMs = ptMs,
             onDismiss = { selectedNonGbaEntry = null },
             onLaunch = onLaunch,
             onPickCover = onPickCover,
@@ -772,6 +781,7 @@ private fun RomActionsMenu(
     displayTitle: String,
     hasCover: Boolean,
     isFavorite: Boolean,
+    playTimeMs: Long,
     onDismiss: () -> Unit,
     onLaunch: (RomEntry) -> Unit,
     onPickCover: (Game) -> Unit,
@@ -784,12 +794,25 @@ private fun RomActionsMenu(
     onToggleFavorite: (String) -> Unit,
 ) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     val colors = watermelon
     val isGba = entry.core == CoreId.GBA
+    val isDs = entry.core == CoreId.DS
     val platformLabel = when (entry.core) {
         CoreId.DS -> "Nintendo DS"
         CoreId.GBA -> "Game Boy Advance"
         CoreId.GC -> "GameCube"
+    }
+    val playtimeText = if (playTimeMs > 0) " · " + formatPlayDuration(playTimeMs) else ""
+    val sublabel = "$platformLabel$playtimeText"
+
+    val saveImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            coroutineScope.launch {
+                val success = me.magnum.melonds.core.DsOmniBridge.importSave(context, entry.uri, uri)
+                Toast.makeText(context, if (success) "Save imported successfully" else "Save import failed", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     Dialog(
@@ -798,52 +821,51 @@ private fun RomActionsMenu(
     ) {
         Surface(
             modifier = Modifier
-                .widthIn(max = 440.dp)
-                .fillMaxWidth()
-                .padding(24.dp)
-                .border(1.dp, colors.line, RoundedCornerShape(20.dp)),
-            shape = RoundedCornerShape(20.dp),
+                .widthIn(max = 320.dp)
+                .fillMaxWidth(),
+            shape = RoundedCornerShape(17.dp),
             color = colors.surface,
+            shadowElevation = 22.dp,
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                // Header Row
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp),
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(38.dp)
                             .clip(RoundedCornerShape(9.dp)),
                     ) {
                         RomArtThumbnail(entry, game, coverRevision, displayTitle)
                     }
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(11.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
                             text = displayTitle,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontSize = 16.sp,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.text,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = platformLabel,
-                            style = MaterialTheme.typography.bodySmall,
-                            fontSize = 12.sp,
-                            color = colors.text2,
+                            text = sublabel,
+                            fontSize = 9.5.sp,
+                            color = colors.text3,
+                            modifier = Modifier.padding(top = 2.dp),
                         )
                     }
                 }
 
                 Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
 
-                // 1. Play
+                // 1. Play Game
                 RomActionRow(
                     icon = dev.neofodere.agba.R.drawable.ic_play,
-                    iconTint = Color(0xFF38BDF8),
                     label = "Play Game",
                     colors = colors,
                     onClick = {
@@ -855,14 +877,83 @@ private fun RomActionsMenu(
                 RomActionRow(
                     icon = if (isFavorite) dev.neofodere.agba.R.drawable.ic_star_filled else dev.neofodere.agba.R.drawable.ic_star,
                     iconTint = if (isFavorite) WatermelonColors.favoriteStar else colors.text2,
-                    label = if (isFavorite) "Remove from Favorites" else "Add to Favorites",
+                    label = if (isFavorite) "Remove from favorites" else "Add to favorites",
                     colors = colors,
                     onClick = {
                         onDismiss()
                         onToggleFavorite(game.id)
                     },
                 )
-                // 3. Rename
+                if (isDs) {
+                    RomActionRow(
+                        icon = dev.neofodere.agba.R.drawable.ic_settings,
+                        label = "ROM Config & Details",
+                        colors = colors,
+                        onClick = {
+                            onDismiss()
+                            coroutineScope.launch {
+                                me.magnum.melonds.core.DsOmniBridge.openRomDetails(context, entry.uri)
+                            }
+                        },
+                    )
+                }
+                if (isDs) {
+                    RomActionRow(
+                        icon = dev.neofodere.agba.R.drawable.ic_link,
+                        label = "Link two saves (same game)",
+                        colors = colors,
+                        onClick = {
+                            onDismiss()
+                            coroutineScope.launch {
+                                me.magnum.melonds.core.DsOmniBridge.playWithClone(context, entry.uri, false)
+                            }
+                        },
+                    )
+                }
+                if (isDs) {
+                    RomActionRow(
+                        icon = dev.neofodere.agba.R.drawable.ic_swap,
+                        label = "Trade using two games or saves",
+                        colors = colors,
+                        onClick = {
+                            onDismiss()
+                            coroutineScope.launch {
+                                me.magnum.melonds.core.DsOmniBridge.playWithClone(context, entry.uri, true)
+                            }
+                        },
+                    )
+                }
+                // 6. Send save file
+                RomActionRow(
+                    icon = dev.neofodere.agba.R.drawable.ic_save,
+                    label = "Send save file",
+                    colors = colors,
+                    onClick = {
+                        onDismiss()
+                        if (isGba) {
+                            onExportSave(game)
+                        } else if (isDs) {
+                            coroutineScope.launch {
+                                me.magnum.melonds.core.DsOmniBridge.shareSave(context, entry.uri)
+                            }
+                        }
+                    },
+                )
+                // 7. Import save file
+                RomActionRow(
+                    icon = dev.neofodere.agba.R.drawable.ic_load,
+                    label = "Import save file",
+                    colors = colors,
+                    onClick = {
+                        onDismiss()
+                        if (isGba) {
+                            onImportSave(game)
+                        } else if (isDs) {
+                            saveImportLauncher.launch(arrayOf("*/*"))
+                        }
+                    },
+                )
+                // 8. Rename Game (all)
                 RomActionRow(
                     icon = dev.neofodere.agba.R.drawable.ic_code,
                     label = "Rename Game",
@@ -872,7 +963,7 @@ private fun RomActionsMenu(
                         onRename(game)
                     },
                 )
-                // 4. Set cover
+                // 9. Set Custom Cover / Remove Custom Cover
                 RomActionRow(
                     icon = dev.neofodere.agba.R.drawable.ic_palette,
                     label = "Set Custom Cover",
@@ -882,7 +973,6 @@ private fun RomActionsMenu(
                         onPickCover(game)
                     },
                 )
-                // 5. Remove cover (if hasCover)
                 if (hasCover) {
                     RomActionRow(
                         icon = dev.neofodere.agba.R.drawable.ic_close,
@@ -894,7 +984,7 @@ private fun RomActionsMenu(
                         },
                     )
                 }
-                // 6. Add to home screen (GBA only)
+                // 10. Add to Home Screen (GBA only)
                 if (isGba) {
                     RomActionRow(
                         icon = dev.neofodere.agba.R.drawable.ic_folder,
@@ -906,7 +996,7 @@ private fun RomActionsMenu(
                         },
                     )
                 }
-                // 7. Cheats (GBA only)
+                // 11. Cheats (GBA only)
                 if (isGba) {
                     RomActionRow(
                         icon = dev.neofodere.agba.R.drawable.ic_code,
@@ -918,40 +1008,15 @@ private fun RomActionsMenu(
                         },
                     )
                 }
-                // 8. Import save file (GBA only)
-                if (isGba) {
-                    RomActionRow(
-                        icon = dev.neofodere.agba.R.drawable.ic_load,
-                        label = "Import Save File",
-                        colors = colors,
-                        onClick = {
-                            onDismiss()
-                            onImportSave(game)
-                        },
-                    )
-                }
-                // 9. Send save file (GBA only)
-                if (isGba) {
-                    RomActionRow(
-                        icon = dev.neofodere.agba.R.drawable.ic_save,
-                        label = "Send Save File",
-                        colors = colors,
-                        onClick = {
-                            onDismiss()
-                            onExportSave(game)
-                        },
-                    )
-                }
-                // 10. Link Local (entry.core != GC)
+                // 12. Link Local (core != GC)
                 if (entry.core != CoreId.GC) {
                     RomActionRow(
                         icon = dev.neofodere.agba.R.drawable.ic_link,
-                        iconTint = Color(0xFF38BDF8),
                         label = "Link Local",
                         colors = colors,
                         onClick = {
                             onDismiss()
-                            context.startActivity(com.khais42x.pocketlink.omni.ui.OmniLinkLocalActivity.intentFor(context, entry.uri, entry.core, entry.title))
+                            context.startActivity(OmniLinkLocalActivity.intentFor(context, entry.uri, entry.core, entry.title))
                         },
                     )
                 }
@@ -1010,10 +1075,8 @@ private fun RomActionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp)
-            .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -1025,7 +1088,7 @@ private fun RomActionRow(
         Spacer(Modifier.width(14.dp))
         Text(
             text = label,
-            fontSize = 15.sp,
+            fontSize = 14.sp,
             color = colors.text,
             fontWeight = FontWeight.Medium,
         )
