@@ -650,10 +650,12 @@ private fun RadialWheelOverlay(
 ) {
     val wheelItems = listOf(
         WheelSlice("REW", R.drawable.ic_rewind, onClick = actions.onToggleRewind),
+        WheelSlice("LINK", R.drawable.ic_link, onClick = actions.onLink),
         WheelSlice("SAVE", R.drawable.ic_save, onClick = actions.onQuickSave),
-        WheelSlice("LOAD", R.drawable.ic_load, onClick = actions.onQuickLoad),
-        WheelSlice("MENU", R.drawable.ic_menu, onClick = actions.onOpenMain),
         WheelSlice("LAYOUT", R.drawable.ic_touch, onClick = actions.onEditControls),
+        WheelSlice("MENU", R.drawable.ic_menu, onClick = actions.onOpenMain),
+        WheelSlice("SCREENSHOT", R.drawable.ic_camera, onClick = actions.onScreenshot),
+        WheelSlice("LOAD", R.drawable.ic_load, onClick = actions.onQuickLoad),
         WheelSlice("PAD", R.drawable.ic_gamepad, onClick = actions.onToggleControls),
     )
 
@@ -667,17 +669,27 @@ private fun RadialWheelOverlay(
                 onClick = actions.onResume,
             ),
     ) {
-        val clusterDp = (minOf(maxWidth, maxHeight) * 0.64f).coerceIn(320.dp, 400.dp)
+        val maxCluster = maxWidth - 32.dp
+        val rawCluster = minOf(maxWidth, maxHeight) * 0.64f
+        val clusterDp = if (maxWidth < maxHeight) {
+            minOf(rawCluster, maxCluster).coerceIn(320.dp, 400.dp)
+        } else {
+            rawCluster.coerceIn(320.dp, 400.dp)
+        }
         val outerDiameter = clusterDp * 0.78f
         val outerRadiusDp = outerDiameter / 2f
         val innerRadiusDp = outerRadiusDp * 0.368f
         val itemRadiusDp = innerRadiusDp + (outerRadiusDp - innerRadiusDp) * 0.48f
-        val satDistDp = outerRadiusDp * 1.20f
+
+        val satGap = if (maxWidth < maxHeight) 10.dp else 12.dp
+        val satDistDp = outerRadiusDp + 27.dp + satGap
         val diagDp = satDistDp * 0.7071f
 
         val satellites = listOf(
             Triple(-diagDp, -diagDp, WheelSlice("MUTE", R.drawable.ic_volume_off, muted, actions.onToggleMute)),
+            Triple(diagDp, -diagDp, WheelSlice("SOLAR", R.drawable.ic_sun, solarOn, actions.onToggleSolar)),
             Triple(-diagDp, diagDp, WheelSlice("FPS", R.drawable.ic_speed, showFps, actions.onToggleFps)),
+            Triple(diagDp, diagDp, WheelSlice("ACCESSORY", R.drawable.ic_chip, false, actions.onAccessory)),
         )
 
         Box(
@@ -696,8 +708,6 @@ private fun RadialWheelOverlay(
                 val rOuter = outerRadiusDp.toPx()
                 val rInner = innerRadiusDp.toPx()
                 val center = Offset(size.width / 2f, size.height / 2f)
-                val ringWidth = rOuter - rInner
-                val strokeRadius = rInner + ringWidth / 2f
 
                 val pieColor = Color(0xFFC8C8CE)
                 val dividerColor = Color(0xFF18181B)
@@ -707,8 +717,8 @@ private fun RadialWheelOverlay(
                     radius = rOuter,
                     center = center,
                 )
-                for (i in 0 until 6) {
-                    val startAngle = -90f + i * 60f
+                for (i in 0 until 8) {
+                    val startAngle = -112.5f + i * 45f
                     val rad = (startAngle * PI / 180.0).toFloat()
                     drawLine(
                         color = dividerColor,
@@ -722,14 +732,14 @@ private fun RadialWheelOverlay(
                 drawCircle(color = dividerColor, radius = rInner, center = center, style = Stroke(width = 3.5.dp.toPx()))
             }
 
-            for (i in 0 until 6) {
-                val angleDeg = -60f + i * 60f
+            for (i in 0 until 8) {
+                val angleDeg = -90f + i * 45f
                 val angleRad = Math.toRadians(angleDeg.toDouble())
                 val x = (itemRadiusDp.value * cos(angleRad)).dp
                 val y = (itemRadiusDp.value * sin(angleRad)).dp
 
                 val item = wheelItems[i]
-                val itemContentColor = if (item.active) AccentGreen else Color(0xFF222226)
+                val itemContentColor = Color(0xFF222226)
                 Box(
                     modifier = Modifier
                         .offset(x = x, y = y)
@@ -750,7 +760,7 @@ private fun RadialWheelOverlay(
                         )
                         Text(
                             text = item.label,
-                            fontSize = 8.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = itemContentColor,
                         )
@@ -759,9 +769,10 @@ private fun RadialWheelOverlay(
             }
 
             satellites.forEach { (dx, dy, slice) ->
-                val satBg = if (slice.active) AccentGreen.copy(alpha = 0.25f) else Color(0xFFC8C8CE)
-                val satBorder = if (slice.active) AccentGreen else Color(0xFF18181B)
-                val satContent = if (slice.active) AccentGreen else Color(0xFF222226)
+                val isActive = slice.active
+                val satBg = Color(0xFFC8C8CE)
+                val satBorder = if (isActive) Color(0xFF38BDF8) else Color(0xFF18181B)
+                val satContent = Color(0xFF222226)
 
                 Box(
                     modifier = Modifier
@@ -769,7 +780,7 @@ private fun RadialWheelOverlay(
                         .size(54.dp)
                         .clip(CircleShape)
                         .background(satBg)
-                        .border(1.5.dp, satBorder, CircleShape)
+                        .border(if (isActive) 1.5.dp else 1.dp, satBorder, CircleShape)
                         .clickable { slice.onClick() },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -785,7 +796,7 @@ private fun RadialWheelOverlay(
                         )
                         Text(
                             text = slice.label,
-                            fontSize = 8.sp,
+                            fontSize = 9.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = satContent,
                         )
