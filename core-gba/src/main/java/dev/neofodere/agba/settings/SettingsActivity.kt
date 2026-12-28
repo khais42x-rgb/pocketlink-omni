@@ -55,9 +55,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -185,7 +187,6 @@ class SettingsActivity : BaseActivity() {
 enum class Page(@StringRes val title: Int, @StringRes val summary: Int, @DrawableRes val icon: Int) {
     APPEARANCE(R.string.appearance, R.string.appearance_summary, R.drawable.ic_palette),
     ROM_FOLDERS(R.string.rom_folders, R.string.rom_summary, R.drawable.ic_folder),
-    GBA_MENU(R.string.emulation, R.string.emulation_summary, R.drawable.ic_chip),
     VIDEO(R.string.video, R.string.video_summary, R.drawable.ic_video),
     AUDIO(R.string.audio, R.string.audio_summary, R.drawable.ic_audio),
     EMULATION(R.string.emulation, R.string.emulation_summary, R.drawable.ic_chip),
@@ -219,12 +220,11 @@ private fun SettingsScreen(
     var page by rememberSaveable { mutableStateOf(initialPage) }
     var showRemap by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
-    val gbaSubPages = remember { setOf(Page.VIDEO, Page.AUDIO, Page.EMULATION, Page.BIOS, Page.TOUCH, Page.GAMEPAD, Page.MULTIPLAYER) }
     val handleBack = {
-        when {
-            page in gbaSubPages -> page = Page.GBA_MENU
-            page != null -> page = null
-            else -> onBack()
+        if (page != null) {
+            page = null
+        } else {
+            onBack()
         }
     }
     BackHandler(enabled = page != null) { handleBack() }
@@ -235,10 +235,7 @@ private fun SettingsScreen(
         topBar = {
             Column {
                 AgbaHeader(
-                    title = when (page) {
-                        Page.GBA_MENU -> "GBA settings"
-                        else -> page?.title?.let { stringResource(it) } ?: stringResource(R.string.settings)
-                    },
+                    title = page?.title?.let { stringResource(it) } ?: stringResource(R.string.settings),
                     onBack = handleBack,
                 )
                 Box(Modifier.fillMaxWidth().height(1.dp).background(colors.border))
@@ -256,7 +253,6 @@ private fun SettingsScreen(
         ) {
             when (page) {
                 null -> HomePage(versionName, colors, onOpen = { page = it }, onAbout = { showAbout = true })
-                Page.GBA_MENU -> GbaSettingsPage(colors, onOpen = { page = it })
                 Page.APPEARANCE -> AppearancePage(settings, onLanguageChanged)
                 Page.ROM_FOLDERS -> RomFoldersPage(settings, revision, onPickDirectory, onClearDirectory)
                 Page.VIDEO -> VideoPage(settings)
@@ -279,71 +275,115 @@ private fun SettingsScreen(
 }
 
 @Composable
-private fun HomeRow(
+private fun HomeCategoryTile(
     title: String,
     subtitle: String,
-    icon: Int,
+    @DrawableRes icon: Int,
     onClick: () -> Unit,
     colors: SettingsColors,
+    modifier: Modifier = Modifier,
 ) {
-    SettingRow(
-        title = title,
-        subtitle = subtitle,
+    Surface(
         onClick = onClick,
-        icon = icon,
-        colors = colors,
-        trailing = {
+        shape = RoundedCornerShape(15.dp),
+        color = colors.card,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 76.dp)
+            .border(1.dp, colors.border, RoundedCornerShape(15.dp)),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(colors.accent.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(icon),
+                    contentDescription = null,
+                    tint = colors.accent,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.text,
+                    fontSize = 15.sp,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.subtext,
+                    fontSize = 12.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
             Icon(
                 painter = painterResource(R.drawable.ic_chevron),
                 contentDescription = null,
                 tint = colors.subtext,
                 modifier = Modifier.size(16.dp),
             )
-        },
-    )
-}
-
-@Composable
-private fun HomePage(versionName: String, colors: SettingsColors, onOpen: (Page) -> Unit, onAbout: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        SectionTitle("General", colors)
-        SettingsCard(colors) {
-            HomeRow(stringResource(Page.APPEARANCE.title), "Language, orientation", Page.APPEARANCE.icon, { onOpen(Page.APPEARANCE) }, colors)
-            HomeRow(stringResource(Page.ROM_FOLDERS.title), stringResource(Page.ROM_FOLDERS.summary), Page.ROM_FOLDERS.icon, { onOpen(Page.ROM_FOLDERS) }, colors)
-            HomeRow("GBA settings", "Video, audio, controls, multiplayer", R.drawable.ic_chip, { onOpen(Page.GBA_MENU) }, colors)
-        }
-
-        Spacer(Modifier.height(8.dp))
-        SectionTitle("About", colors)
-        SettingsCard(colors) {
-            SettingRow(
-                title = stringResource(R.string.app_version),
-                subtitle = versionName,
-                onClick = onAbout,
-                icon = R.drawable.ic_chip,
-                colors = colors,
-                trailing = null,
-            )
         }
     }
 }
 
 @Composable
-private fun GbaSettingsPage(colors: SettingsColors, onOpen: (Page) -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+private fun HomePage(versionName: String, colors: SettingsColors, onOpen: (Page) -> Unit, onAbout: () -> Unit) {
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.screenWidthDp > configuration.screenHeightDp
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        SectionTitle("General", colors)
+        HomeCategoryTile(
+            title = stringResource(Page.APPEARANCE.title),
+            subtitle = stringResource(Page.APPEARANCE.summary),
+            icon = Page.APPEARANCE.icon,
+            onClick = { onOpen(Page.APPEARANCE) },
+            colors = colors,
+        )
+        HomeCategoryTile(
+            title = stringResource(Page.ROM_FOLDERS.title),
+            subtitle = stringResource(Page.ROM_FOLDERS.summary),
+            icon = Page.ROM_FOLDERS.icon,
+            onClick = { onOpen(Page.ROM_FOLDERS) },
+            colors = colors,
+        )
+
         SectionTitle("Game Boy Advance", colors)
-        SettingsCard(colors) {
-            HomeRow(stringResource(Page.VIDEO.title), stringResource(Page.VIDEO.summary), Page.VIDEO.icon, { onOpen(Page.VIDEO) }, colors)
-            HomeRow(stringResource(Page.AUDIO.title), stringResource(Page.AUDIO.summary), Page.AUDIO.icon, { onOpen(Page.AUDIO) }, colors)
-            HomeRow(stringResource(Page.EMULATION.title), stringResource(Page.EMULATION.summary), Page.EMULATION.icon, { onOpen(Page.EMULATION) }, colors)
-            HomeRow(stringResource(Page.BIOS.title), stringResource(Page.BIOS.summary), Page.BIOS.icon, { onOpen(Page.BIOS) }, colors)
-            HomeRow(stringResource(Page.TOUCH.title), stringResource(Page.TOUCH.summary), Page.TOUCH.icon, { onOpen(Page.TOUCH) }, colors)
-            HomeRow(stringResource(Page.GAMEPAD.title), stringResource(Page.GAMEPAD.summary), Page.GAMEPAD.icon, { onOpen(Page.GAMEPAD) }, colors)
-            HomeRow(stringResource(Page.MULTIPLAYER.title), stringResource(Page.MULTIPLAYER.summary), Page.MULTIPLAYER.icon, { onOpen(Page.MULTIPLAYER) }, colors)
-        }
+        HomeCategoryTile(stringResource(Page.VIDEO.title), stringResource(Page.VIDEO.summary), Page.VIDEO.icon, { onOpen(Page.VIDEO) }, colors)
+        HomeCategoryTile(stringResource(Page.AUDIO.title), stringResource(Page.AUDIO.summary), Page.AUDIO.icon, { onOpen(Page.AUDIO) }, colors)
+        HomeCategoryTile(stringResource(Page.EMULATION.title), stringResource(Page.EMULATION.summary), Page.EMULATION.icon, { onOpen(Page.EMULATION) }, colors)
+        HomeCategoryTile(stringResource(Page.BIOS.title), stringResource(Page.BIOS.summary), Page.BIOS.icon, { onOpen(Page.BIOS) }, colors)
+        HomeCategoryTile(stringResource(Page.TOUCH.title), stringResource(Page.TOUCH.summary), Page.TOUCH.icon, { onOpen(Page.TOUCH) }, colors)
+        HomeCategoryTile(stringResource(Page.GAMEPAD.title), stringResource(Page.GAMEPAD.summary), Page.GAMEPAD.icon, { onOpen(Page.GAMEPAD) }, colors)
+        HomeCategoryTile(stringResource(Page.MULTIPLAYER.title), stringResource(Page.MULTIPLAYER.summary), Page.MULTIPLAYER.icon, { onOpen(Page.MULTIPLAYER) }, colors)
+
+        Spacer(Modifier.height(8.dp))
+        SectionTitle("About", colors)
+        HomeCategoryTile(
+            title = stringResource(R.string.app_version),
+            subtitle = versionName,
+            icon = R.drawable.ic_chip,
+            onClick = onAbout,
+            colors = colors,
+        )
     }
 }
 

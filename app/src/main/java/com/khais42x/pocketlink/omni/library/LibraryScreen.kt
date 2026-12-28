@@ -312,16 +312,13 @@ fun LibraryScreen(
                             fontFamily = SpaceGrotesk,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF38BDF8), // Watermelon DS Sky Blue Accent
+                            color = Color(0xFF38BDF8),
                         )
                     }
 
-                    // Multiplayer Link Pill Button
-                    MultiplayerPillButton(onClick = { showMultiplayerDialog = true })
+                    Spacer(Modifier.weight(1f))
 
-                    Spacer(Modifier.width(4.dp))
-
-                    IconButton(onClick = { searchOpen = true }, modifier = Modifier.size(40.dp)) {
+                    IconButton(onClick = { searchOpen = !searchOpen }, modifier = Modifier.size(40.dp)) {
                         Icon(
                             painter = painterResource(dev.neofodere.agba.R.drawable.ic_search),
                             contentDescription = "Search",
@@ -347,10 +344,17 @@ fun LibraryScreen(
                         }
                         DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
                             DropdownMenuItem(
-                                text = { Text("Rescan Library") },
+                                text = { Text("Multiplayer") },
                                 onClick = {
                                     overflowOpen = false
-                                    viewModel.rescan()
+                                    onOpenMultiplayer()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Settings") },
+                                onClick = {
+                                    overflowOpen = false
+                                    onOpenSettings()
                                 },
                             )
                             DropdownMenuItem(
@@ -370,20 +374,6 @@ fun LibraryScreen(
                                 )
                             }
                         }
-                    }
-                    IconButton(onClick = onOpenMultiplayer, modifier = Modifier.size(40.dp)) {
-                        Icon(
-                            painter = painterResource(dev.neofodere.agba.R.drawable.ic_link),
-                            contentDescription = "Multiplayer",
-                            tint = colors.text2,
-                        )
-                    }
-                    IconButton(onClick = onOpenSettings, modifier = Modifier.size(40.dp)) {
-                        Icon(
-                            painter = painterResource(dev.neofodere.agba.R.drawable.ic_settings),
-                            contentDescription = "Settings",
-                            tint = colors.text2,
-                        )
                     }
                 }
             }
