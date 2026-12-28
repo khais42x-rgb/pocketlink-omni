@@ -845,18 +845,16 @@ private fun RomActionsMenu(
                         onToggleFavorite(game.id)
                     },
                 )
-                // 3. Rename (GBA only)
-                if (isGba) {
-                    RomActionRow(
-                        icon = dev.neofodere.agba.R.drawable.ic_code,
-                        label = "Rename Game",
-                        colors = colors,
-                        onClick = {
-                            onDismiss()
-                            onRename(game)
-                        },
-                    )
-                }
+                // 3. Rename
+                RomActionRow(
+                    icon = dev.neofodere.agba.R.drawable.ic_code,
+                    label = "Rename Game",
+                    colors = colors,
+                    onClick = {
+                        onDismiss()
+                        onRename(game)
+                    },
+                )
                 // 4. Set cover
                 RomActionRow(
                     icon = dev.neofodere.agba.R.drawable.ic_palette,
