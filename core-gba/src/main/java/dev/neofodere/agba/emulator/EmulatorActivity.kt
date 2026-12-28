@@ -538,7 +538,7 @@ class EmulatorActivity : BaseActivity(), SensorEventListener {
 
     private fun updatePaused() {
         if (!loaded) return
-        val shouldPause = !resumed || screen != MenuScreen.NONE || editing
+        val shouldPause = !resumed || (screen != MenuScreen.NONE && screen != MenuScreen.WHEEL) || editing
         if (shouldPause) {
             flushPlayTime()
         } else if (activeSessionStartMs == 0L) {
@@ -964,6 +964,7 @@ class EmulatorActivity : BaseActivity(), SensorEventListener {
         onCheats = { startActivity(CheatsActivity.intentFor(this, activeGame().id)) },
         onSettings = { startActivity(Intent(this, SettingsActivity::class.java)) },
         onEditControls = ::startEditing,
+        onToggleControls = { controls.gamepadHidden = !controls.gamepadHidden },
         onQuit = ::finish,
     )
 

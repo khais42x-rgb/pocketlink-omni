@@ -510,7 +510,19 @@ class ControlsView(
                 else -> {
                     val radius = hh * 0.5f
                     rect.set(cx - hw, cy - hh, cx + hw, cy + hh)
+                    val isPill = control == Control.L || control == Control.R || control == Control.SELECT || control == Control.START
+                    if (isPill && !pressed) {
+                        fill.shader = android.graphics.LinearGradient(
+                            rect.left, rect.top, rect.left, rect.bottom,
+                            android.graphics.Color.parseColor("#7B9A9AA0"),
+                            android.graphics.Color.parseColor("#7B68686E"),
+                            android.graphics.Shader.TileMode.CLAMP
+                        )
+                    } else {
+                        fill.shader = null
+                    }
                     canvas.drawRoundRect(rect, radius, radius, fill)
+                    fill.shader = null
                     canvas.drawRoundRect(rect, radius, radius, stroke)
                     label.textSize = hh * 1.0f
                     canvas.drawText(control.label.uppercase(), cx, cy + label.textSize * 0.35f, label)
