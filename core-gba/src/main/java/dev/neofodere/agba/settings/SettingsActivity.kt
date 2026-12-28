@@ -366,13 +366,13 @@ private fun HomePage(versionName: String, colors: SettingsColors, onOpen: (Page)
     )
 
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 5.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         entries.chunked(cols).forEach { rowItems ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(32.dp),
             ) {
                 rowItems.forEach { item ->
                     HomeCategoryTile(
