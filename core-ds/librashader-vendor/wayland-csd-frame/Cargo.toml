@@ -1,0 +1,25 @@
+[dependencies.bitflags]
+version = "2.0"
+
+[dependencies.cursor-icon]
+version = "1.0.0"
+
+[dependencies.wayland-backend]
+default-features = false
+version = "0.3.0"
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Kirill Chibisov <contact@kchibisov.com>"]
+categories = ["gui"]
+description = "Common trait and types for wayland CSD interop"
+edition = "2021"
+keywords = ["windowing", "wayland"]
+license = "MIT"
+name = "wayland-csd-frame"
+readme = "README.md"
+repository = "https://github.com/rust-windowing/wayland-csd-frame"
+rust-version = "1.65.0"
+version = "0.3.0"

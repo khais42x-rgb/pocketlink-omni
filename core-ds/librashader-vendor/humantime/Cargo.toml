@@ -1,0 +1,36 @@
+[dev-dependencies.bencher]
+version = "0.1.5"
+
+[dev-dependencies.chrono]
+version = "0.4"
+
+[dev-dependencies.rand]
+version = "0.9"
+
+[dev-dependencies.time]
+features = ["formatting"]
+version = "0.3"
+
+[features]
+mu = []
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+autobenches = false
+autobins = false
+autoexamples = false
+autolib = false
+autotests = false
+categories = ["date-and-time"]
+description = "A parser and formatter for std::time::{Duration, SystemTime}"
+documentation = "https://docs.rs/humantime"
+edition = "2021"
+homepage = "https://github.com/chronotope/humantime"
+keywords = ["time", "human", "human-friendly", "parser", "duration"]
+license = "MIT OR Apache-2.0"
+name = "humantime"
+readme = "README.md"
+repository = "https://github.com/chronotope/humantime"
+version = "2.3.0"

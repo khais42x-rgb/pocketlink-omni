@@ -1,0 +1,35 @@
+[dependencies.arbitrary]
+optional = true
+version = "1.1.0"
+
+[dependencies.serde]
+default_features = false
+optional = true
+version = "1.0.136"
+
+[dev-dependencies.proptest]
+version = "1.0.0"
+
+[dev-dependencies.serde]
+features = ["derive"]
+version = "1.0.136"
+
+[dev-dependencies.serde_json]
+version = "1.0.79"
+
+[features]
+default = ["std"]
+std = ["serde?/std"]
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Aleksey Kladov <aleksey.kladov@gmail.com>"]
+description = "small-string optimized string type with O(1) clone"
+edition = "2018"
+license = "MIT OR Apache-2.0"
+name = "smol_str"
+readme = "README.md"
+repository = "https://github.com/rust-analyzer/smol_str"
+version = "0.2.2"

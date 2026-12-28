@@ -1,0 +1,75 @@
+[badges.codecov]
+repository = "Smithay/calloop"
+
+[dependencies.async-task]
+optional = true
+version = "4.4.0"
+
+[dependencies.bitflags]
+version = "2.4"
+
+[dependencies.futures-io]
+optional = true
+version = "0.3.5"
+
+[dependencies.log]
+version = "0.4"
+
+[dependencies.pin-utils]
+optional = true
+version = "0.1.0"
+
+[dependencies.polling]
+version = "3.0.0"
+
+[dependencies.rustix]
+default-features = false
+features = ["event", "fs", "pipe", "std"]
+version = "0.38"
+
+[dependencies.slab]
+version = "0.4.8"
+
+[dependencies.thiserror]
+version = "1.0.7"
+
+[dev-dependencies.futures]
+version = "0.3.5"
+
+[dev-dependencies.rustix]
+default-features = false
+features = ["net"]
+version = "0.38"
+
+[features]
+block_on = ["pin-utils"]
+executor = ["async-task"]
+nightly_coverage = []
+signals = ["nix"]
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Elinor Berger <elinor@safaradeg.net>"]
+autotests = false
+description = "A callback-based event loop"
+documentation = "https://docs.rs/calloop/"
+edition = "2018"
+keywords = ["events", "loop", "callback", "eventloop", "unix"]
+license = "MIT"
+name = "calloop"
+readme = "README.md"
+repository = "https://github.com/Smithay/calloop"
+rust-version = "1.63.0"
+version = "0.12.4"
+
+[package.metadata.docs.rs]
+features = ["block_on", "executor", "signals"]
+rustdoc-args = ["--cfg", "docsrs"]
+
+[target."cfg(unix)".dependencies.nix]
+default-features = false
+features = ["signal"]
+optional = true
+version = "0.26"

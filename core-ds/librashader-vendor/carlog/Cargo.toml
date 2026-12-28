@@ -1,0 +1,15 @@
+[dependencies.colored]
+version = "2.0.0"
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Pau Machetti Vallverdú <paumachetti@gmail.com>"]
+description = "Simple, lightweight crate that provides Cargo logging style messages"
+edition = "2021"
+license = "MIT"
+name = "carlog"
+repository = "https://github.com/PauMAVA/carlog"
+resolver = "2"
+version = "0.1.0"

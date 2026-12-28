@@ -1,0 +1,15 @@
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Josef Brandl <mail@josefbrandl.de>"]
+description = """
+Utilities for pinning
+"""
+documentation = "https://docs.rs/pin-utils"
+edition = "2018"
+license = "MIT OR Apache-2.0"
+name = "pin-utils"
+readme = "README.md"
+repository = "https://github.com/rust-lang-nursery/pin-utils"
+version = "0.1.0"

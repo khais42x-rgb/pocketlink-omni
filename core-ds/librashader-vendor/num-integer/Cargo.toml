@@ -1,0 +1,31 @@
+[dependencies.num-traits]
+default-features = false
+features = ["i128"]
+version = "0.2.11"
+
+[features]
+default = ["std"]
+i128 = []
+std = ["num-traits/std"]
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["The Rust Project Developers"]
+categories = ["algorithms", "science", "no-std"]
+description = "Integer traits and functions"
+documentation = "https://docs.rs/num-integer"
+edition = "2018"
+exclude = ["/ci/*", "/.github/*"]
+homepage = "https://github.com/rust-num/num-integer"
+keywords = ["mathematics", "numerics"]
+license = "MIT OR Apache-2.0"
+name = "num-integer"
+readme = "README.md"
+repository = "https://github.com/rust-num/num-integer"
+rust-version = "1.31"
+version = "0.1.46"
+
+[package.metadata.docs.rs]
+features = ["std"]

@@ -1,0 +1,31 @@
+[dependencies.pest]
+version = "2.0"
+
+[dependencies.pest_derive]
+version = "2.0"
+
+[dependencies.serde]
+version = "1.0"
+
+[dev-dependencies.matches]
+version = "0.1.8"
+
+[dev-dependencies.serde_derive]
+version = "1.0"
+
+[dev-dependencies.serde_json]
+version = "1.0"
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Callum Oakley <hello@callumoakley.net>"]
+description = "A Rust JSON5 serializer and deserializer which speaks Serde."
+edition = "2018"
+keywords = ["json5", "parse", "parser", "serde", "json"]
+license = "ISC"
+name = "json5"
+readme = "README.md"
+repository = "https://github.com/callum-oakley/json5-rs"
+version = "0.4.1"

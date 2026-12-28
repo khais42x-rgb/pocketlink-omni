@@ -1,0 +1,41 @@
+[badges.maintenance]
+status = "looking-for-maintainer"
+
+[dependencies.rmp]
+version = "0.8.14"
+
+[dependencies.serde]
+version = "1.0.228"
+
+[dev-dependencies.serde]
+features = ["derive"]
+version = "1.0.228"
+
+[dev-dependencies.serde_bytes]
+version = "0.11.19"
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Evgeny Safronov <division494@gmail.com>"]
+autobenches = false
+autobins = false
+autoexamples = false
+autolib = false
+autotests = false
+categories = ["encoding"]
+description = "Serde support for MessagePack"
+documentation = "https://docs.rs/rmp-serde"
+edition = "2024"
+keywords = ["msgpack", "MessagePack", "serde", "serialization"]
+license = "MIT"
+name = "rmp-serde"
+readme = "README.md"
+repository = "https://github.com/3Hren/msgpack-rust"
+resolver = "2"
+rust-version = "1.85"
+version = "1.3.1"
+
+[package.metadata.release]
+tag-prefix = "{{crate_name}}/"

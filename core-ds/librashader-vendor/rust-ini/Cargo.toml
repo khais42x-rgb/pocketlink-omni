@@ -1,0 +1,29 @@
+[dependencies.cfg-if]
+version = "1.0"
+
+[dependencies.ordered-multimap]
+version = "0.4"
+
+[dependencies.unicase]
+optional = true
+version = "2.6"
+
+[features]
+brackets-in-section-names = []
+case-insensitive = ["unicase"]
+default = []
+inline-comment = []
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Y. T. Chung <zonyitoo@gmail.com>"]
+description = "An Ini configuration file parsing library in Rust"
+documentation = "https://docs.rs/rust-ini/"
+edition = "2018"
+keywords = ["ini", "configuration", "conf", "cfg"]
+license = "MIT"
+name = "rust-ini"
+repository = "https://github.com/zonyitoo/rust-ini"
+version = "0.18.0"

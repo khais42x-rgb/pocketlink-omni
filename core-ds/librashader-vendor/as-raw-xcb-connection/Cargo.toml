@@ -1,0 +1,17 @@
+[dependencies]
+
+[features]
+alloc = []
+default = ["alloc"]
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+description = "Trait to facilitate interoperatibility with libxcb C API"
+edition = "2021"
+keywords = ["xcb", "X11"]
+license = "MIT OR Apache-2.0"
+name = "as-raw-xcb-connection"
+repository = "https://github.com/psychon/as-raw-xcb-connection"
+version = "1.0.1"

@@ -1,0 +1,47 @@
+[dependencies.arrayref]
+version = "0.3.6"
+
+[dependencies.arrayvec]
+default-features = false
+version = "0.7"
+
+[dependencies.bytemuck]
+features = ["aarch64_simd"]
+version = "1.12"
+
+[dependencies.cfg-if]
+version = "1"
+
+[dependencies.log]
+version = "0.4"
+
+[dependencies.png]
+optional = true
+version = "0.17"
+
+[dependencies.tiny-skia-path]
+default-features = false
+version = "0.11.4"
+
+[features]
+default = ["std", "simd", "png-format"]
+no-std-float = ["tiny-skia-path/no-std-float"]
+png-format = ["std", "png"]
+simd = []
+std = ["tiny-skia-path/std"]
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Yevhenii Reizner <razrfalcon@gmail.com>"]
+categories = ["rendering"]
+description = "A tiny Skia subset ported to Rust."
+documentation = "https://docs.rs/tiny-skia/"
+edition = "2018"
+keywords = ["2d", "rendering", "skia"]
+license = "BSD-3-Clause"
+name = "tiny-skia"
+readme = "README.md"
+repository = "https://github.com/RazrFalcon/tiny-skia"
+version = "0.11.4"

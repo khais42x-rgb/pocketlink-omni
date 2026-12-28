@@ -1,0 +1,50 @@
+[dependencies.image]
+default-features = false
+version = "0.25"
+
+[dependencies.itertools]
+version = "0.14"
+
+[dependencies.rayon]
+version = "1.10"
+
+[dependencies.thiserror]
+version = "2.0"
+
+[dev-dependencies.cucumber]
+version = "0.21"
+
+[dev-dependencies.image]
+default-features = false
+features = ["png"]
+version = "0.25"
+
+[dev-dependencies.tokio]
+features = ["macros", "rt-multi-thread", "time"]
+version = "1"
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Christopher Regali <christopher.regali@vdop.org>"]
+autobenches = false
+autobins = false
+autoexamples = false
+autolib = false
+autotests = false
+categories = ["multimedia::images"]
+description = "Image comparison library based upon the image crate. Currently it provides SSIM and RMS for comparing grayscale and rgb images, a cool hybrid compare as well as several grayscale histogram distance metrics. All with a friendly license."
+documentation = "https://docs.rs/image-compare"
+edition = "2021"
+exclude = ["tests/data/*", ".github"]
+homepage = "https://github.com/ChrisRega/image-compare"
+license = "MIT"
+name = "image-compare"
+readme = "README.md"
+repository = "https://github.com/ChrisRega/image-compare"
+version = "0.4.2"
+
+[profile.release-with-debug]
+debug = 2
+inherits = "release"

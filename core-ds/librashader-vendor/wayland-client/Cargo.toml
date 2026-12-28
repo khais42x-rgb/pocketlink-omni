@@ -1,0 +1,51 @@
+[dependencies.bitflags]
+version = "2"
+
+[dependencies.log]
+optional = true
+version = "0.4"
+
+[dependencies.rustix]
+features = ["event"]
+version = "1.0.2"
+
+[dependencies.wayland-backend]
+version = "0.3.12"
+
+[dependencies.wayland-scanner]
+version = "0.31.8"
+
+[dev-dependencies.futures-channel]
+version = "0.3.16"
+
+[dev-dependencies.futures-util]
+version = "0.3"
+
+[dev-dependencies.tempfile]
+version = "3.2"
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Elinor Berger <elinor@safaradeg.net>"]
+autobenches = false
+autobins = false
+autoexamples = false
+autolib = false
+autotests = false
+categories = ["gui", "api-bindings"]
+description = "Bindings to the standard C implementation of the wayland protocol, client side."
+documentation = "https://docs.rs/wayland-client/"
+edition = "2021"
+keywords = ["wayland", "client"]
+license = "MIT"
+name = "wayland-client"
+readme = "README.md"
+repository = "https://github.com/smithay/wayland-rs"
+rust-version = "1.65"
+version = "0.31.12"
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]

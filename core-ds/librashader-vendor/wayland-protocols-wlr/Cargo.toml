@@ -1,0 +1,44 @@
+[dependencies.bitflags]
+version = "2"
+
+[dependencies.wayland-backend]
+version = "0.3.0"
+
+[dependencies.wayland-client]
+optional = true
+version = "0.31.0"
+
+[dependencies.wayland-protocols]
+version = "0.31.0"
+
+[dependencies.wayland-scanner]
+version = "0.31.0"
+
+[dependencies.wayland-server]
+optional = true
+version = "0.31.0"
+
+[features]
+client = ["wayland-client", "wayland-protocols/client"]
+server = ["wayland-server", "wayland-protocols/server"]
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Elinor Berger <elinor@safaradeg.net>"]
+categories = ["gui", "api-bindings"]
+description = "Generated API for the WLR wayland protocol extensions"
+documentation = "https://docs.rs/wayland-protocols-wlr/"
+edition = "2018"
+keywords = ["wayland", "client", "server", "protocol", "extension"]
+license = "MIT"
+name = "wayland-protocols-wlr"
+readme = "README.md"
+repository = "https://github.com/smithay/wayland-rs"
+rust-version = "1.65"
+version = "0.2.0"
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]

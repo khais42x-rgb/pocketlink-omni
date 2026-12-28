@@ -1,0 +1,33 @@
+[dependencies.ttf-parser]
+default-features = false
+version = "0.25.1"
+
+[features]
+apple-layout = ["ttf-parser/apple-layout"]
+default = ["std", "opentype-layout", "apple-layout", "variable-fonts", "glyph-names"]
+glyph-names = ["ttf-parser/glyph-names"]
+gvar-alloc = ["std", "ttf-parser/gvar-alloc"]
+no-std-float = ["ttf-parser/no-std-float"]
+opentype-layout = ["ttf-parser/opentype-layout"]
+std = ["ttf-parser/std"]
+variable-fonts = ["ttf-parser/variable-fonts"]
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Alex Butler <alexheretic@gmail.com>"]
+autobenches = false
+autobins = false
+autoexamples = false
+autolib = false
+autotests = false
+description = "ttf-parser plus support for owned data"
+edition = "2021"
+include = ["README.md", "Cargo.toml", "src/**/*.rs", "LICENSE"]
+keywords = ["ttf", "truetype", "otf", "opentype"]
+license = "Apache-2.0"
+name = "owned_ttf_parser"
+readme = "README.md"
+repository = "https://github.com/alexheretic/owned-ttf-parser"
+version = "0.25.1"

@@ -1,0 +1,27 @@
+[features]
+alloc = []
+default = ["std"]
+std = ["alloc"]
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["The rust-url developers"]
+autobenches = false
+autobins = false
+autoexamples = false
+autolib = false
+autotests = false
+categories = ["no-std"]
+description = "Percent encoding and decoding"
+edition = "2018"
+license = "MIT OR Apache-2.0"
+name = "percent-encoding"
+readme = false
+repository = "https://github.com/servo/rust-url/"
+rust-version = "1.51"
+version = "2.3.2"
+
+[package.metadata.docs.rs]
+rustdoc-args = ["--generate-link-to-definition"]

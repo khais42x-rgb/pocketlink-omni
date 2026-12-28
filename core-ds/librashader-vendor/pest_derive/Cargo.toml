@@ -1,0 +1,36 @@
+[dependencies.pest]
+default-features = false
+version = "2.8.5"
+
+[dependencies.pest_generator]
+default-features = false
+version = "2.8.5"
+
+[features]
+default = ["std"]
+grammar-extras = ["pest_generator/grammar-extras"]
+not-bootstrap-in-src = ["pest_generator/not-bootstrap-in-src"]
+std = ["pest/std", "pest_generator/std"]
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Dragoș Tiselice <dragostiselice@gmail.com>"]
+autobenches = false
+autobins = false
+autoexamples = false
+autolib = false
+autotests = false
+categories = ["parsing"]
+description = "pest's derive macro"
+documentation = "https://docs.rs/pest"
+edition = "2021"
+homepage = "https://pest.rs/"
+keywords = ["pest", "parser", "peg", "grammar"]
+license = "MIT OR Apache-2.0"
+name = "pest_derive"
+readme = "_README.md"
+repository = "https://github.com/pest-parser/pest"
+rust-version = "1.83"
+version = "2.8.5"

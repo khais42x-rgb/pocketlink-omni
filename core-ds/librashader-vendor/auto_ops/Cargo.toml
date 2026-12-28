@@ -1,0 +1,15 @@
+[dependencies]
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Quy Nguyen <quy.d.x.nguyen@gmail.com>"]
+categories = ["rust-patterns", "no_std"]
+description = "Macros for easy operator overloading."
+edition = "2018"
+keywords = ["macro", "operator", "overloading", "impl", "op"]
+license = "MIT"
+name = "auto_ops"
+repository = "https://github.com/carbotaniuman/auto_ops"
+version = "0.3.0"

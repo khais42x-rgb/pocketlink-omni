@@ -1,0 +1,24 @@
+[dependencies.bytemuck]
+version = "1.13"
+
+[dependencies.mach-siegbert-vogt-dxcsa]
+version = "0.1.2"
+
+[dependencies.spirv-to-dxil-sys]
+version = "0.4"
+
+[dependencies.thiserror]
+version = "1.0"
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+description = "Rust bindings to spirv-to-dxil"
+edition = "2021"
+keywords = ["SPIR-V", "DXIL"]
+license = "MIT"
+name = "spirv-to-dxil"
+readme = "README.md"
+repository = "https://github.com/SnowflakePowered/spirv-to-dxil-rs"
+version = "0.4.7"

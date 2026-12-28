@@ -1,0 +1,37 @@
+[dependencies.serde]
+default-features = false
+features = ["derive"]
+optional = true
+version = "1.0.162"
+
+[dev-dependencies.wayland-client]
+version = "0.31.1"
+
+[dev-dependencies.wayland-cursor]
+version = "0.31.0"
+
+[features]
+alloc = []
+default = ["std"]
+std = ["alloc"]
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Kirill Chibisov <contact@kchibisov.com>"]
+autobenches = false
+autobins = false
+autoexamples = false
+autolib = false
+autotests = false
+categories = ["gui"]
+description = "Cross platform cursor icon type"
+edition = "2021"
+keywords = ["windowing", "cursor"]
+license = "MIT OR Apache-2.0 OR Zlib"
+name = "cursor-icon"
+readme = "README.md"
+repository = "https://github.com/rust-windowing/cursor-icon"
+rust-version = "1.65.0"
+version = "1.2.0"

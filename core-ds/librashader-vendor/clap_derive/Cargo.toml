@@ -1,0 +1,43 @@
+[dependencies.heck]
+version = "0.4.0"
+
+[dependencies.proc-macro2]
+version = "1.0.42"
+
+[dependencies.quote]
+version = "1.0.9"
+
+[dependencies.syn]
+features = ["full"]
+version = "2.0.8"
+
+[features]
+debug = []
+default = []
+deprecated = []
+raw-deprecated = ["deprecated"]
+unstable-v5 = ["deprecated"]
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+categories = ["command-line-interface", "development-tools::procedural-macro-helpers"]
+description = "Parse command line argument by defining a struct, derive crate."
+edition = "2021"
+include = ["build.rs", "src/**/*", "Cargo.toml", "LICENSE*", "README.md", "benches/**/*", "examples/**/*"]
+keywords = ["clap", "cli", "parse", "derive", "proc_macro"]
+license = "MIT OR Apache-2.0"
+name = "clap_derive"
+readme = "README.md"
+repository = "https://github.com/clap-rs/clap/tree/master/clap_derive"
+rust-version = "1.64.0"
+version = "4.3.0"
+
+[package.metadata.docs.rs]
+targets = ["x86_64-unknown-linux-gnu"]
+
+[package.metadata.release]
+dependent-version = "upgrade"
+shared-version = true
+tag-name = "v{{version}}"

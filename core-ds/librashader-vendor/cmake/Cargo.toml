@@ -1,0 +1,27 @@
+[dependencies.cc]
+version = "1.2.46"
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Alex Crichton <alex@alexcrichton.com>"]
+autobenches = false
+autobins = false
+autoexamples = false
+autolib = false
+autotests = false
+categories = ["development-tools::build-utils"]
+description = """
+A build dependency for running `cmake` to build a native library
+"""
+documentation = "https://docs.rs/cmake"
+edition = "2021"
+homepage = "https://github.com/rust-lang/cmake-rs"
+keywords = ["build-dependencies"]
+license = "MIT OR Apache-2.0"
+name = "cmake"
+readme = "README.md"
+repository = "https://github.com/rust-lang/cmake-rs"
+rust-version = "1.65"
+version = "0.1.57"

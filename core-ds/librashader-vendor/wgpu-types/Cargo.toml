@@ -1,0 +1,80 @@
+[dependencies.bitflags]
+version = "2.9"
+
+[dependencies.bytemuck]
+features = ["extern_crate_alloc", "min_const_generics", "derive"]
+version = "1.22"
+
+[dependencies.log]
+version = "0.4.21"
+
+[dependencies.serde]
+default-features = false
+features = ["alloc", "derive"]
+optional = true
+version = "1.0.219"
+
+[dev-dependencies.serde]
+default-features = false
+features = ["derive"]
+version = "1.0.219"
+
+[dev-dependencies.serde_json]
+version = "1.0.143"
+
+[features]
+counters = []
+default = ["std"]
+fragile-send-sync-non-atomic-wasm = []
+serde = ["dep:serde", "bitflags/serde"]
+std = ["js-sys?/std", "web-sys?/std"]
+strict_asserts = []
+trace = ["std"]
+web = ["dep:js-sys", "dep:web-sys"]
+
+[lib]
+path = "src/lib.rs"
+
+[lints.clippy]
+alloc_instead_of_core = "warn"
+std_instead_of_alloc = "warn"
+std_instead_of_core = "warn"
+
+[lints.rust.unexpected_cfgs]
+check-cfg = ["cfg(web_sys_unstable_apis)"]
+level = "warn"
+priority = 0
+
+[package]
+authors = ["gfx-rs developers"]
+autobenches = false
+autobins = false
+autoexamples = false
+autolib = false
+autotests = false
+description = "Common types and utilities for wgpu, the cross-platform, safe, pure-rust graphics API"
+edition = "2021"
+homepage = "https://wgpu.rs/"
+keywords = ["graphics"]
+license = "MIT OR Apache-2.0"
+name = "wgpu-types"
+readme = false
+repository = "https://github.com/gfx-rs/wgpu"
+rust-version = "1.82.0"
+version = "28.0.0"
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+targets = ["x86_64-unknown-linux-gnu", "x86_64-apple-darwin", "x86_64-pc-windows-msvc", "wasm32-unknown-unknown"]
+
+[target.'cfg(target_arch = "wasm32")'.dependencies.js-sys]
+default-features = false
+optional = true
+version = "0.3.77"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies.web-sys]
+default-features = false
+features = ["ImageBitmap", "ImageData", "HtmlImageElement", "HtmlVideoElement", "HtmlCanvasElement", "OffscreenCanvas", "VideoFrame"]
+optional = true
+version = "0.3.77"

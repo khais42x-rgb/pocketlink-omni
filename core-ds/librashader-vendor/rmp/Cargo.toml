@@ -1,0 +1,39 @@
+[badges.maintenance]
+status = "looking-for-maintainer"
+
+[dependencies.num-traits]
+default-features = false
+version = "0.2.19"
+
+[dev-dependencies.quickcheck]
+version = "1.0.3"
+
+[features]
+default = ["std"]
+std = ["num-traits/std"]
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Evgeny Safronov <division494@gmail.com>", "Kornel <kornel@geekhood.net>"]
+autobenches = false
+autobins = false
+autoexamples = false
+autolib = false
+autotests = false
+categories = ["encoding"]
+description = "Pure Rust MessagePack serialization implementation"
+documentation = "https://docs.rs/rmp"
+edition = "2024"
+keywords = ["msgpack", "MessagePack"]
+license = "MIT"
+name = "rmp"
+readme = "README.md"
+repository = "https://github.com/3Hren/msgpack-rust"
+resolver = "2"
+rust-version = "1.85"
+version = "0.8.15"
+
+[package.metadata.release]
+tag-prefix = "{{crate_name}}/"

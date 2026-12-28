@@ -1,0 +1,17 @@
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["OpenByte <development.openbyte@gmail.com>"]
+categories = ["development-tools::build-utils"]
+description = "A crate that provides programmatic access to information about the current build target."
+documentation = "https://docs.rs/build-target"
+edition = "2021"
+homepage = "https://github.com/OpenByteDev/build-target"
+keywords = ["build", "target", "env", "utils"]
+license = "MIT"
+name = "build-target"
+readme = "README.md"
+repository = "https://github.com/OpenByteDev/build-target"
+resolver = "2"
+version = "0.4.0"

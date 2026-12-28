@@ -1,0 +1,41 @@
+[badges.maintenance]
+status = "actively-developed"
+
+[dependencies.anyhow]
+version = "1.0"
+
+[dependencies.bytemuck]
+version = "1.14"
+
+[dependencies.fnv]
+version = "1.0.7"
+
+[dependencies.half]
+features = ["num-traits"]
+version = "2.3"
+
+[dependencies.num-traits]
+version = "0.2"
+
+[dependencies.ordered-float]
+version = "4.2"
+
+[dependencies.spirv]
+version = "0.3"
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["PENGUINLIONG <admin@penguinliong.moe>"]
+categories = ["graphics"]
+description = "spq core feature implementation, a light weight SPIR-V query utility for graphics."
+documentation = "https://docs.rs/spq-core"
+edition = "2018"
+homepage = "https://github.com/PENGUINLIONG/spq-rs"
+keywords = ["spirv", "vulkan", "opengl", "opencl"]
+license = "MIT OR Apache-2.0"
+name = "spq-core"
+readme = "README.md"
+repository = "https://github.com/PENGUINLIONG/spq-rs"
+version = "1.0.6"

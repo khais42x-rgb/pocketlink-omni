@@ -1,0 +1,47 @@
+[dependencies.bitflags]
+default-features = false
+version = "2.6"
+
+[dependencies.gpu-descriptor-types]
+version = "0.2"
+
+[dependencies.hashbrown]
+default-features = false
+features = ["default-hasher"]
+version = "0.15"
+
+[dependencies.serde]
+default-features = false
+features = ["derive"]
+optional = true
+version = "1.0"
+
+[dependencies.tracing]
+default-features = false
+optional = true
+version = "0.1"
+
+[features]
+default = ["std"]
+std = []
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Zakarum <zakarumych@ya.ru>"]
+autobenches = false
+autobins = false
+autoexamples = false
+autolib = false
+autotests = false
+description = "Implementation agnostic descriptor allocator for Vulkan like APIs"
+documentation = "https://docs.rs/gpu-descriptor"
+edition = "2018"
+homepage = "https://github.com/zakarumych/gpu-descriptor"
+keywords = ["gpu", "vulkan", "no-std"]
+license = "MIT OR Apache-2.0"
+name = "gpu-descriptor"
+readme = "README.md"
+repository = "https://github.com/zakarumych/gpu-descriptor"
+version = "0.3.2"

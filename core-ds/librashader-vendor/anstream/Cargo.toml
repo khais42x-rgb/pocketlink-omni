@@ -1,0 +1,97 @@
+[dependencies.anstyle]
+version = "1.0.0"
+
+[dependencies.anstyle-parse]
+version = "0.2.0"
+
+[dependencies.anstyle-query]
+optional = true
+version = "1.0.0"
+
+[dependencies.colorchoice]
+optional = true
+version = "1.0.0"
+
+[dependencies.is-terminal]
+optional = true
+version = "0.4.4"
+
+[dependencies.utf8parse]
+version = "0.2.1"
+
+[dev-dependencies.criterion]
+version = "0.4.0"
+
+[dev-dependencies.owo-colors]
+version = "3.5.0"
+
+[dev-dependencies.proptest]
+version = "1.1.0"
+
+[dev-dependencies.strip-ansi-escapes]
+version = "0.1.1"
+
+[features]
+auto = ["dep:anstyle-query", "dep:colorchoice", "dep:is-terminal"]
+default = ["auto", "wincon"]
+wincon = ["dep:anstyle-wincon"]
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+categories = ["command-line-interface"]
+description = "A simple cross platform library for writing colored text to a terminal."
+edition = "2021"
+homepage = "https://github.com/rust-cli/anstyle"
+include = ["build.rs", "src/**/*", "Cargo.toml", "Cargo.lock", "LICENSE*", "README.md", "benches/**/*", "examples/**/*"]
+keywords = ["ansi", "terminal", "color", "strip", "wincon"]
+license = "MIT OR Apache-2.0"
+name = "anstream"
+readme = "README.md"
+repository = "https://github.com/rust-cli/anstyle.git"
+rust-version = "1.64.0"
+version = "0.3.2"
+
+[package.metadata.docs.rs]
+cargo-args = ["-Zunstable-options", "-Zrustdoc-scrape-examples"]
+rustdoc-args = ["--cfg", "docsrs"]
+
+[[package.metadata.release.pre-release-replacements]]
+file = "CHANGELOG.md"
+min = 1
+replace = "{{version}}"
+search = "Unreleased"
+
+[[package.metadata.release.pre-release-replacements]]
+exactly = 1
+file = "CHANGELOG.md"
+replace = "...{{tag_name}}"
+search = '\.\.\.HEAD'
+
+[[package.metadata.release.pre-release-replacements]]
+file = "CHANGELOG.md"
+min = 1
+replace = "{{date}}"
+search = "ReleaseDate"
+
+[[package.metadata.release.pre-release-replacements]]
+exactly = 1
+file = "CHANGELOG.md"
+replace = """
+<!-- next-header -->
+## [Unreleased] - ReleaseDate
+"""
+search = "<!-- next-header -->"
+
+[[package.metadata.release.pre-release-replacements]]
+exactly = 1
+file = "CHANGELOG.md"
+replace = """
+<!-- next-url -->
+[Unreleased]: https://github.com/rust-cli/anstyle/compare/{{tag_name}}...HEAD"""
+search = "<!-- next-url -->"
+
+[target."cfg(windows)".dependencies.anstyle-wincon]
+optional = true
+version = "1.0.1"

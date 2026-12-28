@@ -1,0 +1,21 @@
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Samuele Esposito"]
+autobenches = false
+autobins = false
+autoexamples = false
+autolib = false
+autotests = false
+categories = ["gui"]
+description = "A library for loading XCursor themes"
+documentation = "https://docs.rs/xcursor"
+edition = "2018"
+include = ["**/*.rs", "Cargo.toml", "LICENSE", "README.md"]
+keywords = ["themes", "cursor", "x-cursor", "load", "parser"]
+license = "MIT"
+name = "xcursor"
+readme = "README.md"
+repository = "https://github.com/esposm03/xcursor-rs"
+version = "0.3.10"

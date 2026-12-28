@@ -1,0 +1,48 @@
+[dependencies.num-bigint]
+default-features = false
+optional = true
+version = "0.4.0"
+
+[dependencies.num-integer]
+default-features = false
+features = ["i128"]
+version = "0.1.42"
+
+[dependencies.num-traits]
+default-features = false
+features = ["i128"]
+version = "0.2.18"
+
+[dependencies.serde]
+default-features = false
+optional = true
+version = "1.0.0"
+
+[features]
+default = ["num-bigint", "std"]
+num-bigint = ["dep:num-bigint"]
+num-bigint-std = ["num-bigint/std"]
+serde = ["dep:serde"]
+std = ["num-bigint?/std", "num-integer/std", "num-traits/std"]
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["The Rust Project Developers"]
+categories = ["algorithms", "data-structures", "science", "no-std"]
+description = "Rational numbers implementation for Rust"
+documentation = "https://docs.rs/num-rational"
+edition = "2021"
+exclude = ["/ci/*", "/.github/*"]
+homepage = "https://github.com/rust-num/num-rational"
+keywords = ["mathematics", "numerics", "fractions"]
+license = "MIT OR Apache-2.0"
+name = "num-rational"
+readme = "README.md"
+repository = "https://github.com/rust-num/num-rational"
+rust-version = "1.60"
+version = "0.4.2"
+
+[package.metadata.docs.rs]
+features = ["std", "num-bigint-std", "serde"]

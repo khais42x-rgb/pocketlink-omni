@@ -1,0 +1,120 @@
+[build-dependencies.pkg-config]
+optional = true
+version = "0.3"
+
+[dependencies.bitflags]
+version = "2.4"
+
+[dependencies.bytemuck]
+optional = true
+version = "1.13.0"
+
+[dependencies.calloop]
+optional = true
+version = "0.12.1"
+
+[dependencies.calloop-wayland-source]
+optional = true
+version = "0.2.0"
+
+[dependencies.cursor-icon]
+version = "1.1.0"
+
+[dependencies.libc]
+version = "0.2.148"
+
+[dependencies.log]
+version = "0.4"
+
+[dependencies.memmap2]
+version = "0.9.0"
+
+[dependencies.rustix]
+features = ["fs", "pipe", "shm"]
+version = "0.38.15"
+
+[dependencies.thiserror]
+version = "1.0.30"
+
+[dependencies.wayland-backend]
+version = "0.3.0"
+
+[dependencies.wayland-client]
+version = "0.31.1"
+
+[dependencies.wayland-csd-frame]
+version = "0.3.0"
+
+[dependencies.wayland-cursor]
+version = "0.31.0"
+
+[dependencies.wayland-protocols]
+features = ["client", "staging", "unstable"]
+version = "0.31.0"
+
+[dependencies.wayland-protocols-wlr]
+features = ["client"]
+version = "0.2.0"
+
+[dependencies.wayland-scanner]
+version = "0.31.0"
+
+[dependencies.xkbcommon]
+features = ["wayland"]
+optional = true
+version = "0.7.0"
+
+[dependencies.xkeysym]
+version = "0.2.0"
+
+[dev-dependencies.bytemuck]
+version = "1.13.0"
+
+[dev-dependencies.drm-fourcc]
+version = "2.2.0"
+
+[dev-dependencies.env_logger]
+version = "0.10"
+
+[dev-dependencies.font-kit]
+version = "0.11.0"
+
+[dev-dependencies.image]
+version = "0.24"
+
+[dev-dependencies.pollster]
+version = "0.3.0"
+
+[dev-dependencies.raqote]
+version = "0.8.2"
+
+[dev-dependencies.raw-window-handle]
+version = "0.5.2"
+
+[dev-dependencies.wgpu]
+version = "0.17.1"
+
+[features]
+calloop = ["dep:calloop", "calloop-wayland-source"]
+default = ["calloop", "xkbcommon"]
+xkbcommon = ["dep:xkbcommon", "bytemuck", "pkg-config", "xkeysym/bytemuck"]
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Elinor Berger <elinor@safaradeg.net>", "i509VCB <mail@i509.me>", "Ashley Wulber <ashley@system76.com>"]
+categories = ["gui"]
+description = "Toolkit for making client wayland applications."
+documentation = "https://smithay.github.io/client-toolkit"
+edition = "2021"
+keywords = ["wayland", "client"]
+license = "MIT"
+name = "smithay-client-toolkit"
+readme = "README.md"
+repository = "https://github.com/smithay/client-toolkit"
+version = "0.18.1"
+
+[package.metadata.docs.rs]
+features = ["calloop", "xkbcommon"]
+rustdoc-args = ["--cfg", "docsrs"]

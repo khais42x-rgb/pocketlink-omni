@@ -1,0 +1,19 @@
+[build-dependencies.cmake]
+version = "0.1"
+
+[features]
+wayland = []
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Camilla Berglund <elmindreda@elmindreda.org>"]
+description = "An Open Source, multi-platform library for creating windows with OpenGL contexts and receiving input and events"
+documentation = "http://www.glfw.org/documentation.html"
+homepage = "http://www.glfw.org/"
+license = "Zlib"
+name = "glfw-sys"
+readme = "README.md"
+repository = "https://github.com/PistonDevelopers/glfw-sys"
+version = "5.0.0+3.3.9"

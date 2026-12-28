@@ -1,0 +1,29 @@
+[features]
+dx12 = ["wgpu-hal/dx12"]
+gles = ["wgpu-hal/gles"]
+renderdoc = ["wgpu-hal/renderdoc"]
+vulkan = ["wgpu-hal/vulkan"]
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["gfx-rs developers"]
+autobenches = false
+autobins = false
+autoexamples = false
+autolib = false
+autotests = false
+description = "Feature unification helper crate for the Windows/Linux/Android platforms"
+edition = "2021"
+homepage = "https://wgpu.rs/"
+keywords = ["graphics"]
+license = "MIT OR Apache-2.0"
+name = "wgpu-core-deps-windows-linux-android"
+readme = "README.md"
+repository = "https://github.com/gfx-rs/wgpu"
+rust-version = "1.76"
+version = "28.0.0"
+
+[target.'cfg(any(windows, target_os = "linux", target_os = "android", target_os = "freebsd"))'.dependencies.wgpu-hal]
+version = "28.0.0"

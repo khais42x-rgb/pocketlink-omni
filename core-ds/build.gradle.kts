@@ -184,10 +184,10 @@ val checkVulkanSpirv by tasks.registering(Exec::class) {
 val librashaderRepoUrl = "https://github.com/SnowflakePowered/librashader.git"
 val librashaderPinnedRevision = "76462c030b75c4f2d56e5386c3d4d7d1128318b8"
 val librashaderCargoFeatures = "runtime-opengl,runtime-vulkan,stable"
-val librashaderPatchDir = layout.projectDirectory.dir("librashader-patches")
-val librashaderSourceDir = layout.buildDirectory.dir("librashader/src")
+val librashaderSourceDir = layout.projectDirectory.dir("librashader-src")
+val librashaderVendorDir = layout.projectDirectory.dir("librashader-vendor")
 val librashaderOutputDir = layout.buildDirectory.dir("generated/librashader")
-val librashaderSourceRevisionFile = librashaderSourceDir.map { it.file(".melonds-librashader-revision") }
+val librashaderSourceRevisionFile = librashaderSourceDir.file(".pocketlink-librashader-revision")
 val librashaderRevisionFile = librashaderOutputDir.map { it.file("REVISION") }
 val librashaderAbiTargets = listOf(
     LibrashaderAbiTarget(
@@ -302,39 +302,27 @@ fun rustTargetEnvKey(rustTarget: String): String {
 
 val prepareLibrashaderSource by tasks.registering {
     group = "build"
-    description = "Checks out the pinned librashader source revision."
+    description = "Verifies the vendored librashader source tree."
 
-    inputs.property("librashaderRepoUrl", librashaderRepoUrl)
     inputs.property("librashaderPinnedRevision", librashaderPinnedRevision)
-    inputs.dir(librashaderPatchDir)
+    inputs.file(librashaderSourceRevisionFile)
+    inputs.file(librashaderSourceDir.file("Cargo.lock"))
+    inputs.dir(librashaderVendorDir)
     outputs.file(librashaderSourceRevisionFile)
 
     doLast {
-        val git = resolveBuildTool("git")
-        resolveBuildTool("cargo")
-        resolveBuildTool("rustup")
-
-        val sourceDir = librashaderSourceDir.get().asFile
-        if (!sourceDir.resolve(".git").isDirectory) {
-            if (sourceDir.exists()) {
-                sourceDir.deleteRecursively()
-            }
-            runBuildCommand(listOf(git, "clone", librashaderRepoUrl, sourceDir.absolutePath))
+        val revFile = librashaderSourceRevisionFile.asFile
+        check(revFile.exists() && revFile.readText().trim() == librashaderPinnedRevision) {
+            "Vendored librashader revision mismatch or file missing: expected $librashaderPinnedRevision"
         }
-
-        runBuildCommand(listOf(git, "-C", sourceDir.absolutePath, "fetch", "--depth=1", "origin", librashaderPinnedRevision))
-        runBuildCommand(listOf(git, "-C", sourceDir.absolutePath, "checkout", "--force", "--detach", librashaderPinnedRevision))
-
-        val patches = librashaderPatchDir.asFile
-            .listFiles { file -> file.isFile && file.name.endsWith(".patch") }
-            ?.sortedBy { it.name }
-            .orEmpty()
-        patches.forEach { patch ->
-            logger.lifecycle("Applying librashader patch ${patch.name}")
-            runBuildCommand(listOf(git, "-C", sourceDir.absolutePath, "apply", patch.absolutePath))
+        val lockFile = librashaderSourceDir.file("Cargo.lock").asFile
+        check(lockFile.exists()) {
+            "Cargo.lock missing in ${librashaderSourceDir.asFile.absolutePath}"
         }
-
-        librashaderSourceRevisionFile.get().asFile.writeText("${librashaderPinnedRevision}\n")
+        val vendorDir = librashaderVendorDir.asFile
+        check(vendorDir.isDirectory) {
+            "librashader-vendor directory missing at ${vendorDir.absolutePath}"
+        }
     }
 }
 
@@ -343,8 +331,8 @@ val copyLibrashaderHeaders by tasks.registering(Copy::class) {
     description = "Copies generated librashader C API headers."
     dependsOn(prepareLibrashaderSource)
 
-    from(librashaderSourceDir.map { it.file("include/librashader.h") })
-    from(librashaderSourceDir.map { it.file("include/librashader_ld.h") })
+    from(librashaderSourceDir.file("include/librashader.h"))
+    from(librashaderSourceDir.file("include/librashader_ld.h"))
     into(librashaderOutputDir.map { it.dir("include") })
 }
 
@@ -367,7 +355,14 @@ val copyLibrashaderAbiArtifacts = librashaderAbiTargets.map { abiTarget ->
     val installRustTarget = tasks.register<Exec>("installLibrashader${capitalizedAbi}RustTarget") {
         group = "build"
         description = "Installs Rust target ${abiTarget.rustTarget} for librashader."
-        dependsOn(prepareLibrashaderSource)
+
+        onlyIf {
+            val installedTargets = providers.exec {
+                commandLine(resolveBuildTool("rustup"), "target", "list", "--installed")
+                environment("PATH", augmentedLibrashaderPath())
+            }.standardOutput.asText.get()
+            !installedTargets.contains(abiTarget.rustTarget)
+        }
 
         commandLine(resolveBuildTool("rustup"), "target", "add", abiTarget.rustTarget)
         environment("PATH", augmentedLibrashaderPath())
@@ -390,16 +385,17 @@ val copyLibrashaderAbiArtifacts = librashaderAbiTargets.map { abiTarget ->
 
         inputs.property("librashaderPinnedRevision", librashaderPinnedRevision)
         inputs.property("librashaderCargoFeatures", librashaderCargoFeatures)
-        inputs.dir(librashaderPatchDir)
-        outputs.file(librashaderSourceDir.map {
-            it.file("target/${abiTarget.rustTarget}/optimized/liblibrashader_capi.so")
-        })
+        inputs.dir(librashaderVendorDir)
+        inputs.file(librashaderSourceDir.file("Cargo.lock"))
+        outputs.file(librashaderSourceDir.file("target/${abiTarget.rustTarget}/optimized/liblibrashader_capi.so"))
 
-        workingDir = librashaderSourceDir.get().asFile
+        workingDir = librashaderSourceDir.asFile
         commandLine(
             resolveBuildTool("cargo"),
             "+stable",
             "build",
+            "--offline",
+            "--locked",
             "--package",
             "librashader-capi",
             "--profile",
@@ -433,9 +429,7 @@ val copyLibrashaderAbiArtifacts = librashaderAbiTargets.map { abiTarget ->
         val hostTag = androidNdkHostTag()
         val ndkHome = resolveAndroidNdkHome()
 
-        from(librashaderSourceDir.map {
-            it.file("target/${abiTarget.rustTarget}/optimized/liblibrashader_capi.so")
-        }) {
+        from(librashaderSourceDir.file("target/${abiTarget.rustTarget}/optimized/liblibrashader_capi.so")) {
             rename { "liblibrashader.so" }
         }
         from(

@@ -1,0 +1,18 @@
+[dependencies.bitflags]
+default-features = false
+version = "2.4"
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Zakarum <zakarumych@ya.ru>"]
+description = "Core types of gpu-descriptor crate"
+documentation = "https://docs.rs/gpu-descriptor-types"
+edition = "2018"
+homepage = "https://github.com/zakarumych/gpu-descriptor"
+keywords = ["gpu", "vulkan", "allocation", "no-std"]
+license = "MIT OR Apache-2.0"
+name = "gpu-descriptor-types"
+repository = "https://github.com/zakarumych/gpu-descriptor"
+version = "0.2.0"

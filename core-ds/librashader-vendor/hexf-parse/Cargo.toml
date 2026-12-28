@@ -1,0 +1,13 @@
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Kang Seonghoon <public+rust@mearie.org>"]
+description = "Parses hexadecimal floats (see also hexf)"
+documentation = "https://docs.rs/hexf-parse/"
+edition = "2018"
+homepage = "https://github.com/lifthrasiir/hexf"
+license = "CC0-1.0"
+name = "hexf-parse"
+repository = "https://github.com/lifthrasiir/hexf"
+version = "0.2.1"

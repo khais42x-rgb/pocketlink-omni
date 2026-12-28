@@ -1,0 +1,24 @@
+[features]
+default = []
+nightly = []
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Joe Wilm <joe@jwilm.com>", "Christian Duerr <contact@christianduerr.com>"]
+autobenches = false
+autobins = false
+autoexamples = false
+autotests = false
+categories = ["parsing", "no-std"]
+description = "Table-driven UTF-8 parser"
+documentation = "https://docs.rs/utf8parse/"
+edition = "2018"
+keywords = ["utf8", "parse", "table"]
+license = "Apache-2.0 OR MIT"
+name = "utf8parse"
+readme = false
+repository = "https://github.com/alacritty/vte"
+resolver = "2"
+version = "0.2.2"

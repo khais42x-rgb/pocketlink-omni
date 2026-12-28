@@ -1,0 +1,34 @@
+[dependencies.arrayref]
+version = "0.3.6"
+
+[dependencies.bytemuck]
+version = "1.4"
+
+[dependencies.libm]
+optional = true
+version = "0.2.1"
+
+[dependencies.strict-num]
+default-features = false
+version = "0.1"
+
+[features]
+default = ["std"]
+no-std-float = ["libm"]
+std = []
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Yevhenii Reizner <razrfalcon@gmail.com>"]
+categories = ["graphics"]
+description = "A tiny-skia Bezier path implementation"
+documentation = "https://docs.rs/tiny-skia-path/"
+edition = "2018"
+keywords = ["graphics", "bezier", "path", "dash", "stroke"]
+license = "BSD-3-Clause"
+name = "tiny-skia-path"
+readme = "README.md"
+repository = "https://github.com/RazrFalcon/tiny-skia/tree/master/path"
+version = "0.11.4"

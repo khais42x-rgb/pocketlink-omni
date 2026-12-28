@@ -1,0 +1,43 @@
+[dependencies.ab_glyph]
+optional = true
+version = "0.2.17"
+
+[dependencies.crossfont]
+optional = true
+version = "0.8.0"
+
+[dependencies.log]
+version = "0.4"
+
+[dependencies.memmap2]
+optional = true
+version = "0.9.0"
+
+[dependencies.smithay-client-toolkit]
+default_features = false
+version = "0.18.0"
+
+[dependencies.tiny-skia]
+default-features = false
+features = ["std", "simd"]
+version = "0.11"
+
+[features]
+ab_glyph = ["dep:ab_glyph", "memmap2"]
+crossfont = ["dep:crossfont"]
+default = ["ab_glyph"]
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Poly <marynczak.bartlomiej@gmail.com>"]
+description = "Adwaita-like SCTK Frame"
+documentation = "https://docs.rs/sctk-adwaita"
+edition = "2021"
+keywords = ["sctk"]
+license = "MIT"
+name = "sctk-adwaita"
+readme = "README.md"
+repository = "https://github.com/PolyMeilex/sctk-adwaita"
+version = "0.8.3"

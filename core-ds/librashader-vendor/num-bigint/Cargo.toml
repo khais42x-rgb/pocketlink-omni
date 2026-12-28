@@ -1,0 +1,60 @@
+[dependencies.arbitrary]
+default-features = false
+optional = true
+version = "1"
+
+[dependencies.num-integer]
+default-features = false
+features = ["i128"]
+version = "0.1.46"
+
+[dependencies.num-traits]
+default-features = false
+features = ["i128"]
+version = "0.2.18"
+
+[dependencies.quickcheck]
+default-features = false
+optional = true
+version = "1"
+
+[dependencies.rand]
+default-features = false
+optional = true
+version = "0.8"
+
+[dependencies.serde]
+default-features = false
+optional = true
+version = "1.0"
+
+[features]
+arbitrary = ["dep:arbitrary"]
+default = ["std"]
+quickcheck = ["dep:quickcheck"]
+rand = ["dep:rand"]
+serde = ["dep:serde"]
+std = ["num-integer/std", "num-traits/std"]
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["The Rust Project Developers"]
+categories = ["algorithms", "data-structures", "science"]
+description = "Big integer implementation for Rust"
+documentation = "https://docs.rs/num-bigint"
+edition = "2021"
+exclude = ["/ci/*", "/.github/*"]
+homepage = "https://github.com/rust-num/num-bigint"
+keywords = ["mathematics", "numerics", "bignum"]
+license = "MIT OR Apache-2.0"
+name = "num-bigint"
+readme = "README.md"
+repository = "https://github.com/rust-num/num-bigint"
+rust-version = "1.60"
+version = "0.4.6"
+
+[package.metadata.docs.rs]
+features = ["std", "serde", "rand", "quickcheck", "arbitrary"]
+rustdoc-args = ["--cfg", "docsrs"]

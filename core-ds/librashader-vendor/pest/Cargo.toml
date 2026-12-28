@@ -1,0 +1,58 @@
+[dependencies.memchr]
+optional = true
+version = "2"
+
+[dependencies.miette]
+features = ["fancy"]
+optional = true
+version = "7.2.0"
+
+[dependencies.serde]
+optional = true
+version = "1.0.145"
+
+[dependencies.serde_json]
+optional = true
+version = "1.0.85"
+
+[dependencies.ucd-trie]
+default-features = false
+version = "0.1.5"
+
+[dev-dependencies.criterion]
+features = ["html_reports"]
+version = "0.5.1"
+
+[dev-dependencies.miette]
+features = ["fancy"]
+version = "7.2.0"
+
+[features]
+const_prec_climber = []
+default = ["std", "memchr"]
+miette-error = ["std", "pretty-print", "dep:miette"]
+pretty-print = ["dep:serde", "dep:serde_json"]
+std = ["ucd-trie/std"]
+
+[lib]
+path = "src/lib.rs"
+
+[package]
+authors = ["Dragoș Tiselice <dragostiselice@gmail.com>"]
+autobenches = false
+autobins = false
+autoexamples = false
+autolib = false
+autotests = false
+categories = ["parsing"]
+description = "The Elegant Parser"
+documentation = "https://docs.rs/pest"
+edition = "2021"
+homepage = "https://pest.rs/"
+keywords = ["pest", "parser", "peg", "grammar"]
+license = "MIT OR Apache-2.0"
+name = "pest"
+readme = "_README.md"
+repository = "https://github.com/pest-parser/pest"
+rust-version = "1.83"
+version = "2.8.5"
