@@ -54,6 +54,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -151,13 +152,13 @@ fun LibraryScreen(
 
     val colors = if (darkTheme) com.khais42x.pocketlink.omni.ui.DarkWatermelonColors else com.khais42x.pocketlink.omni.ui.LightWatermelonColors
 
-    var showFolders by remember { mutableStateOf(false) }
-    var overflowOpen by remember { mutableStateOf(false) }
-    var searchOpen by remember { mutableStateOf(false) }
-    var searchQuery by remember { mutableStateOf("") }
-    var selectedFilter by remember { mutableStateOf(OmniFilter.ALL) }
-    var sortMode by remember { mutableStateOf(OmniSortMode.ALPHA) }
-    var favoritesRevision by remember { mutableIntStateOf(0) }
+    var showFolders by rememberSaveable { mutableStateOf(false) }
+    var overflowOpen by rememberSaveable { mutableStateOf(false) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var selectedFilter by rememberSaveable { mutableStateOf(OmniFilter.ALL) }
+    var sortMode by rememberSaveable { mutableStateOf(OmniSortMode.ALPHA) }
+    var favoritesRevision by rememberSaveable { mutableIntStateOf(0) }
 
     var selectedActionEntry by remember { mutableStateOf<RomEntry?>(null) }
     var selectedActionGame by remember { mutableStateOf<Game?>(null) }

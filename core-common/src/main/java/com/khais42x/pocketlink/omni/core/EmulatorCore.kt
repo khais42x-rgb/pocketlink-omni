@@ -49,6 +49,7 @@ data class MultiplayerRequest(
     val rom: Uri,
     val displayName: String,
     val mode: String,
+    val profileName: String? = null,
     val joinCode: String? = null,
     val host: String? = null,
     val port: Int? = null,
