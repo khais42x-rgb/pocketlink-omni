@@ -227,18 +227,32 @@ fun MultiplayerScreen(
                 onOnlineDone = { go(MultiplayerPage.LOBBY) },
                 onBack = actions.exit,
             )
-            MultiplayerPage.CREATE -> LaunchedEffect(localRom, localRoms.isNotEmpty()) {
-                if (localCreate && initialRomUri != null && localRoms.isEmpty()) return@LaunchedEffect
-                val open = {
-                    val play = if (localCreate && localRom != null) MultiplayerRoom.Play.ROM else MultiplayerRoom.Play.CROSS_TITLE
-                    val rom = if (localCreate) localRom else null
-                    viewModel.host(play, rom, 8, true) { ok ->
-                        if (ok) go(MultiplayerPage.LOBBY) else go(MultiplayerPage.HUB)
+            MultiplayerPage.CREATE -> {
+                BackHandler { go(MultiplayerPage.HUB) }
+                LaunchedEffect(Unit) {
+                    delay(PENDING_JOIN_MS)
+                    if (page == MultiplayerPage.CREATE) go(MultiplayerPage.HUB)
+                }
+                LaunchedEffect(localRom, localRoms.isNotEmpty()) {
+                    if (localCreate && initialRomUri != null && localRoms.isEmpty()) return@LaunchedEffect
+                    val open = {
+                        val play = if (localCreate && localRom != null) MultiplayerRoom.Play.ROM else MultiplayerRoom.Play.CROSS_TITLE
+                        val rom = if (localCreate) localRom else null
+                        viewModel.host(play, rom, 8, true) { ok ->
+                            if (ok) go(MultiplayerPage.LOBBY) else go(MultiplayerPage.HUB)
+                        }
+                    }
+                    if (viewModel.directSupported && !viewModel.directPermitted()) {
+                        actions.requestPermission { if (viewModel.directPermitted()) open() else viewModel.permissionDenied() }
+                    } else open()
+                }
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Pulse()
+                        Spacer(Modifier.height(12.dp))
+                        Text(stringResource(R.string.mp_waiting), color = watermelon.text2, fontSize = 15.sp, lineHeight = 21.sp)
                     }
                 }
-                if (viewModel.directSupported && !viewModel.directPermitted()) {
-                    actions.requestPermission { if (viewModel.directPermitted()) open() else viewModel.permissionDenied() }
-                } else open()
             }
             MultiplayerPage.EDIT -> MultiplayerCreate(
                 viewModel = viewModel,
