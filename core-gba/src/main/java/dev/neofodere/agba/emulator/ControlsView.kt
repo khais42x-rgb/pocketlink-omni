@@ -494,7 +494,7 @@ class ControlsView(
             val (hw, hh) = halfSize(control, placement.scale)
             val pressed = isPressed(control)
             fill.color = if (pressed) PRESSED_COLOR else IDLE_COLOR
-            fill.alpha = ((if (pressed) 0.75f else 0.48f) * opacity * dim * 255).toInt()
+            fill.alpha = ((if (pressed) 0.75f else 0.502f) * opacity * dim * 255).toInt()
             stroke.color = STROKE_COLOR
             stroke.alpha = (opacity * dim * 255).toInt()
             label.color = LABEL_COLOR
@@ -516,12 +516,12 @@ class ControlsView(
                         fill.alpha = (opacity * dim * 255).toInt()
                         fill.shader = android.graphics.LinearGradient(
                             rect.left, rect.top, rect.left, rect.bottom,
-                            android.graphics.Color.parseColor("#7B9A9AA0"),
-                            android.graphics.Color.parseColor("#7B68686E"),
+                            android.graphics.Color.parseColor("#999A9AA0"),
+                            android.graphics.Color.parseColor("#9968686E"),
                             android.graphics.Shader.TileMode.CLAMP
                         )
                     } else {
-                        fill.alpha = ((if (pressed) 0.75f else 0.48f) * opacity * dim * 255).toInt()
+                        fill.alpha = ((if (pressed) 0.75f else 0.502f) * opacity * dim * 255).toInt()
                         fill.shader = null
                     }
                     canvas.drawRoundRect(rect, radius, radius, fill)
@@ -614,7 +614,7 @@ class ControlsView(
         }
         val active = stickActive && pressedKeys and (Keys.UP or Keys.DOWN or Keys.LEFT or Keys.RIGHT) != 0
         fill.color = PRESSED_COLOR
-        fill.alpha = ((if (active) 0.75f else 0.48f) * opacity * 255).toInt()
+        fill.alpha = ((if (active) 0.75f else 0.502f) * opacity * 255).toInt()
         canvas.drawCircle(kx, ky, knob, fill)
         canvas.drawCircle(kx, ky, knob, stroke)
     }

@@ -170,7 +170,7 @@ class Settings(context: Context) {
         set(value) = putBool("touch_controls", value)
 
     var controlsOpacity: Int
-        get() = int("controls_opacity", 60)
+        get() = int("controls_opacity", 100)
         set(value) = putInt("controls_opacity", value)
 
     var joystick: Boolean
