@@ -163,18 +163,6 @@ fun OmniMultiplayerScreen(
         }
     }
 
-    if (showPickerSheet) {
-        GamePickerOverlay(
-            roms = availableGames,
-            onSelect = { rom ->
-                selected = rom
-                code = ""
-                showPickerSheet = false
-            },
-            onDismiss = { showPickerSheet = false },
-        )
-    }
-
     if (showProfileDialog) {
         AlertDialog(
             onDismissRequest = { showProfileDialog = false },
@@ -581,6 +569,18 @@ fun OmniMultiplayerScreen(
             "SELECT" to "Profile",
             "B" to "Library",
         )
+
+        if (showPickerSheet) {
+            GamePickerOverlay(
+                roms = availableGames,
+                onSelect = { rom ->
+                    selected = rom
+                    code = ""
+                    showPickerSheet = false
+                },
+                onDismiss = { showPickerSheet = false },
+            )
+        }
     }
 }
 
