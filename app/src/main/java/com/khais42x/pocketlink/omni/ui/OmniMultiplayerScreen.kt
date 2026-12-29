@@ -398,11 +398,16 @@ fun OmniMultiplayerScreen(
                         )
                         Button(
                             onClick = {
+                                val entry = selected
+                                if (entry == null) {
+                                    Toast.makeText(context, "Select a game first", Toast.LENGTH_SHORT).show()
+                                    return@Button
+                                }
                                 if (code.isNotBlank() && code == generatedCode) {
                                     Toast.makeText(context, "Same game can't be linked — pick a different game", Toast.LENGTH_SHORT).show()
                                     return@Button
                                 }
-                                if (isGba) {
+                                if (entry.core == CoreId.GBA) {
                                     if (code.length != 6) {
                                         Toast.makeText(context, "GBA room codes are 6 characters", Toast.LENGTH_SHORT).show()
                                         return@Button
@@ -414,7 +419,7 @@ fun OmniMultiplayerScreen(
                                     agbaSettings.linkPort = port
                                     agbaSettings.linkRoomCode = code
                                     launchGame(context, entry)
-                                } else if (isDs) {
+                                } else if (entry.core == CoreId.DS) {
                                     if (code.length < 4) {
                                         Toast.makeText(context, "Enter a valid DS join code", Toast.LENGTH_SHORT).show()
                                         return@Button
@@ -459,6 +464,11 @@ fun OmniMultiplayerScreen(
                         } else if (isDs) {
                             Button(
                                 onClick = {
+                                    val entry = selected
+                                    if (entry == null) {
+                                        Toast.makeText(context, "Select a game first", Toast.LENGTH_SHORT).show()
+                                        return@Button
+                                    }
                                     val dsCore = CoreRegistry.find(CoreId.DS)
                                     val intent = dsCore?.multiplayerIntent(context)
                                     intent?.putExtra("rom_uri", entry.uri.toString())
@@ -537,7 +547,12 @@ fun OmniMultiplayerScreen(
                                     RoomCard(
                                         room = room,
                                         onClick = {
-                                            val selTitle = selected?.title?.lowercase()?.trim() ?: ""
+                                            val entry = selected
+                                            if (entry == null) {
+                                                Toast.makeText(context, "Select a game first", Toast.LENGTH_SHORT).show()
+                                                return@RoomCard
+                                            }
+                                            val selTitle = entry.title.lowercase().trim()
                                             val roomGame = room.game.lowercase().trim()
                                             if (selTitle.isNotEmpty() && roomGame.isNotEmpty() && (roomGame.contains(selTitle) || selTitle.contains(roomGame))) {
                                                 Toast.makeText(context, "Same game can't be linked — pick a different game", Toast.LENGTH_SHORT).show()
