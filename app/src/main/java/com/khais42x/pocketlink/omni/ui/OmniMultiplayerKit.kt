@@ -36,6 +36,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import me.magnum.melonds.ui.romlist.composables.DsBoxArtAspectRatio
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,7 +73,7 @@ import me.magnum.melonds.multiplayer.MultiplayerViewModel
 @Composable
 internal fun WatermelonMark(modifier: Modifier = Modifier, width: Dp = 38.dp) {
     Image(
-        painter = painterResource(R.drawable.ic_watermelon_mark),
+        painter = painterResource(me.magnum.melonds.R.drawable.ic_pocketlink_ds_logo),
         contentDescription = null,
         modifier = modifier.size(width),
     )
@@ -276,7 +277,7 @@ internal fun GamePickerOverlay(
             items(roms, key = { it.uri.toString() }) { item ->
                 Pressable(
                     onClick = { onSelect(item) },
-                    modifier = Modifier.fillMaxWidth().aspectRatio(0.9f),
+                    modifier = Modifier.fillMaxWidth().aspectRatio(DsBoxArtAspectRatio),
                     label = item.title,
                 ) {
                     Column(
