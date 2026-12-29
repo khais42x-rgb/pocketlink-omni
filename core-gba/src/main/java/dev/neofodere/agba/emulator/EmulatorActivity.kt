@@ -1161,7 +1161,15 @@ class EmulatorActivity : BaseActivity(), SensorEventListener {
                 )
             }
             if (pickingPlayer2) {
-                val gbaGames = remember { app.library.cachedGames().filter { it.platform == Platform.GBA } }
+                val currentGame = activeGame()
+                val gbaGames = remember {
+                    app.library.cachedGames().filter { candidate ->
+                        candidate.platform == Platform.GBA &&
+                        candidate.id != currentGame.id &&
+                        candidate.uri != currentGame.uri &&
+                        !candidate.title.equals(currentGame.title, ignoreCase = true)
+                    }
+                }
                 AlertDialog(
                     onDismissRequest = { pickingPlayer2 = false },
                     title = { Text(stringResource(R.string.load_player_2), fontWeight = FontWeight.Bold) },

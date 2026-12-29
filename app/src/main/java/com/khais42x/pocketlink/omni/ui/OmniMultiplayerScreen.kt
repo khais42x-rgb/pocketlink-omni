@@ -76,6 +76,7 @@ fun OmniMultiplayerScreen(
     val effectiveUri = preselectUri ?: prefs.getString("last_rom_uri", null)
     var selected by remember { mutableStateOf<RomEntry?>(null) }
     var code by remember { mutableStateOf("") }
+    var generatedCode by remember { mutableStateOf<String?>(null) }
     var showJoin by remember { mutableStateOf(false) }
     var showOnline by remember { mutableStateOf(false) }
     var showPickerSheet by remember { mutableStateOf(false) }
@@ -104,6 +105,18 @@ fun OmniMultiplayerScreen(
         } else {
             gbaRooms = emptyList()
         }
+    }
+
+    val filteredNearbyRooms = remember(nearbyRooms, selected) {
+        val selTitle = selected?.title?.lowercase()?.trim() ?: ""
+        nearbyRooms.filter { room ->
+            val roomGame = room.game.lowercase().trim()
+            roomGame.isEmpty() || selTitle.isEmpty() || (!roomGame.contains(selTitle) && !selTitle.contains(roomGame))
+        }
+    }
+
+    val filteredGbaRooms = remember(gbaRooms, generatedCode) {
+        gbaRooms.filter { it.code != generatedCode }
     }
 
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
@@ -191,6 +204,8 @@ fun OmniMultiplayerScreen(
                                 if (intent != null) context.startActivity(intent)
                             } else if (entry.core == CoreId.GBA) {
                                 val roomCode = generateRoomCode()
+                                generatedCode = roomCode
+                                code = roomCode
                                 val port = portText.toIntOrNull()?.coerceIn(1, 65535) ?: initialSettings.linkPort
                                 val agbaSettings = context.app.settings
                                 agbaSettings.linkMode = "ONLINE"
@@ -311,6 +326,10 @@ fun OmniMultiplayerScreen(
                         )
                         Button(
                             onClick = {
+                                if (code.isNotBlank() && code == generatedCode) {
+                                    Toast.makeText(context, "Same game can't be linked — pick a different game", Toast.LENGTH_SHORT).show()
+                                    return@Button
+                                }
                                 if (isGba) {
                                     if (code.length != 6) {
                                         Toast.makeText(context, "GBA room codes are 6 characters", Toast.LENGTH_SHORT).show()
@@ -393,8 +412,8 @@ fun OmniMultiplayerScreen(
 
                 Spacer(Modifier.height(8.dp))
 
-                val displayRoomsCount = if (isGba) gbaRooms.size else nearbyRooms.size
-                val isRoomsEmpty = if (isGba) gbaRooms.isEmpty() else nearbyRooms.isEmpty()
+                val displayRoomsCount = if (isGba) filteredGbaRooms.size else filteredNearbyRooms.size
+                val isRoomsEmpty = if (isGba) filteredGbaRooms.isEmpty() else filteredNearbyRooms.isEmpty()
 
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Row(
@@ -429,12 +448,16 @@ fun OmniMultiplayerScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             if (isGba) {
-                                items(gbaRooms, key = { it.code }) { room ->
+                                items(filteredGbaRooms, key = { it.code }) { room ->
                                     RoomCard(
                                         room = null,
                                         titleText = room.code,
                                         metaText = "${room.players}/2 · GBA",
                                         onClick = {
+                                            if (room.code == generatedCode) {
+                                                Toast.makeText(context, "Same game can't be linked — pick a different game", Toast.LENGTH_SHORT).show()
+                                                return@RoomCard
+                                            }
                                             val port = portText.toIntOrNull()?.coerceIn(1, 65535) ?: initialSettings.linkPort
                                             val agbaSettings = context.app.settings
                                             agbaSettings.linkMode = "ONLINE"
@@ -447,10 +470,16 @@ fun OmniMultiplayerScreen(
                                     )
                                 }
                             } else {
-                                items(nearbyRooms, key = { it.key }) { room ->
+                                items(filteredNearbyRooms, key = { it.key }) { room ->
                                     RoomCard(
                                         room = room,
                                         onClick = {
+                                            val selTitle = selected?.title?.lowercase()?.trim() ?: ""
+                                            val roomGame = room.game.lowercase().trim()
+                                            if (selTitle.isNotEmpty() && roomGame.isNotEmpty() && (roomGame.contains(selTitle) || selTitle.contains(roomGame))) {
+                                                Toast.makeText(context, "Same game can't be linked — pick a different game", Toast.LENGTH_SHORT).show()
+                                                return@RoomCard
+                                            }
                                             val dsCore = CoreRegistry.find(CoreId.DS)
                                             val intent = dsCore?.multiplayerIntent(context)
                                             intent?.putExtra("join", room.key)

@@ -396,7 +396,7 @@ fun MultiplayerHub(
 ) {
     val colors = watermelon
     val profile by viewModel.profile.collectAsState()
-    val nearby by viewModel.nearby.collectAsState()
+    val rawNearby by viewModel.nearby.collectAsState()
     val failure by viewModel.failure.collectAsState()
     val context = LocalContext.current
     val library by viewModel.roms.collectAsState()
@@ -404,6 +404,15 @@ fun MultiplayerHub(
     var hubSelectedRom by remember { mutableStateOf<Rom?>(null) }
     var showPickerSheet by remember { mutableStateOf(false) }
     var showOnlineSheet by remember { mutableStateOf(false) }
+
+    val nearby = remember(rawNearby, hubSelectedRom, library) {
+        if (hubSelectedRom == null) rawNearby else {
+            rawNearby.filter { room ->
+                val rom = matchRom(library.asSequence(), room.game)
+                rom == null || rom.uri != hubSelectedRom?.uri
+            }
+        }
+    }
 
     LaunchedEffect(library, initialRomUri) {
         if (initialRomUri != null && hubSelectedRom == null) {
