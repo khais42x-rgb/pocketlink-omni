@@ -120,11 +120,8 @@ fun OmniMultiplayerScreen(
     }
 
     val filteredNearbyRooms = remember(nearbyRooms, selected) {
-        val selTitle = selected?.title?.lowercase()?.trim() ?: ""
-        nearbyRooms.filter { room ->
-            val roomGame = room.game.lowercase().trim()
-            roomGame.isEmpty() || selTitle.isEmpty() || (!roomGame.contains(selTitle) && !selTitle.contains(roomGame))
-        }
+        val sel = selected
+        nearbyRooms.filter { room -> sel == null || !isSameGame(room.game, sel) }
     }
 
     val filteredGbaRooms = remember(gbaRooms, generatedCode) {
@@ -540,9 +537,7 @@ fun OmniMultiplayerScreen(
                                                 Toast.makeText(context, "Select a game first", Toast.LENGTH_SHORT).show()
                                                 return@RoomCard
                                             }
-                                            val selTitle = entry.title.lowercase().trim()
-                                            val roomGame = room.game.lowercase().trim()
-                                            if (selTitle.isNotEmpty() && roomGame.isNotEmpty() && (roomGame.contains(selTitle) || selTitle.contains(roomGame))) {
+                                            if (isSameGame(room.game, entry)) {
                                                 Toast.makeText(context, "Same game can't be linked — pick a different game", Toast.LENGTH_SHORT).show()
                                                 return@RoomCard
                                             }
@@ -587,6 +582,27 @@ fun OmniMultiplayerScreen(
 private fun generateRoomCode(): String {
     val chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
     return (1..6).map { chars.random() }.joinToString("")
+}
+
+/**
+ * Strict same-game check for DS nearby rooms, mirroring the DS core hub's
+ * matchRom semantics (MultiplayerKit): equality, never substring matching.
+ * Candidates are the entry's title and file name; both sides are also
+ * compared after cleanRomTitle normalization so file-name forms
+ * ("pokemon-black-version-2-usa.nds") match announced display titles.
+ * Blank on either side is never the same game.
+ */
+private fun isSameGame(roomGame: String, entry: RomEntry): Boolean {
+    val room = roomGame.trim()
+    if (room.isEmpty() || entry.title.isBlank()) return false
+    val roomNames = listOf(room, room.substringBeforeLast('.', room))
+    val entryNames = listOf(entry.title, entry.name)
+    if (roomNames.any { r -> entryNames.any { r.equals(it, ignoreCase = true) } }) return true
+    val cleanedEntry = me.magnum.melonds.ui.romlist.composables.cleanRomTitle(entry.title)
+    if (cleanedEntry.isBlank()) return false
+    return roomNames.any {
+        me.magnum.melonds.ui.romlist.composables.cleanRomTitle(it).equals(cleanedEntry, ignoreCase = true)
+    }
 }
 
 private fun launchGame(context: Context, entry: RomEntry) {
