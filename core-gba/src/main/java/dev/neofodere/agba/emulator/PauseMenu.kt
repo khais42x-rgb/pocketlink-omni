@@ -678,7 +678,7 @@ private fun RadialWheelOverlay(
         }
         val outerDiameter = clusterDp * 0.78f
         val outerRadiusDp = outerDiameter / 2f
-        val innerRadiusDp = outerRadiusDp * 0.368f
+        val innerRadiusDp = outerRadiusDp * 0.34f
         val itemRadiusDp = innerRadiusDp + (outerRadiusDp - innerRadiusDp) * 0.48f
 
         val satGap = if (maxWidth < maxHeight) 10.dp else 12.dp
@@ -744,7 +744,6 @@ private fun RadialWheelOverlay(
                     modifier = Modifier
                         .offset(x = x, y = y)
                         .size(44.dp)
-                        .clip(CircleShape)
                         .clickable { item.onClick() },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -763,15 +762,16 @@ private fun RadialWheelOverlay(
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = itemContentColor,
+                            maxLines = 1,
+                            softWrap = false,
                         )
                     }
                 }
             }
 
             satellites.forEach { (dx, dy, slice) ->
-                val isActive = slice.active
                 val satBg = Color(0xFFC8C8CE)
-                val satBorder = if (isActive) Color(0xFF38BDF8) else Color(0xFF18181B)
+                val satBorder = Color(0xFF18181B)
                 val satContent = Color(0xFF222226)
 
                 Box(
@@ -809,7 +809,7 @@ private fun RadialWheelOverlay(
                 modifier = Modifier
                     .size(innerRadiusDp * 2f)
                     .clip(CircleShape)
-                    .background(if (fastForwardLocked) AccentGreen else Color(0xFF222226))
+                    .background(Color(0xFF9A9AA0))
                     .clickable { actions.onToggleFastForward() },
                 contentAlignment = Alignment.Center,
             ) {
@@ -820,14 +820,14 @@ private fun RadialWheelOverlay(
                     Icon(
                         painter = painterResource(R.drawable.ic_fast_forward),
                         contentDescription = "Fast Forward",
-                        tint = if (fastForwardLocked) Color.White else Color(0xFFC8C8CE),
+                        tint = Color(0xFF222226),
                         modifier = Modifier.size(20.dp),
                     )
                     Text(
                         text = "FFWD",
-                        fontSize = 9.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (fastForwardLocked) Color.White else Color(0xFFC8C8CE),
+                        color = Color(0xFF222226),
                     )
                 }
             }
