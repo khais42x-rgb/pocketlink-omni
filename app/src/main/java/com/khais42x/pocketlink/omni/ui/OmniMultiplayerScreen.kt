@@ -89,6 +89,22 @@ fun OmniMultiplayerScreen(
 
     val nearbyRooms by me.magnum.melonds.core.DsOmniBridge.nearbyRooms.collectAsState()
 
+    val isGba = selected?.core == CoreId.GBA
+    val isDs = selected?.core == CoreId.DS
+
+    var gbaRooms by remember { mutableStateOf<List<GbaRoom>>(emptyList()) }
+    LaunchedEffect(isGba, host, portText) {
+        if (isGba) {
+            val port = portText.toIntOrNull()?.coerceIn(1, 65535) ?: initialSettings.linkPort
+            while (true) {
+                gbaRooms = GbaRelayPollClient.fetchRooms(host.trim(), port)
+                kotlinx.coroutines.delay(5000L)
+            }
+        } else {
+            gbaRooms = emptyList()
+        }
+    }
+
     DisposableEffect(Unit) {
         me.magnum.melonds.core.DsOmniBridge.acquireNearby(context)
         onDispose {
@@ -413,6 +429,9 @@ fun OmniMultiplayerScreen(
 
             Spacer(Modifier.height(8.dp))
 
+            val displayRoomsCount = if (isGba) gbaRooms.size else nearbyRooms.size
+            val isRoomsEmpty = if (isGba) gbaRooms.isEmpty() else nearbyRooms.isEmpty()
+
             Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
@@ -424,12 +443,12 @@ fun OmniMultiplayerScreen(
                         Pulse()
                         Mono("SEARCHING", size = 10.5.sp, spacing = 1.5.sp)
                     }
-                    Mono("${nearbyRooms.size} rooms", size = 11.sp, color = colors.text3)
+                    Mono("$displayRoomsCount rooms", size = 11.sp, color = colors.text3)
                 }
 
                 Spacer(Modifier.height(6.dp))
 
-                if (nearbyRooms.isEmpty()) {
+                if (isRoomsEmpty) {
                     Box(modifier = Modifier.fillMaxWidth().height(122.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
                         Text(
                             stringResource(me.magnum.melonds.R.string.mp_nearby_empty),
@@ -442,17 +461,36 @@ fun OmniMultiplayerScreen(
                         contentPadding = PaddingValues(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        items(nearbyRooms, key = { it.key }) { room ->
-                            RoomCard(
-                                room = room,
-                                onClick = {
-                                    val dsCore = CoreRegistry.find(CoreId.DS)
-                                    val intent = dsCore?.multiplayerIntent(context)
-                                    intent?.putExtra("join", room.key)
-                                    if (intent != null) context.startActivity(intent)
-                                },
-                                onFocused = {},
-                            )
+                        if (isGba) {
+                            items(gbaRooms, key = { it.code }) { room ->
+                                RoomCard(
+                                    titleText = room.code,
+                                    metaText = "${room.players}/2 · GBA",
+                                    onClick = {
+                                        val port = portText.toIntOrNull()?.coerceIn(1, 65535) ?: initialSettings.linkPort
+                                        val agbaSettings = context.app.settings
+                                        agbaSettings.linkMode = "ONLINE"
+                                        agbaSettings.linkHost = host.trim()
+                                        agbaSettings.linkPort = port
+                                        agbaSettings.linkRoomCode = room.code
+                                        launchGame(context, selected!!)
+                                    },
+                                    onFocused = {},
+                                )
+                            }
+                        } else {
+                            items(nearbyRooms, key = { it.key }) { room ->
+                                RoomCard(
+                                    room = room,
+                                    onClick = {
+                                        val dsCore = CoreRegistry.find(CoreId.DS)
+                                        val intent = dsCore?.multiplayerIntent(context)
+                                        intent?.putExtra("join", room.key)
+                                        if (intent != null) context.startActivity(intent)
+                                    },
+                                    onFocused = {},
+                                )
+                            }
                         }
                     }
                 }

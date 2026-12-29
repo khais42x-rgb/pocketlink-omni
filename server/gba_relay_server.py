@@ -6,6 +6,7 @@ Wire packets are binary and opaque transfer payloads are forwarded unchanged:
   ACK:   b"PLG1A" + room[6] + peer[16] + slot[1] + players[1]
   DATA:  b"PLG1D" + room[6] + peer[16] + sequence[4] + payload
   RELAY: b"PLG1D" + room[6] + peer[16] + slot[1] + players[1] + sequence[4] + payload
+  LIST:  b"PLG1S" -> Reply: b"PLG1R" + count[1] + (room[6] + players[1])*count
 The relay supports up to four peers per six-character room code. It does not
 synchronize emulator frames or inspect the SIO payload.
 """
@@ -53,7 +54,24 @@ def serve(bind: str, port: int) -> None:
     while True:
         packet, address = sock.recvfrom(65535)
         now = time.monotonic()
-        if len(packet) < JOIN_LENGTH or packet[:4] != MAGIC:
+        if len(packet) < 5 or packet[:4] != MAGIC:
+            continue
+
+        if packet == MAGIC + b"S":
+            for stale_code, room in list(rooms.items()):
+                for stale_id, peer in list(room.peers.items()):
+                    if now - peer.last_seen > PEER_TTL_SECONDS:
+                        del room.peers[stale_id]
+                if not room.peers:
+                    del rooms[stale_code]
+            active_rooms = [(code, len(r.peers)) for code, r in rooms.items() if r.peers]
+            reply = MAGIC + b"R" + bytes([len(active_rooms)])
+            for code, players in active_rooms:
+                reply += code + bytes([players])
+            sock.sendto(reply, address)
+            continue
+
+        if len(packet) < JOIN_LENGTH:
             continue
 
         kind = packet[4:5]
