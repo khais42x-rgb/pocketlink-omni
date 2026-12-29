@@ -214,7 +214,7 @@ internal fun Pulse() {
 
 @Composable
 internal fun roomTitle(room: MultiplayerViewModel.Nearby): String =
-    if (room.play == MultiplayerRoom.Play.CHAT) stringResource(me.magnum.melonds.R.string.mp_play_chat) else room.game
+    if (room.play == MultiplayerRoom.Play.CHAT) stringResource(me.magnum.melonds.R.string.mp_play_chat) else stringResource(me.magnum.melonds.R.string.mp_room_of, room.host.nickname)
 
 @Composable
 internal fun roomMeta(room: MultiplayerViewModel.Nearby): Pair<String, Color> {
@@ -237,8 +237,8 @@ internal fun roomMeta(room: MultiplayerViewModel.Nearby): Pair<String, Color> {
 @Composable
 internal fun RoomCard(room: MultiplayerViewModel.Nearby?, titleText: String? = null, metaText: String? = null, onClick: () -> Unit, onFocused: () -> Unit) {
     val colors = watermelon
-    val t = if (room != null) roomTitle(room) else titleText ?: "Room"
-    val (m, tint) = if (room != null) roomMeta(room) else (metaText ?: "1/2 · DS") to colors.text2
+    val t = if (room != null) roomTitle(room) else titleText ?: ""
+    val (m, tint) = if (room != null) roomMeta(room) else (metaText ?: "") to colors.text2
     Column(Modifier.width(136.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Pressable(onClick = onClick, modifier = Modifier.size(136.dp, 122.dp), border = colors.text.copy(alpha = 0.13f), label = t) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
