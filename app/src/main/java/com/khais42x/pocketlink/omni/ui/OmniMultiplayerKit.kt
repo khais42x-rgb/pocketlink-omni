@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,7 +38,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,9 +49,13 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -58,23 +65,21 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.activity.compose.BackHandler
 import com.khais42x.pocketlink.omni.R
 import com.khais42x.pocketlink.omni.library.RomEntry
+import me.magnum.melonds.multiplayer.MultiplayerNearby
+import me.magnum.melonds.multiplayer.MultiplayerRoom
+import me.magnum.melonds.multiplayer.MultiplayerViewModel
 
 @Composable
-internal fun WatermelonMark(modifier: Modifier = Modifier, size: Dp = 34.dp) {
-    Box(modifier = modifier.size(size).clip(CircleShape).background(watermelon.green), contentAlignment = Alignment.Center) {
-        Icon(painter = painterResource(dev.neofodere.agba.R.drawable.ic_link), contentDescription = null, tint = Color.White, modifier = Modifier.size(size * 0.55f))
-    }
+internal fun WatermelonMark(modifier: Modifier = Modifier, width: Dp = 38.dp) {
+    Image(
+        painter = painterResource(R.drawable.ic_watermelon_mark),
+        contentDescription = null,
+        modifier = modifier.size(width),
+    )
 }
 
 internal fun tileColor(colors: WatermelonColors, focused: Boolean, selected: Boolean): Color =
     colors.text.copy(alpha = if (focused) 0.15f else if (selected) 0.10f else 0.06f)
-// 52.dp
-// 52.dp
-// 52.dp
-// 52.dp
-// 0.06f
-// 0.10f
-// 0.15f
 
 @Composable
 internal fun Mono(text: String, modifier: Modifier = Modifier, color: Color = watermelon.text2, size: TextUnit = 11.sp, spacing: TextUnit = 1.sp) {
@@ -87,8 +92,9 @@ internal fun TileTitle(text: String, modifier: Modifier = Modifier, color: Color
 }
 
 @Composable
-internal fun Pressable(onClick: () -> Unit, modifier: Modifier = Modifier, selected: Boolean = false, focused: Boolean = false, background: Color = tileColor(watermelon, selected, focused), border: Color? = null, label: String? = null, content: @Composable BoxScope.() -> Unit) {
+internal fun Pressable(onClick: () -> Unit, modifier: Modifier = Modifier, selected: Boolean = false, border: Color? = null, label: String? = null, content: @Composable BoxScope.() -> Unit) {
     val colors = watermelon
+    var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(10.dp)
     val borderColor = when {
         focused -> colors.red
@@ -96,21 +102,37 @@ internal fun Pressable(onClick: () -> Unit, modifier: Modifier = Modifier, selec
         border != null -> border
         else -> Color.Transparent
     }
-    Surface(onClick = onClick, shape = shape, color = background, modifier = modifier.border(if (focused) 2.dp else 1.dp, borderColor, shape)) {
+    Surface(
+        onClick = onClick,
+        shape = shape,
+        color = tileColor(colors, focused, selected),
+        modifier = modifier
+            .onFocusChanged { focused = it.isFocused }
+            .border(if (focused) 2.dp else 1.dp, borderColor, shape),
+    ) {
         Box(modifier = Modifier.fillMaxSize(), content = content)
     }
 }
 
 @Composable
-internal fun MenuTile(onClick: () -> Unit, modifier: Modifier = Modifier, selected: Boolean = false, focused: Boolean = false, leading: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun MenuTile(onClick: () -> Unit, modifier: Modifier = Modifier, selected: Boolean = false, leading: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val colors = watermelon
+    var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(10.dp)
     val borderColor = when {
         focused -> colors.red
         selected -> colors.red.copy(alpha = 0.6f)
         else -> Color.Transparent
     }
-    Surface(onClick = onClick, shape = shape, color = tileColor(colors, selected, focused), modifier = modifier.height(52.dp).border(if (focused) 2.dp else 1.dp, borderColor, shape)) {
+    Surface(
+        onClick = onClick,
+        shape = shape,
+        color = tileColor(colors, focused, selected),
+        modifier = modifier
+            .height(52.dp)
+            .onFocusChanged { focused = it.isFocused }
+            .border(if (focused) 2.dp else 1.dp, borderColor, shape),
+    ) {
         Row(modifier = Modifier.fillMaxSize().padding(start = 11.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (selected || focused) {
                 Box(modifier = Modifier.size(width = 3.dp, height = 20.dp).clip(RoundedCornerShape(2.dp)).background(colors.red))
@@ -128,10 +150,22 @@ internal fun MenuTile(onClick: () -> Unit, modifier: Modifier = Modifier, select
 }
 
 @Composable
-internal fun MultiplayerHeader(title: String, subtitle: String? = null, onProfile: () -> Unit) {
+internal fun multiplayerTitle(): AnnotatedString {
+    val title = stringResource(me.magnum.melonds.R.string.multiplayer_title)
+    val green = watermelon.green
+    return buildAnnotatedString {
+        if (title.startsWith("Multi") && title.length > 5) {
+            append("Multi")
+            withStyle(SpanStyle(color = green)) { append(title.substring(5)) }
+        } else append(title)
+    }
+}
+
+@Composable
+internal fun MultiplayerHeader(title: AnnotatedString, subtitle: String? = null, onProfile: () -> Unit) {
     val colors = watermelon
     Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        WatermelonMark(size = 34.dp)
+        WatermelonMark(width = 34.dp)
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(title, color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 21.sp, letterSpacing = (-0.3).sp)
@@ -178,21 +212,41 @@ internal fun Pulse() {
     Box(modifier = Modifier.size(8.dp).scale(scale).clip(CircleShape).background(watermelon.green.copy(alpha = alpha)))
 }
 
-internal fun roomTitle(room: Any): String = "Room"
 @Composable
-internal fun roomMeta(room: Any): Pair<String, Color> = "1/2 · DS" to watermelon.text2
+internal fun roomTitle(room: MultiplayerViewModel.Nearby): String =
+    if (room.play == MultiplayerRoom.Play.CHAT) stringResource(me.magnum.melonds.R.string.mp_play_chat) else room.game
 
 @Composable
-internal fun RoomCard(room: Any? = null, titleText: String = "Room", metaText: String = "1/2 · DS", onClick: () -> Unit, onFocused: () -> Unit) {
+internal fun roomMeta(room: MultiplayerViewModel.Nearby): Pair<String, Color> {
     val colors = watermelon
+    val other = room.app.isNotEmpty() && room.app != MultiplayerNearby.OWN_APP
+    val kind = when {
+        other -> room.app.uppercase()
+        room.play == MultiplayerRoom.Play.DOWNLOAD -> stringResource(me.magnum.melonds.R.string.mp_tag_download)
+        room.direct -> stringResource(me.magnum.melonds.R.string.mp_tag_direct)
+        else -> stringResource(me.magnum.melonds.R.string.mp_tag_wifi)
+    }
+    val color = when {
+        other -> colors.text
+        room.direct -> colors.green
+        else -> colors.text2
+    }
+    return "${room.players}/${room.maximum} · $kind" to color
+}
+
+@Composable
+internal fun RoomCard(room: MultiplayerViewModel.Nearby?, titleText: String? = null, metaText: String? = null, onClick: () -> Unit, onFocused: () -> Unit) {
+    val colors = watermelon
+    val t = if (room != null) roomTitle(room) else titleText ?: "Room"
+    val (m, tint) = if (room != null) roomMeta(room) else (metaText ?: "1/2 · DS") to colors.text2
     Column(Modifier.width(136.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Pressable(onClick = onClick, modifier = Modifier.size(136.dp, 122.dp).onFocusChanged { if (it.isFocused) onFocused() }, border = colors.text.copy(alpha = 0.13f), label = titleText) {
+        Pressable(onClick = onClick, modifier = Modifier.size(136.dp, 122.dp), border = colors.text.copy(alpha = 0.13f), label = t) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Icon(painter = painterResource(R.drawable.ic_pokeball), contentDescription = null, tint = colors.text2, modifier = Modifier.size(64.dp))
             }
         }
-        Text(titleText, color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Mono(metaText, color = colors.text2, spacing = 0.5.sp)
+        Text(t, color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Mono(m, color = tint, spacing = 0.5.sp)
     }
 }
 
@@ -203,64 +257,53 @@ internal fun GamePickerOverlay(
     onDismiss: () -> Unit,
 ) {
     val colors = watermelon
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Surface(
-            modifier = Modifier
-                .widthIn(max = 580.dp)
-                .heightIn(max = 480.dp)
-                .fillMaxWidth()
-                .padding(24.dp)
-                .border(1.dp, colors.line, RoundedCornerShape(20.dp)),
-            shape = RoundedCornerShape(20.dp),
-            color = colors.surface,
+    MultiplayerSheet(onDismiss, Modifier.widthIn(max = 580.dp).heightIn(max = 480.dp)) {
+        Text(
+            text = stringResource(me.magnum.melonds.R.string.mp_pick_guest_game),
+            color = colors.text,
+            fontFamily = SpaceGrotesk,
+            fontWeight = FontWeight.Bold,
+            fontSize = 21.sp,
+            letterSpacing = (-0.3).sp,
+            modifier = Modifier.padding(bottom = 8.dp),
+        )
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = "Select your game for this room",
-                    color = colors.text,
-                    fontFamily = SpaceGrotesk,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 21.sp,
-                    modifier = Modifier.padding(bottom = 12.dp),
-                )
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(3),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
+            items(roms, key = { it.uri.toString() }) { item ->
+                Pressable(
+                    onClick = { onSelect(item) },
+                    modifier = Modifier.fillMaxWidth().aspectRatio(0.9f),
+                    label = item.title,
                 ) {
-                    items(roms, key = { it.uri.toString() }) { item ->
-                        Surface(
-                            onClick = { onSelect(item) },
-                            shape = RoundedCornerShape(12.dp),
-                            color = colors.surface2,
-                            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier.padding(8.dp),
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_pokeball),
-                                    contentDescription = null,
-                                    tint = colors.text2,
-                                    modifier = Modifier.size(40.dp),
-                                )
-                            }
-                        }
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_pokeball),
+                            contentDescription = null,
+                            tint = colors.text2,
+                            modifier = Modifier.size(40.dp),
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = item.title,
+                            color = colors.text,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
-                Spacer(Modifier.height(12.dp))
-                Button(
-                    onClick = onDismiss,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text("Cancel")
-                }
             }
+        }
+        MenuTile(onDismiss, Modifier.fillMaxWidth().height(48.dp)) {
+            TileTitle(stringResource(me.magnum.melonds.R.string.cancel))
         }
     }
 }
@@ -270,6 +313,6 @@ internal fun MultiplayerSheet(onDismiss: () -> Unit, modifier: Modifier = Modifi
     val colors = watermelon
     BackHandler { onDismiss() }
     Box(Modifier.fillMaxSize().background(Color(0xB80A090C)), contentAlignment = Alignment.Center) {
-        Column(modifier = modifier.widthIn(max = 580.dp).heightIn(max = 480.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(colors.surface).border(1.dp, colors.line, RoundedCornerShape(20.dp)).padding(24.dp), content = content)
+        Column(modifier = modifier.clip(RoundedCornerShape(14.dp)).background(colors.surface).border(1.dp, colors.text.copy(alpha = 0.13f), RoundedCornerShape(14.dp)).padding(16.dp), content = content)
     }
 }

@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -27,7 +29,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -105,9 +107,19 @@ fun OmniMultiplayerScreen(
         }
     }
 
-    DisposableEffect(Unit) {
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_RESUME -> me.magnum.melonds.core.DsOmniBridge.acquireNearby(context)
+                androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> kotlinx.coroutines.runBlocking { me.magnum.melonds.core.DsOmniBridge.pauseNearby() }
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
         me.magnum.melonds.core.DsOmniBridge.acquireNearby(context)
         onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
             me.magnum.melonds.core.DsOmniBridge.releaseNearby()
         }
     }
@@ -148,7 +160,7 @@ fun OmniMultiplayerScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         MultiplayerHeader(
-            title = "Multiplayer",
+            title = multiplayerTitle(),
             subtitle = null,
             onProfile = {
                 Toast.makeText(context, "Player Profile", Toast.LENGTH_SHORT).show()
@@ -439,21 +451,24 @@ fun OmniMultiplayerScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Nearby rooms", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = colors.text)
+                        Text(stringResource(me.magnum.melonds.R.string.mp_nearby), fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = colors.text)
                         Pulse()
-                        Mono("SEARCHING", size = 10.5.sp, spacing = 1.5.sp)
+                        Mono(stringResource(me.magnum.melonds.R.string.mp_searching).uppercase(), size = 10.5.sp, spacing = 1.5.sp)
                     }
-                    Mono("$displayRoomsCount rooms", size = 11.sp, color = colors.text3)
+                    val countStr = pluralStringResource(me.magnum.melonds.R.plurals.mp_rooms, displayRoomsCount, displayRoomsCount)
+                    Mono(countStr, size = 11.sp, color = colors.text2)
                 }
 
                 Spacer(Modifier.height(6.dp))
 
                 if (isRoomsEmpty) {
-                    Box(modifier = Modifier.fillMaxWidth().height(122.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+                    Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
                         Text(
                             stringResource(me.magnum.melonds.R.string.mp_nearby_empty),
-                            color = colors.text3,
-                            fontSize = 14.sp,
+                            color = colors.text2,
+                            fontSize = 15.sp,
+                            lineHeight = 21.sp,
+                            modifier = Modifier.widthIn(max = 520.dp),
                         )
                     }
                 } else {
@@ -464,6 +479,7 @@ fun OmniMultiplayerScreen(
                         if (isGba) {
                             items(gbaRooms, key = { it.code }) { room ->
                                 RoomCard(
+                                    room = null,
                                     titleText = room.code,
                                     metaText = "${room.players}/2 · GBA",
                                     onClick = {
