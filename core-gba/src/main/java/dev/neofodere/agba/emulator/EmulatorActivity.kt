@@ -1010,34 +1010,6 @@ class EmulatorActivity : BaseActivity(), SensorEventListener {
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
-            if (screen == MenuScreen.NONE && !editing) {
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .statusBarsPadding()
-                        .padding(top = 8.dp, end = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconButton(
-                        onClick = {
-                            fastForwardLocked = !fastForwardLocked
-                            updateFastForward()
-                        },
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(if (fastForwardLocked) AccentGreen else Color(0xFF9A9AA0).copy(alpha = 0.55f)),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_gamepad),
-                            contentDescription = "Fast Forward",
-                            tint = if (fastForwardLocked) Color.White else Color(0xFF222226),
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                }
-            }
             if (screen == MenuScreen.NONE && settings.touchControls && !editing) {
                 BoxWithConstraints(
                     modifier = Modifier
@@ -1047,12 +1019,26 @@ class EmulatorActivity : BaseActivity(), SensorEventListener {
                     val maxHeight = constraints.maxHeight.toFloat()
                     val maxWidth = constraints.maxWidth.toFloat()
                     val isLandscape = maxWidth > maxHeight
-                    val fraction = if (isLandscape) 0.35f else 0.30f
+                    val portrait = !isLandscape
+                    val mode = if (portrait) settings.scalePortrait else settings.scaleLandscape
+                    val topAligned = portrait
+                    val viewport = computeViewport(maxWidth.toInt(), maxHeight.toInt(), 240, 160, mode, topAligned)
                     val density = LocalDensity.current.density
+                    val viewportRect = android.graphics.RectF(
+                        viewport.x.toFloat() - 8f * density,
+                        viewport.y.toFloat() - 8f * density,
+                        (viewport.x + viewport.width).toFloat() + 8f * density,
+                        (viewport.y + viewport.height).toFloat() + 8f * density
+                    )
+                    val targetTopY = if (isLandscape) {
+                        maxHeight * 0.35f
+                    } else {
+                        (viewport.y + viewport.height + 12f * density).coerceAtMost(maxHeight * 0.70f)
+                    }
+
                     val tabWidth = 26f * density
                     val tabHeight = 52f * density
                     val tabX = maxWidth - tabWidth
-                    val targetTopY = maxHeight * fraction - tabWidth
 
                     val placements = remember(controls) { controls.currentPlacements() }
 
@@ -1071,17 +1057,19 @@ class EmulatorActivity : BaseActivity(), SensorEventListener {
                             if (candidateTopY < minY || candidateTopY + tabHeight > maxY) continue
 
                             val tabRect = android.graphics.RectF(tabX, candidateTopY, tabX + tabWidth, candidateTopY + tabHeight)
-                            var colliding = false
+                            var colliding = android.graphics.RectF.intersects(tabRect, viewportRect)
 
-                            val expand24 = 24f * density
-                            placements.forEach { (_, placement) ->
-                                if (placement.visible) {
-                                    val cx = placement.x * maxWidth
-                                    val cy = placement.y * maxHeight
-                                    val half = 44f * density * placement.scale
-                                    val rect = android.graphics.RectF(cx - half - expand24, cy - half - expand24, cx + half + expand24, cy + half + expand24)
-                                    if (android.graphics.RectF.intersects(tabRect, rect)) {
-                                        colliding = true
+                            if (!colliding) {
+                                val expand24 = 24f * density
+                                placements.forEach { (_, placement) ->
+                                    if (placement.visible) {
+                                        val cx = placement.x * maxWidth
+                                        val cy = placement.y * maxHeight
+                                        val half = 44f * density * placement.scale
+                                        val rect = android.graphics.RectF(cx - half - expand24, cy - half - expand24, cx + half + expand24, cy + half + expand24)
+                                        if (android.graphics.RectF.intersects(tabRect, rect)) {
+                                            colliding = true
+                                        }
                                     }
                                 }
                             }

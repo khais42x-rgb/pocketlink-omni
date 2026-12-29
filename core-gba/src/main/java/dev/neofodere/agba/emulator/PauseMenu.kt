@@ -820,14 +820,14 @@ private fun RadialWheelOverlay(
                     Icon(
                         painter = painterResource(R.drawable.ic_fast_forward),
                         contentDescription = "Fast Forward",
-                        tint = Color(0xFF222226),
+                        tint = Color(0xFF18181B),
                         modifier = Modifier.size(20.dp),
                     )
                     Text(
                         text = "FFWD",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF222226),
+                        color = Color(0xFF18181B),
                     )
                 }
             }
