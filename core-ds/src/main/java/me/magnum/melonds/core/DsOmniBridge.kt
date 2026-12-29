@@ -10,9 +10,12 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import me.magnum.melonds.domain.repositories.RomsRepository
 import me.magnum.melonds.impl.RomSaveFileManager
+import me.magnum.melonds.multiplayer.MultiplayerNearby
+import me.magnum.melonds.multiplayer.MultiplayerViewModel
 import me.magnum.melonds.parcelables.RomParcelable
 import me.magnum.melonds.ui.emulator.EmulatorActivity
 import me.magnum.melonds.ui.romdetails.RomDetailsActivity
@@ -31,6 +34,30 @@ object DsOmniBridge {
             context.applicationContext,
             DsOmniBridgeEntryPoint::class.java,
         )
+    }
+
+    val nearbyRooms: StateFlow<List<MultiplayerViewModel.Nearby>>
+        get() = MultiplayerNearby.rooms
+
+    private var nearbyLease: Any? = null
+
+    fun acquireNearby(context: Context) {
+        if (nearbyLease == null) {
+            nearbyLease = MultiplayerNearby.acquire(context, true)
+        } else {
+            MultiplayerNearby.resume(context)
+        }
+    }
+
+    suspend fun pauseNearby() {
+        MultiplayerNearby.pause()
+    }
+
+    fun releaseNearby() {
+        nearbyLease?.let {
+            MultiplayerNearby.release(it)
+            nearbyLease = null
+        }
     }
 
     suspend fun openRomDetails(context: Context, romUri: Uri) {

@@ -27,8 +27,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,6 +85,15 @@ fun OmniMultiplayerScreen(
 
     val availableGames = remember(viewModel.games) {
         viewModel.games.filter { it.core == CoreId.GBA || it.core == CoreId.DS }.sortedBy { it.title.lowercase() }
+    }
+
+    val nearbyRooms by me.magnum.melonds.core.DsOmniBridge.nearbyRooms.collectAsState()
+
+    DisposableEffect(Unit) {
+        me.magnum.melonds.core.DsOmniBridge.acquireNearby(context)
+        onDispose {
+            me.magnum.melonds.core.DsOmniBridge.releaseNearby()
+        }
     }
 
     LaunchedEffect(viewModel.games, effectiveUri) {
@@ -412,17 +424,37 @@ fun OmniMultiplayerScreen(
                         Pulse()
                         Mono("SEARCHING", size = 10.5.sp, spacing = 1.5.sp)
                     }
-                    Mono("0 rooms", size = 11.sp, color = colors.text3)
+                    Mono("${nearbyRooms.size} rooms", size = 11.sp, color = colors.text3)
                 }
 
                 Spacer(Modifier.height(6.dp))
 
-                Box(modifier = Modifier.fillMaxWidth().height(122.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-                    Text(
-                        stringResource(me.magnum.melonds.R.string.mp_nearby_empty),
-                        color = colors.text3,
-                        fontSize = 14.sp,
-                    )
+                if (nearbyRooms.isEmpty()) {
+                    Box(modifier = Modifier.fillMaxWidth().height(122.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+                        Text(
+                            stringResource(me.magnum.melonds.R.string.mp_nearby_empty),
+                            color = colors.text3,
+                            fontSize = 14.sp,
+                        )
+                    }
+                } else {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(nearbyRooms, key = { it.key }) { room ->
+                            RoomCard(
+                                room = room,
+                                onClick = {
+                                    val dsCore = CoreRegistry.find(CoreId.DS)
+                                    val intent = dsCore?.multiplayerIntent(context)
+                                    intent?.putExtra("join", room.key)
+                                    if (intent != null) context.startActivity(intent)
+                                },
+                                onFocused = {},
+                            )
+                        }
+                    }
                 }
             }
         }
