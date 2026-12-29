@@ -4,6 +4,7 @@ import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,15 +21,19 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -40,7 +45,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -80,6 +90,7 @@ fun OmniMultiplayerScreen(
     var showJoin by remember { mutableStateOf(false) }
     var showOnline by remember { mutableStateOf(false) }
     var showPickerSheet by remember { mutableStateOf(false) }
+    var showProfileDialog by remember { mutableStateOf(false) }
 
     val initialSettings = remember { context.app.settings }
     var host by remember { mutableStateOf(initialSettings.linkHost) }
@@ -94,6 +105,7 @@ fun OmniMultiplayerScreen(
     val isGba = selected?.core == CoreId.GBA
     val isDs = selected?.core == CoreId.DS
 
+    // NOTE: gba_relay_server.py LIST payload does not carry game identity; filtering relies on room code and local pairing state.
     var gbaRooms by remember { mutableStateOf<List<GbaRoom>>(emptyList()) }
     LaunchedEffect(isGba, host, portText) {
         if (isGba) {
@@ -163,10 +175,100 @@ fun OmniMultiplayerScreen(
         )
     }
 
+    if (showProfileDialog) {
+        AlertDialog(
+            onDismissRequest = { showProfileDialog = false },
+            title = { Text("Player Profile", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(modifier = Modifier.size(48.dp).clip(CircleShape).background(colors.green), contentAlignment = Alignment.Center) {
+                            Icon(painter = painterResource(dev.neofodere.agba.R.drawable.ic_star_filled), contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+                        }
+                        Column {
+                            Text("Player", fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = colors.text)
+                            Text("Active Local Player", fontSize = 13.sp, color = colors.text2)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showProfileDialog = false }) { Text("Close") }
+            },
+        )
+    }
+
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
+
+    val triggerCreate = {
+        val entry = selected
+        if (entry == null) {
+            Toast.makeText(context, "Select a game first", Toast.LENGTH_SHORT).show()
+        } else {
+            showJoin = false
+            showOnline = false
+            if (entry.core == CoreId.DS) {
+                val dsCore = CoreRegistry.find(CoreId.DS)
+                val intent = dsCore?.multiplayerIntent(context)
+                intent?.putExtra("rom_uri", entry.uri.toString())
+                intent?.putExtra("local_create", true)
+                if (intent != null) context.startActivity(intent)
+            } else if (entry.core == CoreId.GBA) {
+                val roomCode = generateRoomCode()
+                generatedCode = roomCode
+                code = roomCode
+                val port = portText.toIntOrNull()?.coerceIn(1, 65535) ?: initialSettings.linkPort
+                val agbaSettings = context.app.settings
+                agbaSettings.linkMode = "ONLINE"
+                agbaSettings.linkHost = host.trim()
+                agbaSettings.linkPort = port
+                agbaSettings.linkRoomCode = roomCode
+                launchGame(context, entry)
+            }
+        }
+    }
+
+    val triggerJoin = {
+        if (selected == null) {
+            Toast.makeText(context, "Select a game first", Toast.LENGTH_SHORT).show()
+        } else {
+            showJoin = !showJoin
+            showOnline = false
+        }
+    }
+
+    val triggerCode = {
+        showJoin = !showJoin
+        showOnline = false
+    }
+
+    val triggerProfile = {
+        showProfileDialog = true
+    }
+
+    val triggerLibrary = {
+        (context as? android.app.Activity)?.finish()
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.bg),
+            .background(colors.bg)
+            .focusRequester(focusRequester)
+            .focusable()
+            .onKeyEvent { event ->
+                if (event.nativeKeyEvent.action == android.view.KeyEvent.ACTION_DOWN) {
+                    when (event.key) {
+                        Key.ButtonA -> { triggerJoin(); true }
+                        Key.ButtonX -> { triggerCreate(); true }
+                        Key.ButtonY -> { triggerCode(); true }
+                        Key.ButtonSelect -> { triggerProfile(); true }
+                        Key.ButtonB -> { triggerLibrary(); true }
+                        else -> false
+                    }
+                } else false
+            },
     ) {
         Column(
             modifier = Modifier
@@ -177,9 +279,7 @@ fun OmniMultiplayerScreen(
             MultiplayerHeader(
                 title = multiplayerTitle(),
                 subtitle = null,
-                onProfile = {
-                    Toast.makeText(context, "Player Profile", Toast.LENGTH_SHORT).show()
-                },
+                onProfile = { showProfileDialog = true },
             )
 
             Column(
@@ -188,33 +288,7 @@ fun OmniMultiplayerScreen(
             ) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MenuTile(
-                        onClick = {
-                            val entry = selected
-                            if (entry == null) {
-                                Toast.makeText(context, "Select a game first", Toast.LENGTH_SHORT).show()
-                                return@MenuTile
-                            }
-                            showJoin = false
-                            showOnline = false
-                            if (entry.core == CoreId.DS) {
-                                val dsCore = CoreRegistry.find(CoreId.DS)
-                                val intent = dsCore?.multiplayerIntent(context)
-                                intent?.putExtra("rom_uri", entry.uri.toString())
-                                intent?.putExtra("local_create", true)
-                                if (intent != null) context.startActivity(intent)
-                            } else if (entry.core == CoreId.GBA) {
-                                val roomCode = generateRoomCode()
-                                generatedCode = roomCode
-                                code = roomCode
-                                val port = portText.toIntOrNull()?.coerceIn(1, 65535) ?: initialSettings.linkPort
-                                val agbaSettings = context.app.settings
-                                agbaSettings.linkMode = "ONLINE"
-                                agbaSettings.linkHost = host.trim()
-                                agbaSettings.linkPort = port
-                                agbaSettings.linkRoomCode = roomCode
-                                launchGame(context, entry)
-                            }
-                        },
+                        onClick = triggerCreate,
                         modifier = Modifier.weight(1f),
                         leading = {
                             Icon(
@@ -229,10 +303,7 @@ fun OmniMultiplayerScreen(
                     }
 
                     MenuTile(
-                        onClick = {
-                            showJoin = !showJoin
-                            showOnline = false
-                        },
+                        onClick = triggerCode,
                         modifier = Modifier.weight(1f),
                         leading = {
                             Icon(
@@ -350,6 +421,7 @@ fun OmniMultiplayerScreen(
                                     }
                                     val dsCore = CoreRegistry.find(CoreId.DS)
                                     val intent = dsCore?.multiplayerIntent(context)
+                                    intent?.putExtra("rom_uri", entry.uri.toString())
                                     intent?.putExtra("join", code)
                                     if (intent != null) context.startActivity(intent)
                                 }
@@ -384,6 +456,19 @@ fun OmniMultiplayerScreen(
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
                             )
+                        } else if (isDs) {
+                            Button(
+                                onClick = {
+                                    val dsCore = CoreRegistry.find(CoreId.DS)
+                                    val intent = dsCore?.multiplayerIntent(context)
+                                    intent?.putExtra("rom_uri", entry.uri.toString())
+                                    if (intent != null) context.startActivity(intent)
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = OmniBlue),
+                            ) {
+                                Text("Open DS lobby", color = Color.White)
+                            }
                         }
                     }
                 }
@@ -460,6 +545,7 @@ fun OmniMultiplayerScreen(
                                             }
                                             val dsCore = CoreRegistry.find(CoreId.DS)
                                             val intent = dsCore?.multiplayerIntent(context)
+                                            intent?.putExtra("rom_uri", entry.uri.toString())
                                             intent?.putExtra("join", room.key)
                                             if (intent != null) context.startActivity(intent)
                                         },
