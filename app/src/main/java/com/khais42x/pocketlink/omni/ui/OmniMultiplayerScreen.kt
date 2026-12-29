@@ -171,8 +171,7 @@ fun OmniMultiplayerScreen(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             MultiplayerHeader(
@@ -184,6 +183,7 @@ fun OmniMultiplayerScreen(
             )
 
             Column(
+                modifier = Modifier.padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -191,7 +191,7 @@ fun OmniMultiplayerScreen(
                         onClick = {
                             val entry = selected
                             if (entry == null) {
-                                Toast.makeText(context, "Long-press a game, then choose Link Local", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "Select a game first", Toast.LENGTH_SHORT).show()
                                 return@MenuTile
                             }
                             showJoin = false
@@ -306,6 +306,7 @@ fun OmniMultiplayerScreen(
 
                 if (showJoin) {
                     Column(
+                        modifier = Modifier.padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
                         Text("Join Existing Room", fontWeight = FontWeight.Bold, color = colors.text, fontSize = 14.sp)
@@ -362,6 +363,7 @@ fun OmniMultiplayerScreen(
 
                 if (showOnline) {
                     Column(
+                        modifier = Modifier.padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
                         if (isGba) {
@@ -382,30 +384,6 @@ fun OmniMultiplayerScreen(
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
                             )
-                            OutlinedButton(
-                                onClick = {
-                                    val agbaSettings = context.app.settings
-                                    agbaSettings.linkMode = "LOCAL"
-                                    agbaSettings.linkLocalGameId = null
-                                    launchGame(context, entry)
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text("Local 2-player (same game)", color = colors.text)
-                            }
-                        } else if (isDs) {
-                            Button(
-                                onClick = {
-                                    val dsCore = CoreRegistry.find(CoreId.DS)
-                                    val intent = dsCore?.multiplayerIntent(context)
-                                    intent?.putExtra("rom_uri", entry.uri.toString())
-                                    if (intent != null) context.startActivity(intent)
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(containerColor = OmniBlue),
-                            ) {
-                                Text("Open DS lobby", color = Color.White)
-                            }
                         }
                     }
                 }
@@ -417,7 +395,7 @@ fun OmniMultiplayerScreen(
 
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
@@ -433,7 +411,7 @@ fun OmniMultiplayerScreen(
                     Spacer(Modifier.height(6.dp))
 
                     if (isRoomsEmpty) {
-                        Box(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+                        Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
                             Text(
                                 stringResource(me.magnum.melonds.R.string.mp_nearby_empty),
                                 color = colors.text2,
@@ -444,7 +422,7 @@ fun OmniMultiplayerScreen(
                         }
                     } else {
                         LazyRow(
-                            contentPadding = PaddingValues(horizontal = 0.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             if (isGba) {

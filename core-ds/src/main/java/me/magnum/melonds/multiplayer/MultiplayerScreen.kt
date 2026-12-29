@@ -128,7 +128,18 @@ fun MultiplayerScreen(
         page = next
     }
 
+    val localRoms by viewModel.roms.collectAsState()
+    val localRom = remember(localRoms, initialRomUri) {
+        if (initialRomUri == null) null else {
+            localRoms.firstOrNull { it.uri.toString() == initialRomUri }
+                ?: localRoms.firstOrNull { it.name == initialRomUri.substringAfterLast('/') }
+        }
+    }
+
     fun join(nearby: MultiplayerViewModel.Nearby, fallback: MultiplayerPage) {
+        if (localRom != null && matchRom(localRoms.asSequence(), nearby.game)?.uri == localRom.uri) {
+            return
+        }
         go(MultiplayerPage.CONNECTING)
         viewModel.join(nearby) { ok ->
             page = when {
@@ -141,13 +152,6 @@ fun MultiplayerScreen(
 
     var waiting by rememberSaveable { mutableStateOf(pendingJoin) }
     val nearby by viewModel.nearby.collectAsState()
-    val localRoms by viewModel.roms.collectAsState()
-    val localRom = remember(localRoms, initialRomUri) {
-        if (initialRomUri == null) null else {
-            localRoms.firstOrNull { it.uri.toString() == initialRomUri }
-                ?: localRoms.firstOrNull { it.name == initialRomUri.substringAfterLast('/') }
-        }
-    }
 
     LaunchedEffect(nearby, waiting, page) {
         val key = waiting ?: return@LaunchedEffect
