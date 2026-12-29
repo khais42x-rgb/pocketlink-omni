@@ -87,7 +87,7 @@ import com.khais42x.pocketlink.omni.core.CoreId
 import com.khais42x.pocketlink.omni.core.CoreRegistry
 import com.khais42x.pocketlink.omni.ui.Manrope
 import com.khais42x.pocketlink.omni.ui.SpaceGrotesk
-import com.khais42x.pocketlink.omni.ui.OmniLinkLocalActivity
+import com.khais42x.pocketlink.omni.ui.OmniMultiplayerActivity
 import com.khais42x.pocketlink.omni.ui.WatermelonCard
 import com.khais42x.pocketlink.omni.ui.WatermelonColors
 import com.khais42x.pocketlink.omni.ui.WatermelonRowSeparator
@@ -1021,7 +1021,7 @@ private fun RomActionsMenu(
                         colors = colors,
                         onClick = {
                             onDismiss()
-                            context.startActivity(OmniLinkLocalActivity.intentFor(context, entry.uri, entry.core, entry.title))
+                            context.startActivity(OmniMultiplayerActivity.intentFor(context, entry.uri, entry.core))
                         },
                     )
                 }
