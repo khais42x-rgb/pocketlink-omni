@@ -41,6 +41,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,6 +71,9 @@ import dev.neofodere.agba.app
 import dev.neofodere.agba.core.Platform
 import dev.neofodere.agba.data.Game
 import dev.neofodere.agba.data.GameIdResolver
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 private val OmniBlue = Color(0xFF38BDF8)
 
@@ -129,11 +133,20 @@ fun OmniMultiplayerScreen(
     }
 
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    val nearbyScope = rememberCoroutineScope()
+    val nearbyMutex = remember { Mutex() }
     DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             when (event) {
-                androidx.lifecycle.Lifecycle.Event.ON_RESUME -> me.magnum.melonds.core.DsOmniBridge.acquireNearby(context)
-                androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> kotlinx.coroutines.runBlocking { me.magnum.melonds.core.DsOmniBridge.pauseNearby() }
+                androidx.lifecycle.Lifecycle.Event.ON_RESUME -> nearbyScope.launch {
+                    nearbyMutex.withLock { me.magnum.melonds.core.DsOmniBridge.acquireNearby(context) }
+                }
+                // pauseNearby() suspends until the search job finishes cancelling;
+                // never runBlocking it on the main thread (ANR risk). The mutex
+                // serializes pause/resume so a fast resume cannot race a pending pause.
+                androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> nearbyScope.launch {
+                    nearbyMutex.withLock { me.magnum.melonds.core.DsOmniBridge.pauseNearby() }
+                }
                 else -> {}
             }
         }
