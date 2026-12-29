@@ -759,7 +759,7 @@ private fun RadialWheelOverlay(
                         )
                         Text(
                             text = item.label,
-                            fontSize = 11.sp,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = itemContentColor,
                             maxLines = 1,
