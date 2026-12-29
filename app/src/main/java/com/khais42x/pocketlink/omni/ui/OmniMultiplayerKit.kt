@@ -183,18 +183,16 @@ internal fun roomTitle(room: Any): String = "Room"
 internal fun roomMeta(room: Any): Pair<String, Color> = "1/2 · DS" to watermelon.text2
 
 @Composable
-internal fun RoomCard(room: Any, onClick: () -> Unit, onFocused: () -> Unit) {
+internal fun RoomCard(room: Any? = null, titleText: String = "Room", metaText: String = "1/2 · DS", onClick: () -> Unit, onFocused: () -> Unit) {
     val colors = watermelon
-    val name = "Room"
-    val meta = "1/2 · DS"
     Column(Modifier.width(136.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Pressable(onClick = onClick, modifier = Modifier.size(136.dp, 122.dp).onFocusChanged { if (it.isFocused) onFocused() }, border = colors.text.copy(alpha = 0.13f), label = name) {
+        Pressable(onClick = onClick, modifier = Modifier.size(136.dp, 122.dp).onFocusChanged { if (it.isFocused) onFocused() }, border = colors.text.copy(alpha = 0.13f), label = titleText) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Icon(painter = painterResource(R.drawable.ic_pokeball), contentDescription = null, tint = colors.text2, modifier = Modifier.size(64.dp))
             }
         }
-        Text(name, color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Mono(meta, color = colors.text2, spacing = 0.5.sp)
+        Text(titleText, color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Mono(metaText, color = colors.text2, spacing = 0.5.sp)
     }
 }
 
