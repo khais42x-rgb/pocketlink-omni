@@ -109,6 +109,9 @@ fun MultiplayerJoin(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(char?.toString().orEmpty(), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 34.sp)
+                            if (active && char == null) {
+                                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp).size(width = 18.dp, height = 3.dp).clip(RoundedCornerShape(2.dp)).background(colors.red))
+                            }
                         }
                     }
                 }
@@ -133,9 +136,12 @@ fun MultiplayerJoin(
                             }
                             Pressable(
                                 onClick = { onJoin(found) },
-                                modifier = Modifier.focusRequester(foundFocus).height(40.dp).clip(RoundedCornerShape(20.dp)).background(colors.red).padding(horizontal = 16.dp),
+                                modifier = Modifier.focusRequester(foundFocus).height(40.dp),
+                                shape = RoundedCornerShape(20.dp),
+                                background = colors.red,
+                                border = null,
                             ) {
-                                Text(stringResource(R.string.mp_enter), color = Color.White, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                Text(stringResource(R.string.mp_enter), color = Color.White, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.align(Alignment.Center))
                             }
                         }
                     }
@@ -146,12 +152,12 @@ fun MultiplayerJoin(
                             drawRoundRect(colors.text.copy(alpha = 0.25f), cornerRadius = CornerRadius(10.dp.toPx()),
                                 style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))))
                         }.padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {
-                        Mono(stringResource(if (complete) R.string.mp_code_missing else R.string.mp_code_hint).uppercase(),
+                        Mono(stringResource(if (complete) R.string.mp_code_missing else R.string.mp_code_hint),
                             color = if (complete) colors.goldText else colors.text3, size = 11.sp, spacing = 1.sp, lines = 2)
                     }
                 }
             }
-            LazyVerticalGrid(GridCells.Fixed(if (wide) 11 else 8), horizontalArrangement = Arrangement.spacedBy(6.dp),
+            LazyVerticalGrid(GridCells.Fixed(8), horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(MultiplayerRoom.CODE_ALPHABET.toList()) { char ->
                     Pressable(

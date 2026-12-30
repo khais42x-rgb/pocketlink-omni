@@ -212,6 +212,7 @@
     <string name="mp_plan_step_pick">Pick %1$s, type the password</string>
     <string name="mp_plan_step_wifi">Open Android Wi‑Fi (Y)</string>
     <string name="mp_players_of">%1$d/%2$d PLAYERS</string>
+    <string name="mp_players">Players</string>
     <string name="mp_search_empty">No games match your search.</string>
     <string name="mp_search_games">Search %1$d games</string>
     <string name="mp_step_mode">MODE</string>

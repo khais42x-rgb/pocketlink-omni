@@ -215,7 +215,7 @@ fun MenuTile(
             .padding(start = 11.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.width(3.dp).height(20.dp).clip(RoundedCornerShape(2.dp)).background(if (selected || focused) colors.red else Color.Transparent))
+        Box(Modifier.width(3.dp).height(20.dp).clip(RoundedCornerShape(2.dp)).background(if (selected) colors.red else Color.Transparent))
         Spacer(Modifier.width(10.dp))
         content()
     }

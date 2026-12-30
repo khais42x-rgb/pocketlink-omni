@@ -106,7 +106,18 @@ class MainActivity : ComponentActivity() {
                         startActivity(SettingsHubActivity.intentFor(this))
                     },
                     onOpenMultiplayer = {
-                        startActivity(Intent(this, MultiplayerActivity::class.java))
+                        val gba = viewModel.games.filter { it.core == CoreId.GBA }
+                        fun patchOf(e: RomEntry): String {
+                            val n = e.patchName?.lowercase() ?: return ""
+                            return if (n.endsWith(".ips") || n.endsWith(".ups")) e.patch?.toString().orEmpty() else ""
+                        }
+                        val intent = Intent(this, MultiplayerActivity::class.java)
+                            .putStringArrayListExtra("gba_titles", ArrayList(gba.map { it.title }))
+                            .putStringArrayListExtra("gba_uris", ArrayList(gba.map { it.uri.toString() }))
+                            .putStringArrayListExtra("gba_names", ArrayList(gba.map { it.name }))
+                            .putStringArrayListExtra("gba_inners", ArrayList(gba.map { it.innerExtension.orEmpty() }))
+                            .putStringArrayListExtra("gba_patches", ArrayList(gba.map { patchOf(it) }))
+                        startActivity(intent)
                     },
                     onPickCover = { game ->
                         coverTargetGame = game

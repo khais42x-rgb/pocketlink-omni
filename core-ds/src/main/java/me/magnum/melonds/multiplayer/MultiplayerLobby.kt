@@ -525,7 +525,7 @@ private fun RadarSeats(seats: List<MultiplayerViewModel.Seat>, columns: Int, wai
             val maxR = min(size.width, size.height) / 2f
             val minR = 18.dp.toPx()
             listOf(wave, (wave + 0.5f) % 1f).forEach { phase ->
-                drawCircle(colors.green.copy(alpha = (if (waiting) 0.5f else 0.18f) * (1f - phase)), minR + phase * (maxR - minR), style = Stroke(2.dp.toPx()))
+                drawCircle(colors.green.copy(alpha = (if (waiting) 0.5f else 0.18f) * (1f - phase)), minR + phase * (maxR - minR), center = center, style = Stroke(2.dp.toPx()))
             }
         }
         val hostSeat = seats.firstOrNull { it.host } ?: seats.firstOrNull { it.local } ?: seats.firstOrNull()
@@ -533,9 +533,9 @@ private fun RadarSeats(seats: List<MultiplayerViewModel.Seat>, columns: Int, wai
         val ring = if (maxHeight < 170.dp) 72.dp else 84.dp
         val orbitRing = if (maxHeight < 170.dp) 60.dp else 68.dp
         val slot = (maxWidth - 16.dp) / columns
-        val orbitR = (minOf(maxWidth, maxHeight) / 2 - 78.dp).coerceAtLeast(44.dp)
+        val orbitR = minOf(maxWidth / 2 - slot / 2, maxHeight / 2 - (orbitRing / 2 + 58.dp)).coerceAtLeast(44.dp)
         if (hostSeat != null) {
-            Box(Modifier.align(Alignment.Center)) { SeatView(hostSeat, ring, Modifier.width(slot)) }
+            Box(Modifier.align(Alignment.Center).offset(y = -26.dp)) { SeatView(hostSeat, ring, Modifier.width(slot)) }
         }
         val orbitTotal = minOf(orbitSeats.size + if (free) 1 else 0, 7)
         for (i in 0 until orbitTotal) {
@@ -544,12 +544,14 @@ private fun RadarSeats(seats: List<MultiplayerViewModel.Seat>, columns: Int, wai
             val oy = orbitR * kotlin.math.sin(angle).toFloat()
             Box(
                 Modifier.align(Alignment.Center)
-                    .offset(x = ox - slot / 2, y = oy - (orbitRing / 2 + 6.dp))
+                    .offset(x = ox, y = oy)
                     .width(slot),
-                contentAlignment = Alignment.TopCenter,
+                contentAlignment = Alignment.Center,
             ) {
-                if (i < orbitSeats.size) SeatView(orbitSeats[i], orbitRing, Modifier.width(slot))
-                else FreeSeat(orbitRing, Modifier.width(slot))
+                Box(Modifier.offset(y = -26.dp)) {
+                    if (i < orbitSeats.size) SeatView(orbitSeats[i], orbitRing, Modifier.width(slot))
+                    else FreeSeat(orbitRing, Modifier.width(slot))
+                }
             }
         }
     }
@@ -723,7 +725,7 @@ private fun GameCard(
         Column(Modifier.weight(1f).clickable(interactionSource = interaction, indication = null, enabled = interactive, onClick = onPickGame), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, color = colors.text, fontFamily = SpaceGrotesk, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
-            Mono((if (good) "✓ " else "") + subtitle.uppercase(), color = if (good) colors.goodText else colors.text2, spacing = 0.5.sp, lines = 1)
+            Mono((if (good) "✓ " else "") + subtitle.uppercase(), color = if (good) colors.goodText else colors.text2, spacing = 0.5.sp, lines = 2)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Pressable(
@@ -878,47 +880,54 @@ internal fun GamePickerOverlay(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp).padding(vertical = 24.dp),
             )
         } else {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 320.dp),
-            ) {
-                items(roms, key = { it.uri.toString() }) { item ->
-                    val name = romDisplayName(item)
-                    Pressable(
-                        onClick = { onSelect(item) },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = name,
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(6.dp)) {
-                            Box(Modifier.fillMaxWidth().aspectRatio(DsBoxArtAspectRatio).clip(RoundedCornerShape(8.dp))) {
-                                GameArt(item, name, Modifier.fillMaxSize(), initials = 20.sp)
-                            }
-                            Spacer(Modifier.height(4.dp))
-                            Text(name, color = colors.text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
-                if (onSelectGba != null) {
-                    items(gbaGames, key = { "gba-" + it.uri }) { item ->
-                        val name = item.title
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val total = roms.size + if (onSelectGba != null) gbaGames.size else 0
+                val tileWidth = (maxWidth - 20.dp) / 3
+                val tileHeight = tileWidth / DsBoxArtAspectRatio + 32.dp
+                val rows = ((total + 2) / 3).coerceAtLeast(1)
+                val gridHeight = minOf(tileHeight * rows + 10.dp * (rows - 1), 320.dp)
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(3),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth().height(gridHeight),
+                ) {
+                    items(roms, key = { it.uri.toString() }) { item ->
+                        val name = romDisplayName(item)
                         Pressable(
-                            onClick = { onSelectGba(item) },
+                            onClick = { onSelect(item) },
                             modifier = Modifier.fillMaxWidth(),
                             label = name,
                         ) {
                             Column(Modifier.fillMaxWidth().padding(6.dp)) {
-                                Box(Modifier.fillMaxWidth().aspectRatio(DsBoxArtAspectRatio).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        painterResource(R.drawable.ic_pokeball),
-                                        contentDescription = null,
-                                        tint = colors.text2,
-                                        modifier = Modifier.size(40.dp),
-                                    )
+                                Box(Modifier.fillMaxWidth().aspectRatio(DsBoxArtAspectRatio).clip(RoundedCornerShape(8.dp))) {
+                                    GameArt(item, name, Modifier.fillMaxSize(), initials = 20.sp)
                                 }
                                 Spacer(Modifier.height(4.dp))
                                 Text(name, color = colors.text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                    if (onSelectGba != null) {
+                        items(gbaGames, key = { "gba-" + it.uri }) { item ->
+                            val name = item.title
+                            Pressable(
+                                onClick = { onSelectGba(item) },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = name,
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(6.dp)) {
+                                    Box(Modifier.fillMaxWidth().aspectRatio(DsBoxArtAspectRatio).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            painterResource(R.drawable.ic_pokeball),
+                                            contentDescription = null,
+                                            tint = colors.text2,
+                                            modifier = Modifier.size(40.dp),
+                                        )
+                                    }
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(name, color = colors.text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
                             }
                         }
                     }

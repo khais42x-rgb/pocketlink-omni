@@ -490,52 +490,6 @@ fun MultiplayerHub(
         }
     }
 
-    if (showOnlineSheet) {
-        OnlineRoomSheet(
-            context = context,
-            onHostOnline = { relayHostPort, roomCode ->
-                showOnlineSheet = false
-                viewModel.hostOnline(relayHostPort, roomCode) { ok ->
-                    if (ok) onOnlineDone()
-                }
-            },
-            onJoinOnline = { relayHostPort, roomCode ->
-                showOnlineSheet = false
-                viewModel.joinOnline(relayHostPort, roomCode) { ok ->
-                    if (ok) onOnlineDone()
-                }
-            },
-            onDismiss = { showOnlineSheet = false }
-        )
-    }
-
-    if (showGbaSheet) {
-        GbaOnlineSheet(
-            context = context,
-            onHost = { showGbaSheet = false; onCreateGba() },
-            onJoin = { showGbaSheet = false; onGbaJoin(it) },
-            onDismiss = { showGbaSheet = false },
-        )
-    }
-
-    if (showPickerSheet) {
-        GamePickerOverlay(
-            roms = library,
-            onSelect = { selected ->
-                onGbaSelected(null)
-                hubSelectedRom = selected
-                showPickerSheet = false
-            },
-            onDismiss = { showPickerSheet = false },
-            gbaGames = gbaGames,
-            onSelectGba = { g ->
-                hubSelectedRom = null
-                onGbaSelected(g)
-                showPickerSheet = false
-            },
-        )
-    }
-
     BackHandler { onBack() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     LaunchedEffect(pad) {
@@ -628,6 +582,52 @@ fun MultiplayerHub(
             Hint("B", stringResource(R.string.mp_hint_library))
         }
     }
+
+    if (showOnlineSheet) {
+        OnlineRoomSheet(
+            context = context,
+            onHostOnline = { relayHostPort, roomCode ->
+                showOnlineSheet = false
+                viewModel.hostOnline(relayHostPort, roomCode) { ok ->
+                    if (ok) onOnlineDone()
+                }
+            },
+            onJoinOnline = { relayHostPort, roomCode ->
+                showOnlineSheet = false
+                viewModel.joinOnline(relayHostPort, roomCode) { ok ->
+                    if (ok) onOnlineDone()
+                }
+            },
+            onDismiss = { showOnlineSheet = false }
+        )
+    }
+
+    if (showGbaSheet) {
+        GbaOnlineSheet(
+            context = context,
+            onHost = { showGbaSheet = false; onCreateGba() },
+            onJoin = { showGbaSheet = false; onGbaJoin(it) },
+            onDismiss = { showGbaSheet = false },
+        )
+    }
+
+    if (showPickerSheet) {
+        GamePickerOverlay(
+            roms = library,
+            onSelect = { selected ->
+                onGbaSelected(null)
+                hubSelectedRom = selected
+                showPickerSheet = false
+            },
+            onDismiss = { showPickerSheet = false },
+            gbaGames = gbaGames,
+            onSelectGba = { g ->
+                hubSelectedRom = null
+                onGbaSelected(g)
+                showPickerSheet = false
+            },
+        )
+    }
 }
 
 @Composable
@@ -684,15 +684,14 @@ private fun OnlineRoomSheet(
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 
     MultiplayerSheet(onDismiss, Modifier.widthIn(max = 560.dp).heightIn(max = 560.dp), bottomSheet = true) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.mp_online_room_title), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.weight(1f))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.height(32.dp)) {
+            Text(stringResource(R.string.mp_online_room_title), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             AppBadge(stringResource(R.string.mp_tag_relay))
         }
         Spacer(Modifier.height(8.dp))
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f, fill = false)
                 .heightIn(min = 48.dp, max = 220.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -869,15 +868,14 @@ private fun GbaOnlineSheet(
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 
     MultiplayerSheet(onDismiss, Modifier.widthIn(max = 560.dp).heightIn(max = 560.dp), bottomSheet = true) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.mp_online_room_title), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.weight(1f))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.height(32.dp)) {
+            Text(stringResource(R.string.mp_online_room_title), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             AppBadge(stringResource(R.string.mp_tag_relay))
         }
         Spacer(Modifier.height(8.dp))
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f, fill = false)
                 .heightIn(min = 48.dp, max = 220.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
