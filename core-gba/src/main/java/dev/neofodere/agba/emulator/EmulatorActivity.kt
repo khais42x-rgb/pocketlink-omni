@@ -40,7 +40,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -78,9 +77,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -1009,105 +1006,6 @@ class EmulatorActivity : BaseActivity(), SensorEventListener {
                         .border(1.dp, Color(0x409A9AA0), RoundedCornerShape(6.dp))
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                 )
-            }
-            if (screen == MenuScreen.NONE && settings.touchControls && !editing) {
-                BoxWithConstraints(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .statusBarsPadding(),
-                ) {
-                    val maxHeight = constraints.maxHeight.toFloat()
-                    val maxWidth = constraints.maxWidth.toFloat()
-                    val isLandscape = maxWidth > maxHeight
-                    val portrait = !isLandscape
-                    val mode = if (portrait) settings.scalePortrait else settings.scaleLandscape
-                    val topAligned = portrait
-                    val viewport = computeViewport(maxWidth.toInt(), maxHeight.toInt(), 240, 160, mode, topAligned)
-                    val density = LocalDensity.current.density
-                    val viewportRect = android.graphics.RectF(
-                        viewport.x.toFloat() - 8f * density,
-                        viewport.y.toFloat() - 8f * density,
-                        (viewport.x + viewport.width).toFloat() + 8f * density,
-                        (viewport.y + viewport.height).toFloat() + 8f * density
-                    )
-                    val targetTopY = if (isLandscape) {
-                        maxHeight * 0.35f
-                    } else {
-                        (viewport.y + viewport.height + 12f * density).coerceAtMost(maxHeight * 0.70f)
-                    }
-
-                    val tabWidth = 26f * density
-                    val tabHeight = 52f * density
-                    val tabX = maxWidth - tabWidth
-
-                    val placements = remember(controls) { controls.currentPlacements() }
-
-                    val minY = maxHeight * 0.20f
-                    val maxY = maxHeight * 0.80f
-
-                    var chosenTopY = targetTopY
-                    val stepPx = 8f * density
-                    var foundFree = false
-                    var step = 0f
-
-                    while (!foundFree && step <= maxHeight * 0.3f) {
-                        for (sign in listOf(0f, 1f, -1f)) {
-                            if (sign == 0f && step > 0f) continue
-                            val candidateTopY = targetTopY + sign * step
-                            if (candidateTopY < minY || candidateTopY + tabHeight > maxY) continue
-
-                            val tabRect = android.graphics.RectF(tabX, candidateTopY, tabX + tabWidth, candidateTopY + tabHeight)
-                            var colliding = android.graphics.RectF.intersects(tabRect, viewportRect)
-
-                            if (!colliding) {
-                                val expand24 = 24f * density
-                                placements.forEach { (_, placement) ->
-                                    if (placement.visible) {
-                                        val cx = placement.x * maxWidth
-                                        val cy = placement.y * maxHeight
-                                        val half = 44f * density * placement.scale
-                                        val rect = android.graphics.RectF(cx - half - expand24, cy - half - expand24, cx + half + expand24, cy + half + expand24)
-                                        if (android.graphics.RectF.intersects(tabRect, rect)) {
-                                            colliding = true
-                                        }
-                                    }
-                                }
-                            }
-
-                            if (!colliding) {
-                                chosenTopY = candidateTopY
-                                foundFree = true
-                                break
-                            }
-                        }
-                        if (foundFree) break
-                        step += stepPx
-                    }
-
-                    val offsetY = chosenTopY - (maxHeight / 2f - tabWidth)
-                    val offsetYDp = with(LocalDensity.current) { offsetY.toDp() }
-
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .offset(y = offsetYDp)
-                            .size(width = 26.dp, height = 52.dp)
-                            .clip(RoundedCornerShape(topStart = 26.dp, bottomStart = 26.dp, topEnd = 0.dp, bottomEnd = 0.dp))
-                            .background(Color(0xFF2A2833).copy(alpha = 0.85f))
-                            .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(topStart = 26.dp, bottomStart = 26.dp, topEnd = 0.dp, bottomEnd = 0.dp))
-                            .clickable { openWheel() },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_chevron),
-                            contentDescription = "Open Wheel",
-                            tint = Color.White.copy(alpha = 0.85f),
-                            modifier = Modifier
-                                .size(16.dp)
-                                .graphicsLayer(scaleX = -1f),
-                        )
-                    }
-                }
             }
             if (screen != MenuScreen.NONE) {
                 val slots = remember(screen, slotRevision, activePlayer) { buildSlots() }

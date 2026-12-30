@@ -67,7 +67,7 @@ class ControlLayout(val placements: MutableMap<Control, Placement>) {
                     Control.R to Placement(0.93f, 0.08f, visible = shoulders),
                     Control.MENU to Placement(0.50f, 0.92f),
                     Control.REWIND to Placement(0.29f, 0.92f),
-                    Control.FAST_FORWARD to Placement(0.71f, 0.92f),
+                    Control.FAST_FORWARD to Placement(0.71f, 0.92f, visible = false),
                 )
             } else {
                 mutableMapOf(
@@ -80,7 +80,7 @@ class ControlLayout(val placements: MutableMap<Control, Placement>) {
                     Control.R to Placement(0.89f, 0.59f, visible = shoulders),
                     Control.MENU to Placement(0.50f, 0.96f),
                     Control.REWIND to Placement(0.14f, 0.96f),
-                    Control.FAST_FORWARD to Placement(0.86f, 0.96f),
+                    Control.FAST_FORWARD to Placement(0.86f, 0.96f, visible = false),
                 )
             }
             return ControlLayout(map)

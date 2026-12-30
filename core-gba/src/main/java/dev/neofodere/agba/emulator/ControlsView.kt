@@ -9,6 +9,7 @@ import android.graphics.RectF
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import androidx.core.content.ContextCompat
 import dev.neofodere.agba.core.Keys
 import dev.neofodere.agba.core.Platform
 import dev.neofodere.agba.data.Settings
@@ -89,7 +90,6 @@ class ControlsView(
 
     private var pressedKeys = 0
     private var rewindHeld = false
-    private var fastForwardHeld = false
     private var menuHeld = false
     private var dragOffsetX = 0f
     private var dragOffsetY = 0f
@@ -105,6 +105,12 @@ class ControlsView(
     }
     private val rect = RectF()
     private val path = Path()
+
+    // Exact DS overlay pause button asset (gradient dome + down triangle),
+    // copied verbatim from core-ds res/drawable/button_pause.xml.
+    private val pauseButtonDrawable by lazy {
+        ContextCompat.getDrawable(context, dev.neofodere.agba.R.drawable.button_pause)?.mutate()
+    }
 
     init {
         refreshStyle()
@@ -344,7 +350,6 @@ class ControlsView(
         var keys = 0
         var rewind = false
         var menu = false
-        var fastForward = false
         var stick = false
         var sx = 0f
         var sy = 0f
@@ -363,7 +368,6 @@ class ControlsView(
                 }
                 keys = keys or keysAt(x, y)
                 if (isActive(Control.REWIND) && contains(Control.REWIND, x, y, 6f)) rewind = true
-                if (isActive(Control.FAST_FORWARD) && contains(Control.FAST_FORWARD, x, y, 6f)) fastForward = true
                 if (isActive(Control.MENU) && contains(Control.MENU, x, y, 6f)) menu = true
             }
         }
@@ -373,7 +377,7 @@ class ControlsView(
             stickDy = sy
             invalidate()
         }
-        update(keys, rewind, menu, fastForward)
+        update(keys, rewind, menu)
         return true
     }
 
@@ -409,7 +413,7 @@ class ControlsView(
         return keys
     }
 
-    private fun update(keys: Int, rewind: Boolean, menu: Boolean, fastForward: Boolean) {
+    private fun update(keys: Int, rewind: Boolean, menu: Boolean) {
         if (keys != pressedKeys) {
             if (keys and pressedKeys.inv() != 0 && settings.hapticFeedback) {
                 performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
@@ -421,11 +425,6 @@ class ControlsView(
         if (rewind != rewindHeld) {
             rewindHeld = rewind
             onRewind(rewind)
-            invalidate()
-        }
-        if (fastForward != fastForwardHeld) {
-            fastForwardHeld = fastForward
-            if (fastForward) onFastForward()
             invalidate()
         }
         if (menu != menuHeld) {
@@ -440,7 +439,7 @@ class ControlsView(
         stickDx = 0f
         stickDy = 0f
         stickPointer = -1
-        update(0, false, false, false)
+        update(0, false, false)
     }
 
     private fun handleEdit(event: MotionEvent): Boolean {
@@ -486,6 +485,8 @@ class ControlsView(
     override fun onDraw(canvas: Canvas) {
         if (hidden) return
         for (control in Control.entries) {
+            // Fast-forward touch button removed by design (wheel/pad FF remain).
+            if (control == Control.FAST_FORWARD) continue
             if (!isAvailable(control)) continue
             val placement = layout.placements[control] ?: continue
             if (!placement.visible && !editMode) continue
@@ -548,7 +549,7 @@ class ControlsView(
         Control.L -> pressedKeys and Keys.L != 0
         Control.R -> pressedKeys and Keys.R != 0
         Control.REWIND -> rewindHeld
-        Control.FAST_FORWARD -> fastForwardActive || fastForwardHeld
+        Control.FAST_FORWARD -> fastForwardActive
         Control.MENU -> menuHeld
         Control.DPAD -> false
     }
@@ -620,30 +621,27 @@ class ControlsView(
     }
 
     private fun drawUtility(canvas: Canvas, control: Control, cx: Float, cy: Float, radius: Float) {
+        if (control == Control.MENU) {
+            // DS overlay pause button: gradient dome with down triangle
+            // (button_pause.xml), pinned bottom-center in the DS overlay.
+            val d = pauseButtonDrawable
+            if (d != null) {
+                val w = radius * 2f
+                val h = w * 28f / 48f
+                d.setBounds((cx - w / 2f).toInt(), (cy - h / 2f).toInt(), (cx + w / 2f).toInt(), (cy + h / 2f).toInt())
+                d.alpha = fill.alpha
+                d.draw(canvas)
+                return
+            }
+        }
         canvas.drawCircle(cx, cy, radius, fill)
         canvas.drawCircle(cx, cy, radius, stroke)
         val glyph = radius * 0.5f
         fill.color = LABEL_COLOR
         fill.alpha = stroke.alpha
-        when (control) {
-            Control.MENU -> {
-                val bar = radius * 0.055f
-                val gap = radius * 0.26f
-                val reach = radius * 0.38f
-                for (offset in intArrayOf(-1, 0, 1)) {
-                    rect.set(cx - reach, cy + offset * gap - bar, cx + reach, cy + offset * gap + bar)
-                    canvas.drawRoundRect(rect, bar, bar, fill)
-                }
-            }
-            Control.FAST_FORWARD -> {
-                drawTriangle(canvas, cx - glyph * 0.9f, cy, glyph, true)
-                drawTriangle(canvas, cx + glyph * 0.1f, cy, glyph, true)
-            }
-            else -> {
-                drawTriangle(canvas, cx - glyph * 0.1f, cy, glyph, false)
-                drawTriangle(canvas, cx + glyph * 0.9f, cy, glyph, false)
-            }
-        }
+        // Only REWIND reaches here (MENU handled above, FAST_FORWARD removed).
+        drawTriangle(canvas, cx - glyph * 0.1f, cy, glyph, false)
+        drawTriangle(canvas, cx + glyph * 0.9f, cy, glyph, false)
     }
 
     private fun drawTriangle(canvas: Canvas, left: Float, cy: Float, size: Float, pointsRight: Boolean) {
