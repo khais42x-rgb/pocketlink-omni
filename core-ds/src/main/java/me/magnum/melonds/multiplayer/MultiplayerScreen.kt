@@ -1,6 +1,8 @@
 package me.magnum.melonds.multiplayer
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.material.OutlinedTextField
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Cloud
@@ -108,6 +110,8 @@ fun MultiplayerScreen(
     pendingJoin: String? = null,
     initialRomUri: String? = null,
     localCreate: Boolean = false,
+    preselectGba: GbaGameRef? = null,
+    gbaGames: List<GbaGameRef> = emptyList(),
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val room by viewModel.room.collectAsState()
@@ -134,6 +138,33 @@ fun MultiplayerScreen(
             localRoms.firstOrNull { it.uri.toString() == initialRomUri }
                 ?: localRoms.firstOrNull { it.name == initialRomUri.substringAfterLast('/') }
         }
+    }
+
+    val gbaContext = LocalContext.current
+    var gbaSelected by remember { mutableStateOf(preselectGba) }
+    var generatedGbaCode by remember { mutableStateOf<String?>(null) }
+    var gbaRooms by remember { mutableStateOf<List<GbaRoom>>(emptyList()) }
+    LaunchedEffect(gbaSelected?.uri) {
+        if (gbaSelected == null) { gbaRooms = emptyList(); return@LaunchedEffect }
+        while (true) {
+            val (h, p) = relayHostPort(gbaContext)
+            gbaRooms = GbaRelayPollClient.fetchRooms(h, p)
+            delay(5000L)
+        }
+    }
+    val visibleGbaRooms = gbaRooms.filter { it.code != generatedGbaCode }
+    fun hostGba(code: String) {
+        val g = gbaSelected ?: return
+        generatedGbaCode = code
+        val (h, p) = relayHostPort(gbaContext)
+        writeGbaLink(gbaContext, h, p, code)
+        launchGba(gbaContext, g)
+    }
+    fun joinGba(code: String) {
+        val g = gbaSelected ?: return
+        val (h, p) = relayHostPort(gbaContext)
+        writeGbaLink(gbaContext, h, p, code)
+        launchGba(gbaContext, g)
     }
 
     fun join(nearby: MultiplayerViewModel.Nearby, fallback: MultiplayerPage) {
@@ -211,6 +242,13 @@ fun MultiplayerScreen(
                 viewModel = viewModel,
                 pad = pad,
                 initialRomUri = initialRomUri,
+                gbaSelected = gbaSelected,
+                gbaGames = gbaGames,
+                gbaRooms = visibleGbaRooms,
+                onGbaSelected = { gbaSelected = it },
+                onCreateGba = { hostGba(randomGbaCode()) },
+                onGbaHost = { hostGba(it) },
+                onGbaJoin = { joinGba(it) },
                 onCreate = {
                     val open = {
                         viewModel.host(MultiplayerRoom.Play.CROSS_TITLE, null, 8, true) { ok ->
@@ -405,6 +443,13 @@ fun MultiplayerHub(
     viewModel: MultiplayerViewModel,
     pad: SharedFlow<Int>,
     initialRomUri: String? = null,
+    gbaSelected: GbaGameRef? = null,
+    gbaGames: List<GbaGameRef> = emptyList(),
+    gbaRooms: List<GbaRoom> = emptyList(),
+    onGbaSelected: (GbaGameRef?) -> Unit = {},
+    onCreateGba: () -> Unit = {},
+    onGbaHost: (String) -> Unit = {},
+    onGbaJoin: (String) -> Unit = {},
     onCreate: () -> Unit,
     onCode: () -> Unit,
     onProfile: () -> Unit,
@@ -422,6 +467,7 @@ fun MultiplayerHub(
     var hubSelectedRom by remember { mutableStateOf<Rom?>(null) }
     var showPickerSheet by remember { mutableStateOf(false) }
     var showOnlineSheet by remember { mutableStateOf(false) }
+    var showGbaSheet by remember { mutableStateOf(false) }
 
     val nearby = remember(rawNearby, hubSelectedRom, library) {
         if (hubSelectedRom == null) rawNearby else {
@@ -458,14 +504,30 @@ fun MultiplayerHub(
         )
     }
 
+    if (showGbaSheet) {
+        GbaOnlineSheet(
+            context = context,
+            onHost = { showGbaSheet = false; onCreateGba() },
+            onJoin = { showGbaSheet = false; onGbaJoin(it) },
+            onDismiss = { showGbaSheet = false },
+        )
+    }
+
     if (showPickerSheet) {
         GamePickerOverlay(
             roms = library,
             onSelect = { selected ->
+                onGbaSelected(null)
                 hubSelectedRom = selected
                 showPickerSheet = false
             },
-            onDismiss = { showPickerSheet = false }
+            onDismiss = { showPickerSheet = false },
+            gbaGames = gbaGames,
+            onSelectGba = { g ->
+                hubSelectedRom = null
+                onGbaSelected(g)
+                showPickerSheet = false
+            },
         )
     }
 
@@ -474,12 +536,17 @@ fun MultiplayerHub(
     LaunchedEffect(pad) {
         pad.collect {
             when (it) {
-                KeyEvent.KEYCODE_BUTTON_X -> onCreate()
-                KeyEvent.KEYCODE_BUTTON_Y -> onCode()
+                KeyEvent.KEYCODE_BUTTON_X -> if (gbaSelected != null && hubSelectedRom == null) onCreateGba() else onCreate()
+                KeyEvent.KEYCODE_BUTTON_Y -> if (gbaSelected != null && hubSelectedRom == null) showGbaSheet = true else onCode()
                 KeyEvent.KEYCODE_BUTTON_SELECT -> onProfile()
             }
         }
     }
+
+    val createAction = { if (gbaSelected != null && hubSelectedRom == null) onCreateGba() else onCreate() }
+    val codeAction = { if (gbaSelected != null && hubSelectedRom == null) showGbaSheet = true else onCode() }
+    val cloudAction = { if (gbaSelected != null && hubSelectedRom == null) showGbaSheet = true else showOnlineSheet = true }
+
     Column(Modifier.fillMaxSize()) {
         MultiplayerHeader(multiplayerTitle(), onBack = null, leading = { WatermelonMark(width = 34.dp) }) {
             Pressable(onClick = onProfile, shape = RoundedCornerShape(21.dp), background = colors.surface2, border = null,
@@ -492,24 +559,24 @@ fun MultiplayerHub(
             }
         }
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MenuTile(onCreate, Modifier.weight(1f).height(52.dp).focusRequester(focus).onFocusChanged { if (it.isFocused) viewModel.focus.value = null }) {
+            MenuTile(createAction, Modifier.weight(1f).height(52.dp).focusRequester(focus).onFocusChanged { if (it.isFocused) viewModel.focus.value = null }) {
                 Icon(Icons.Filled.Add, null, tint = colors.text, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
                 TileTitle(stringResource(R.string.mp_create_title), Modifier.weight(1f))
             }
-            MenuTile(onCode, Modifier.weight(1f).height(52.dp).onFocusChanged { if (it.isFocused) viewModel.focus.value = null }) {
+            MenuTile(codeAction, Modifier.weight(1f).height(52.dp).onFocusChanged { if (it.isFocused) viewModel.focus.value = null }) {
                 Icon(Icons.Filled.Keyboard, null, tint = colors.text, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
                 TileTitle(stringResource(R.string.mp_enter_code), Modifier.weight(1f))
             }
         }
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MenuTile({ showOnlineSheet = true }, Modifier.weight(1f).height(52.dp)) {
+            MenuTile(cloudAction, Modifier.weight(1f).height(52.dp)) {
                 Icon(Icons.Filled.Cloud, null, tint = colors.gold, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
                 TileTitle(stringResource(R.string.mp_online_room), Modifier.weight(1f))
             }
-            val selectedTitle = hubSelectedRom?.let { it.config.customName ?: it.name } ?: stringResource(R.string.mp_select_game_to_play)
+            val selectedTitle = hubSelectedRom?.let { it.config.customName ?: it.name } ?: gbaSelected?.title ?: stringResource(R.string.mp_select_game_to_play)
             MenuTile({ showPickerSheet = true }, Modifier.weight(1f).height(52.dp)) {
                 Icon(Icons.Filled.SportsEsports, null, tint = colors.green, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
@@ -519,25 +586,32 @@ fun MultiplayerHub(
                 }
             }
         }
+        val displayRoomsCount = if (gbaSelected != null) gbaRooms.size else nearby.size
         Column(Modifier.weight(1f).padding(start = 16.dp, top = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(R.string.mp_nearby), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold, fontSize = 19.sp)
                 Pulse()
                 Mono(stringResource(R.string.mp_searching).uppercase())
                 Grow()
-                Mono(pluralStringResource(R.plurals.mp_rooms, nearby.size, nearby.size), color = colors.text2, size = 11.sp, spacing = 0.sp)
+                Mono(pluralStringResource(R.plurals.mp_rooms, displayRoomsCount, displayRoomsCount), color = colors.text2, size = 11.sp, spacing = 0.sp)
             }
             failure?.let { value ->
                 if (value is MultiplayerViewModel.Failure.Message) Text(stringResource(value.text), color = colors.goldText, fontSize = 14.sp,
                     lineHeight = 19.sp, modifier = Modifier.padding(end = 16.dp))
             }
-            if (nearby.isEmpty()) {
+            if (displayRoomsCount == 0) {
                 Text(stringResource(R.string.mp_nearby_empty), color = colors.text2, fontSize = 15.sp, lineHeight = 21.sp,
                     modifier = Modifier.widthIn(max = 520.dp).padding(end = 16.dp))
             }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(end = 16.dp)) {
-                items(nearby, key = { it.key }) { room ->
-                    RoomCard(room, matchRom(library.asSequence(), room.game), onJoin) { viewModel.focus.value = MultiplayerFocus.Room(room) }
+                if (gbaSelected != null) {
+                    items(gbaRooms, key = { "gba-" + it.code }) { room ->
+                        GbaRoomCard(room) { onGbaJoin(room.code) }
+                    }
+                } else {
+                    items(nearby, key = { it.key }) { room ->
+                        RoomCard(room, matchRom(library.asSequence(), room.game), onJoin) { viewModel.focus.value = MultiplayerFocus.Room(room) }
+                    }
                 }
             }
         }
@@ -704,5 +778,112 @@ fun ConfirmOverlay(title: String, body: String, actions: List<Pair<String, () ->
                 TileTitle(label, Modifier.weight(1f))
             }
         }
+    }
+}
+
+private fun relayHostPort(context: Context): Pair<String, Int> {
+    val raw = context.getSharedPreferences("pocketlink_online_relay", Context.MODE_PRIVATE)
+        .getString("relay_server", "").orEmpty().trim()
+    if (raw.isEmpty()) return "172.198.49.173" to 42070
+    val host = raw.substringBefore(":").trim().ifEmpty { "172.198.49.173" }
+    val port = raw.substringAfter(":", "").toIntOrNull()?.coerceIn(1, 65535) ?: 42070
+    return host to port
+}
+
+private fun writeGbaLink(context: Context, host: String, port: Int, code: String) {
+    context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit()
+        .putString("link_mode", "ONLINE").putString("link_host", host)
+        .putInt("link_port", port)
+        .putString("link_room_code", code.uppercase().filter { it.isLetterOrDigit() }.take(6))
+        .apply()
+}
+
+private fun launchGba(context: Context, g: GbaGameRef) {
+    val intent = Intent().setClassName(context.packageName,
+            "com.khais42x.pocketlink.omni.gba.GbaLaunchActivity")
+        .setData(Uri.parse(g.uri))
+        .putExtra("com.khais42x.pocketlink.omni.gba.DISPLAY_NAME", g.fileName)
+        .putExtra("com.khais42x.pocketlink.omni.gba.INNER_EXTENSION", g.innerExtension)
+        .putExtra("com.khais42x.pocketlink.omni.gba.PATCH", g.patchUri)
+    context.startActivity(intent)
+}
+
+private fun randomGbaCode(): String {
+    val chars = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+    return (1..6).map { chars.random() }.joinToString("")
+}
+
+@Composable
+private fun GbaOnlineSheet(
+    context: Context,
+    onHost: () -> Unit,
+    onJoin: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = watermelon
+    val prefs = remember { context.getSharedPreferences("pocketlink_online_relay", Context.MODE_PRIVATE) }
+    val defaultRelay = ""
+    var relayServer by remember { mutableStateOf(prefs.getString("relay_server", defaultRelay) ?: defaultRelay) }
+    var joinCode by remember { mutableStateOf("") }
+    val focus = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+
+    MultiplayerSheet(onDismiss, Modifier.widthIn(max = 560.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.mp_online_room_title), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.weight(1f))
+            AppBadge(stringResource(R.string.mp_tag_relay))
+        }
+        Spacer(Modifier.height(8.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedTextField(
+                value = relayServer,
+                onValueChange = {
+                    relayServer = it
+                    prefs.edit().putString("relay_server", it).apply()
+                },
+                label = { Text(stringResource(R.string.mp_relay_server_label)) },
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                singleLine = true
+            )
+            Pressable(
+                onClick = onHost,
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                background = colors.red,
+                border = null,
+            ) {
+                Text(stringResource(R.string.mp_host_online_room), color = Color.White, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            }
+            Spacer(Modifier.height(4.dp))
+            OutlinedTextField(
+                value = joinCode,
+                onValueChange = { if (it.length <= 6) joinCode = it.uppercase() },
+                label = { Text(stringResource(R.string.mp_enter_room_code_label)) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+            Pressable(
+                onClick = { if (joinCode.length == 6) onJoin(joinCode) },
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                background = if (joinCode.length == 6) colors.green else colors.surface2,
+                border = null,
+            ) {
+                Text(stringResource(R.string.mp_join_online_room), color = Color.White, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun GbaRoomCard(room: GbaRoom, onJoin: () -> Unit) {
+    val colors = watermelon
+    Column(Modifier.width(136.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Pressable(onClick = onJoin, modifier = Modifier.size(136.dp, 122.dp), border = colors.text.copy(alpha = 0.13f), label = room.code) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Icon(painter = painterResource(R.drawable.ic_pokeball), contentDescription = null, tint = colors.text2, modifier = Modifier.size(64.dp))
+            }
+        }
+        Text(room.code, color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Mono("${room.players}/2 · GBA", color = colors.text2, spacing = 0.5.sp)
     }
 }

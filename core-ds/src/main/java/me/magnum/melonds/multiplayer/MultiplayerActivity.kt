@@ -25,6 +25,9 @@ import me.magnum.melonds.ui.emulator.EmulatorActivity
 import me.magnum.melonds.ui.settings.SettingsActivity
 import me.magnum.melonds.ui.theme.MelonTheme
 
+data class GbaGameRef(val title: String, val uri: String, val fileName: String,
+                      val innerExtension: String?, val patchUri: String?)
+
 @AndroidEntryPoint
 class MultiplayerActivity : AppCompatActivity() {
     private lateinit var validator: EmulatorLaunchValidatorDelegate
@@ -72,6 +75,25 @@ class MultiplayerActivity : AppCompatActivity() {
         )
         val initialRomUri = intent.getStringExtra(EXTRA_ROM_URI)
         val localCreate = intent.getBooleanExtra(EXTRA_LOCAL_CREATE, false)
+        val preselectGba = if (intent.getStringExtra(EXTRA_CORE) == "GBA") {
+            intent.getStringExtra(EXTRA_ROM_TITLE)?.let { title ->
+                GbaGameRef(title, intent.getStringExtra(EXTRA_ROM_URI).orEmpty(),
+                    intent.getStringExtra(EXTRA_ROM_NAME) ?: title,
+                    intent.getStringExtra(EXTRA_INNER_EXTENSION),
+                    intent.getStringExtra(EXTRA_PATCH_URI)?.takeIf { it.isNotBlank() })
+            }
+        } else null
+        val gbaTitles = intent.getStringArrayListExtra(EXTRA_GBA_TITLES).orEmpty()
+        val gbaUris = intent.getStringArrayListExtra(EXTRA_GBA_URIS).orEmpty()
+        val gbaNames = intent.getStringArrayListExtra(EXTRA_GBA_NAMES).orEmpty()
+        val gbaInners = intent.getStringArrayListExtra(EXTRA_GBA_INNERS).orEmpty()
+        val gbaPatches = intent.getStringArrayListExtra(EXTRA_GBA_PATCHES).orEmpty()
+        val gbaGames = gbaTitles.indices.map { i ->
+            GbaGameRef(gbaTitles[i], gbaUris.getOrElse(i) { "" },
+                gbaNames.getOrElse(i) { gbaTitles[i] },
+                gbaInners.getOrElse(i) { "" }.takeIf { it.isNotBlank() },
+                gbaPatches.getOrElse(i) { "" }.takeIf { it.isNotBlank() })
+        }
         setContent {
             MelonTheme {
                 MultiplayerScreen(
@@ -81,6 +103,8 @@ class MultiplayerActivity : AppCompatActivity() {
                     pendingJoin = intent.getStringExtra(EXTRA_JOIN),
                     initialRomUri = initialRomUri,
                     localCreate = localCreate,
+                    preselectGba = preselectGba,
+                    gbaGames = gbaGames,
                 )
             }
         }
@@ -101,6 +125,16 @@ class MultiplayerActivity : AppCompatActivity() {
         const val EXTRA_JOIN = "join"
         const val EXTRA_ROM_URI = "rom_uri"
         const val EXTRA_LOCAL_CREATE = "local_create"
+        const val EXTRA_CORE = "core"
+        const val EXTRA_ROM_TITLE = "rom_title"
+        const val EXTRA_ROM_NAME = "rom_name"
+        const val EXTRA_INNER_EXTENSION = "inner_extension"
+        const val EXTRA_PATCH_URI = "patch_uri"
+        const val EXTRA_GBA_TITLES = "gba_titles"
+        const val EXTRA_GBA_URIS = "gba_uris"
+        const val EXTRA_GBA_NAMES = "gba_names"
+        const val EXTRA_GBA_INNERS = "gba_inners"
+        const val EXTRA_GBA_PATCHES = "gba_patches"
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {

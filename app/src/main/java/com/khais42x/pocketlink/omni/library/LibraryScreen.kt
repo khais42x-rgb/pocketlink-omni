@@ -1,6 +1,7 @@
 package com.khais42x.pocketlink.omni.library
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -87,7 +88,7 @@ import com.khais42x.pocketlink.omni.core.CoreId
 import com.khais42x.pocketlink.omni.core.CoreRegistry
 import com.khais42x.pocketlink.omni.ui.Manrope
 import com.khais42x.pocketlink.omni.ui.SpaceGrotesk
-import com.khais42x.pocketlink.omni.ui.OmniMultiplayerActivity
+import me.magnum.melonds.multiplayer.MultiplayerActivity
 import com.khais42x.pocketlink.omni.ui.WatermelonCard
 import com.khais42x.pocketlink.omni.ui.WatermelonColors
 import com.khais42x.pocketlink.omni.ui.WatermelonRowSeparator
@@ -697,6 +698,7 @@ fun LibraryScreen(
                 hasCover = hasCover,
                 isFavorite = fav,
                 playTimeMs = ptMs,
+                games = viewModel.games,
                 onDismiss = {
                     selectedActionGame = null
                     selectedActionEntry = null
@@ -742,6 +744,7 @@ fun LibraryScreen(
             hasCover = hasCover,
             isFavorite = fav,
             playTimeMs = ptMs,
+            games = viewModel.games,
             onDismiss = { selectedNonGbaEntry = null },
             onLaunch = onLaunch,
             onPickCover = onPickCover,
@@ -782,6 +785,7 @@ private fun RomActionsMenu(
     hasCover: Boolean,
     isFavorite: Boolean,
     playTimeMs: Long,
+    games: List<RomEntry>,
     onDismiss: () -> Unit,
     onLaunch: (RomEntry) -> Unit,
     onPickCover: (Game) -> Unit,
@@ -1021,7 +1025,7 @@ private fun RomActionsMenu(
                         colors = colors,
                         onClick = {
                             onDismiss()
-                            context.startActivity(OmniMultiplayerActivity.intentFor(context, entry.uri, entry.core))
+                            context.startActivity(dsMultiplayerIntent(context, entry, games))
                         },
                     )
                 }
@@ -1568,4 +1572,24 @@ private fun formatLastPlayed(timestampMs: Long): String {
 private fun folderLabel(folder: String): String {
     val path = Uri.parse(folder).lastPathSegment ?: return folder
     return path.substringAfter(':', path).ifBlank { path }
+}
+
+private fun dsMultiplayerIntent(context: Context, entry: RomEntry, games: List<RomEntry>): Intent {
+    val gba = games.filter { it.core == CoreId.GBA }
+    fun patchOf(e: RomEntry): String {
+        val n = e.patchName?.lowercase() ?: return ""
+        return if (n.endsWith(".ips") || n.endsWith(".ups")) e.patch?.toString().orEmpty() else ""
+    }
+    return Intent(context, me.magnum.melonds.multiplayer.MultiplayerActivity::class.java)
+        .putExtra("rom_uri", entry.uri.toString())
+        .putExtra("core", entry.core.name)
+        .putExtra("rom_title", entry.title)
+        .putExtra("rom_name", entry.name)
+        .putExtra("inner_extension", entry.innerExtension)
+        .putExtra("patch_uri", patchOf(entry))
+        .putStringArrayListExtra("gba_titles", ArrayList(gba.map { it.title }))
+        .putStringArrayListExtra("gba_uris", ArrayList(gba.map { it.uri.toString() }))
+        .putStringArrayListExtra("gba_names", ArrayList(gba.map { it.name }))
+        .putStringArrayListExtra("gba_inners", ArrayList(gba.map { it.innerExtension.orEmpty() }))
+        .putStringArrayListExtra("gba_patches", ArrayList(gba.map { patchOf(it) }))
 }

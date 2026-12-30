@@ -3,6 +3,7 @@ package me.magnum.melonds.multiplayer
 import android.content.Context
 import android.widget.Toast
 import android.view.KeyEvent
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -724,6 +725,8 @@ internal fun GamePickerOverlay(
     roms: List<Rom>,
     onSelect: (Rom) -> Unit,
     onDismiss: () -> Unit,
+    gbaGames: List<GbaGameRef> = emptyList(),
+    onSelectGba: ((GbaGameRef) -> Unit)? = null,
 ) {
     val colors = watermelon
     val focus = remember { FocusRequester() }
@@ -747,6 +750,23 @@ internal fun GamePickerOverlay(
                     label = name,
                 ) {
                     GameArt(item, name, Modifier.fillMaxSize(), initials = 20.sp)
+                }
+            }
+            if (onSelectGba != null) {
+                items(gbaGames, key = { "gba-" + it.uri }) { item ->
+                    Pressable(onClick = { onSelectGba(item) },
+                        modifier = Modifier.fillMaxWidth().aspectRatio(DsBoxArtAspectRatio),
+                        label = item.title) {
+                        Column(Modifier.fillMaxSize().padding(8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center) {
+                            Icon(painterResource(R.drawable.ic_pokeball), contentDescription = null,
+                                tint = colors.text2, modifier = Modifier.size(40.dp))
+                            Spacer(Modifier.height(4.dp))
+                            Text(item.title, color = colors.text, fontSize = 11.sp,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
                 }
             }
         }

@@ -1,4 +1,4 @@
-package com.khais42x.pocketlink.omni.ui
+package me.magnum.melonds.multiplayer
 
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
