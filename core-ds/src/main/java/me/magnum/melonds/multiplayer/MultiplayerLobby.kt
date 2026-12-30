@@ -317,7 +317,7 @@ fun MultiplayerLobby(
                         val displayCode = activeOnlineCode ?: info?.code.orEmpty()
                         CodeCard(
                             code = displayCode,
-                            modifier = Modifier.width(if (activeOnlineCode != null) 290.dp else 250.dp).fillMaxHeight(),
+                            modifier = Modifier.width(if (activeOnlineCode != null) 298.dp else 258.dp).fillMaxHeight(),
                             onlineCode = activeOnlineCode,
                             onCopyCode = {
                                 if (displayCode.isNotEmpty()) {
@@ -473,7 +473,7 @@ fun MultiplayerLobby(
 @Composable
 private fun NoticeButton(text: String, onClick: () -> Unit) {
     val colors = watermelon
-    Pressable(onClick = onClick, modifier = Modifier.height(36.dp), shape = RoundedCornerShape(8.dp), background = colors.text.copy(alpha = 0.08f), border = null) {
+    Pressable(onClick = onClick, modifier = Modifier.height(36.dp), shape = RoundedCornerShape(10.dp), background = colors.text.copy(alpha = 0.08f), border = null) {
         Text(text, color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
             modifier = Modifier.align(Alignment.Center).padding(horizontal = 12.dp))
     }
@@ -490,20 +490,21 @@ private fun SeatsPanel(
 ) {
     val colors = watermelon
     var rosterExpanded by remember { mutableStateOf(false) }
-    val connectedCount = seats.count { it.status == 1 || it.status == 2 }
     val free = seats.count { it.status != 4 } < maximum
     Box(modifier.panel(colors)) {
         if (wide) {
             Row(Modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 RadarSeats(seats, columns, waiting, free, Modifier.weight(1f).fillMaxHeight())
+                Box(Modifier.width(1.dp).fillMaxHeight().background(colors.line))
                 RosterList(seats, Modifier.width(240.dp).fillMaxHeight())
             }
         } else {
             Column(Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 RadarSeats(seats, columns, waiting, free, Modifier.fillMaxWidth().weight(1f))
+                Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))
                 Pressable(onClick = { rosterExpanded = !rosterExpanded }, modifier = Modifier.fillMaxWidth().height(40.dp), shape = RoundedCornerShape(10.dp), background = tileColor(colors, false, false), border = null) {
                     Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Mono(stringResource(R.string.mp_players_of, connectedCount, maximum).uppercase(), color = colors.text2, size = 11.sp, spacing = 1.sp)
+                        Mono(stringResource(R.string.mp_players), color = colors.text2, size = 11.sp, spacing = 1.sp)
                         Grow()
                         Icon(if (rosterExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null, tint = colors.text2, modifier = Modifier.size(20.dp))
                     }
@@ -649,7 +650,7 @@ private fun CodeCard(code: String, modifier: Modifier, onlineCode: String? = nul
     val displayCode = onlineCode?.ifEmpty { null } ?: code
     val isOnline = onlineCode != null
     val boxCount = if (isOnline) 6 else 4
-    val boxWidth = if (isOnline) 28.dp else 36.dp
+    val boxWidth = if (isOnline) 26.dp else 34.dp
     val boxHeight = if (isOnline) 42.dp else 48.dp
     val fontSize = if (isOnline) 17.sp else 22.sp
     Row(
@@ -659,7 +660,7 @@ private fun CodeCard(code: String, modifier: Modifier, onlineCode: String? = nul
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f).widthIn(min = 56.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Mono(if (isOnline) stringResource(R.string.mp_online_code_label) else stringResource(R.string.mp_code_label), size = 10.sp, spacing = 0.5.sp)
             Mono(stringResource(R.string.mp_code_for).uppercase(), size = 10.sp, spacing = 0.5.sp)
         }
@@ -671,7 +672,7 @@ private fun CodeCard(code: String, modifier: Modifier, onlineCode: String? = nul
                 }
             }
             if (onCopyCode != null) {
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(8.dp))
                 Icon(
                     Icons.Filled.ContentCopy,
                     contentDescription = stringResource(R.string.mp_copy_code),
@@ -727,7 +728,10 @@ private fun GameCard(
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Pressable(
                 onClick = onPickGame,
-                modifier = Modifier.height(40.dp).widthIn(min = 96.dp).clip(RoundedCornerShape(20.dp)).background(colors.surface2).border(1.dp, colors.text.copy(alpha = 0.2f), RoundedCornerShape(20.dp)).padding(horizontal = 14.dp),
+                shape = RoundedCornerShape(20.dp),
+                background = colors.surface2,
+                border = colors.text.copy(alpha = 0.2f),
+                modifier = Modifier.height(40.dp).widthIn(min = 96.dp).padding(horizontal = 14.dp),
             ) {
                 Text(
                     stringResource(R.string.mp_change_game_btn),
@@ -745,7 +749,10 @@ private fun GameCard(
             if (action != null) {
                 Pressable(
                     onClick = onClick,
-                    modifier = Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(colors.red).padding(horizontal = 12.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    background = colors.red,
+                    border = null,
+                    modifier = Modifier.height(36.dp).padding(horizontal = 12.dp),
                 ) {
                     Text(action, color = Color.White, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
                 }
