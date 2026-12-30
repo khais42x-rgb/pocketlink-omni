@@ -4,6 +4,7 @@ import android.content.Context
 import android.widget.Toast
 import android.view.KeyEvent
 import androidx.compose.ui.res.painterResource
+import kotlin.math.min
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -127,6 +128,7 @@ fun MultiplayerLobby(
     val colors = watermelon
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
+    var diagMenu by remember { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val room by viewModel.room.collectAsState()
@@ -166,6 +168,7 @@ fun MultiplayerLobby(
             val now = seat.status
             if (!seat.local && previous.isNotEmpty() && (now == 1 || now == 2) && before != 1 && before != 2) {
                 toast = LobbyToast(context.getString(R.string.mp_joined, seat.profile.nickname), seat.profile.message, seat.profile, true)
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             }
             if (!seat.local && now == 4 && before != null && before != 4) {
                 toast = LobbyToast(context.getString(R.string.mp_left, seat.profile.nickname), "", seat.profile, false)
@@ -265,7 +268,16 @@ fun MultiplayerLobby(
                 Tag(tagText, TagKind.GOOD)
                 if (!host) AppBadge(info?.app ?: joiningApp)
                 if (inGame) Tag(stringResource(R.string.mp_tag_in_game), TagKind.HOST)
-                NoticeButton(stringResource(R.string.mp_diagnostics)) { dialog = LobbyDialog.DIAGNOSTICS }
+                Box {
+                    Pressable(onClick = { diagMenu = true }, modifier = Modifier.size(44.dp), shape = CircleShape, background = Color.Transparent, border = null, label = stringResource(R.string.mp_diagnostics)) {
+                        Icon(Icons.Filled.MoreVert, null, tint = colors.text2, modifier = Modifier.align(Alignment.Center).size(22.dp))
+                    }
+                    DropdownMenu(expanded = diagMenu, onDismissRequest = { diagMenu = false }) {
+                        DropdownMenuItem(onClick = { diagMenu = false; dialog = LobbyDialog.DIAGNOSTICS }) {
+                            Text(stringResource(R.string.mp_diagnostics), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 14.sp)
+                        }
+                    }
+                }
             }) {
                 Mono(stringResource(R.string.mp_players_of, connected, info?.maximum ?: 16), color = colors.text2, size = 11.sp, spacing = 1.sp)
             }
@@ -295,7 +307,7 @@ fun MultiplayerLobby(
                         }
                     }
                 }
-                SeatsPanel(seats, info?.maximum ?: 16, if (wide) 5 else 4, Modifier.fillMaxWidth().weight(1f))
+                SeatsPanel(seats, info?.maximum ?: 16, if (wide) 5 else 4, Modifier.fillMaxWidth().weight(1f), wide = wide, waiting = connected < 2 && !inGame)
                 Row(Modifier.height(74.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (host) {
                         val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
@@ -306,6 +318,7 @@ fun MultiplayerLobby(
                             onlineCode = activeOnlineCode,
                             onCopyCode = {
                                 if (displayCode.isNotEmpty()) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     clipboardManager.setText(AnnotatedString(displayCode))
                                     Toast.makeText(context, context.getString(R.string.mp_code_copied_toast), Toast.LENGTH_SHORT).show()
                                 }
@@ -380,7 +393,7 @@ fun MultiplayerLobby(
             }
         }
         }
-        AnimatedVisibility(toast != null, enter = slideInVertically { -it } + fadeIn(), exit = slideOutVertically { -it } + fadeOut(),
+        AnimatedVisibility(toast != null, enter = slideInVertically(tween(180)) { -it } + fadeIn(tween(180)), exit = slideOutVertically(tween(150)) { -it } + fadeOut(tween(150)),
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp)) {
             val value = toast ?: lastToast ?: return@AnimatedVisibility
             Row(
@@ -459,23 +472,73 @@ private fun SeatsPanel(
     maximum: Int,
     columns: Int,
     modifier: Modifier,
+    wide: Boolean,
+    waiting: Boolean,
 ) {
     val colors = watermelon
-    BoxWithConstraints(modifier.panel(colors)) {
+    var rosterExpanded by remember { mutableStateOf(false) }
+    val connectedCount = seats.count { it.status == 1 || it.status == 2 }
+    val free = seats.count { it.status != 4 } < maximum
+    Box(modifier.panel(colors)) {
+        if (wide) {
+            Row(Modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                RadarSeats(seats, columns, waiting, free, Modifier.weight(1f).fillMaxHeight())
+                RosterList(seats, Modifier.width(240.dp).fillMaxHeight())
+            }
+        } else {
+            Column(Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                RadarSeats(seats, columns, waiting, free, Modifier.fillMaxWidth().weight(1f))
+                Pressable(onClick = { rosterExpanded = !rosterExpanded }, modifier = Modifier.fillMaxWidth().height(40.dp), shape = RoundedCornerShape(10.dp), background = tileColor(colors, false, false), border = null) {
+                    Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Mono(stringResource(R.string.mp_players_of, connectedCount, maximum).uppercase(), color = colors.text2, size = 11.sp, spacing = 1.sp)
+                        Grow()
+                        Icon(if (rosterExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null, tint = colors.text2, modifier = Modifier.size(20.dp))
+                    }
+                }
+                if (rosterExpanded) RosterList(seats, Modifier.fillMaxWidth().heightIn(max = 150.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun RadarSeats(seats: List<MultiplayerViewModel.Seat>, columns: Int, waiting: Boolean, free: Boolean, modifier: Modifier) {
+    val colors = watermelon
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val radar = rememberInfiniteTransition(label = "radar")
         val wave by radar.animateFloat(0f, 1f, infiniteRepeatable(tween(3200, easing = LinearEasing), RepeatMode.Restart), label = "wave")
         Canvas(Modifier.matchParentSize()) {
-            val unit = 1.dp.toPx()
+            val maxR = min(size.width, size.height) / 2f
+            val minR = 18.dp.toPx()
             listOf(wave, (wave + 0.5f) % 1f).forEach { phase ->
-                drawCircle(colors.green.copy(alpha = (1f - phase) * 0.5f), (30 + phase * 270) * unit, style = Stroke(2 * unit))
+                drawCircle(colors.green.copy(alpha = (if (waiting) 0.5f else 0.18f) * (1f - phase)), minR + phase * (maxR - minR), style = Stroke(2.dp.toPx()))
             }
         }
-        val width = (maxWidth - 16.dp) / columns
         val ring = if (maxHeight < 170.dp) 72.dp else 84.dp
-        val free = seats.count { it.status != 4 } < maximum
-        LazyRow(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            items(seats, key = { it.key }) { seat -> SeatView(seat, ring, Modifier.width(width)) }
-            if (free) item { FreeSeat(ring, Modifier.width(width)) }
+        val slot = (maxWidth - 16.dp) / columns
+        Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            seats.take(columns).forEach { seat -> SeatView(seat, ring, Modifier.width(slot)) }
+            if (free) FreeSeat(ring, Modifier.width(slot))
+        }
+    }
+}
+
+@Composable
+private fun RosterList(seats: List<MultiplayerViewModel.Seat>, modifier: Modifier) {
+    val colors = watermelon
+    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        seats.forEach { seat ->
+            Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MultiplayerAvatar(seat.profile, 32.dp)
+                Text(seat.profile.nickname, color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                when {
+                    seat.status == 4 -> Tag(stringResource(R.string.mp_tag_left), TagKind.BAD)
+                    seat.status == 3 -> Tag(stringResource(R.string.mp_tag_connecting), TagKind.NEUTRAL)
+                    seat.host -> Tag(stringResource(R.string.mp_tag_host), TagKind.HOST)
+                    seat.local -> Tag(stringResource(R.string.mp_tag_you), TagKind.GOOD)
+                    else -> Tag(stringResource(R.string.mp_tag_ping, seat.ping), TagKind.GOOD)
+                }
+            }
         }
     }
 }
@@ -483,6 +546,7 @@ private fun SeatsPanel(
 @Composable
 private fun SeatView(seat: MultiplayerViewModel.Seat, ring: androidx.compose.ui.unit.Dp, modifier: Modifier) {
     val colors = watermelon
+    val haptic = LocalHapticFeedback.current
     val connecting = seat.status == 3
     val gone = seat.status == 4
     val transition = rememberInfiniteTransition(label = "seat")
@@ -491,10 +555,10 @@ private fun SeatView(seat: MultiplayerViewModel.Seat, ring: androidx.compose.ui.
     val burst = remember(seat.key) { Animatable(1f) }
     LaunchedEffect(seat.key, seat.status == 1 || seat.status == 2) {
         if (pop.value >= 1f) pop.snapTo(0.75f)
-        launch { pop.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = Spring.StiffnessLow)) }
+        launch { pop.animateTo(1f, tween(160)) }
         if (seat.status == 1 || seat.status == 2) {
             burst.snapTo(0f)
-            burst.animateTo(1f, tween(900))
+            burst.animateTo(1f, tween(500))
         }
     }
     val tone = when {
@@ -568,12 +632,21 @@ private fun CodeCard(code: String, modifier: Modifier, onlineCode: String? = nul
             Mono(if (isOnline) stringResource(R.string.mp_online_code_label) else stringResource(R.string.mp_code_label), size = 10.sp, spacing = 0.5.sp)
             Mono(stringResource(R.string.mp_code_for).uppercase(), size = 10.sp, spacing = 0.5.sp)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             displayCode.padEnd(boxCount).take(boxCount).forEach { char ->
                 Box(Modifier.size(width = boxWidth, height = boxHeight).clip(RoundedCornerShape(8.dp)).background(colors.surface2)
                     .border(1.dp, colors.text.copy(alpha = 0.13f), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
                     Text(char.toString(), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = fontSize)
                 }
+            }
+            if (onCopyCode != null) {
+                Spacer(Modifier.width(4.dp))
+                Icon(
+                    Icons.Filled.ContentCopy,
+                    contentDescription = stringResource(R.string.mp_copy_code),
+                    tint = colors.text2,
+                    modifier = Modifier.size(18.dp),
+                )
             }
         }
     }
