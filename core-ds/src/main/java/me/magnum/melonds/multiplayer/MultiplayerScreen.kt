@@ -311,6 +311,7 @@ fun MultiplayerScreen(
                 wide = wide,
                 pad = pad,
                 actions = actions,
+                gbaGames = gbaGames,
                 onEdit = { go(MultiplayerPage.EDIT) },
                 onProfile = { go(MultiplayerPage.PROFILE) },
                 onClosed = { page = MultiplayerPage.HUB },
@@ -692,7 +693,7 @@ private fun OnlineRoomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f, fill = false)
-                .heightIn(min = 56.dp, max = 200.dp)
+                .heightIn(min = 48.dp, max = 220.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -704,6 +705,13 @@ private fun OnlineRoomSheet(
                 },
                 label = { Text(stringResource(R.string.mp_relay_server_label)) },
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                singleLine = true
+            )
+            OutlinedTextField(
+                value = joinCode,
+                onValueChange = { if (it.length <= 6) joinCode = it.uppercase() },
+                label = { Text(stringResource(R.string.mp_enter_room_code_label)) },
+                modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
         }
@@ -718,16 +726,19 @@ private fun OnlineRoomSheet(
             background = colors.surface2,
             border = colors.text.copy(alpha = 0.13f),
         ) {
-            Text(stringResource(R.string.mp_host_online_room), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(
+                stringResource(R.string.mp_host_online_room),
+                color = colors.text,
+                fontFamily = SpaceGrotesk,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                lineHeight = 18.sp,
+                modifier = Modifier.align(Alignment.Center),
+            )
         }
         Spacer(Modifier.height(4.dp))
-        OutlinedTextField(
-            value = joinCode,
-            onValueChange = { if (it.length <= 6) joinCode = it.uppercase() },
-            label = { Text(stringResource(R.string.mp_enter_room_code_label)) },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true
-        )
         Pressable(
             onClick = {
                 if (joinCode.length == 6) {
@@ -740,7 +751,17 @@ private fun OnlineRoomSheet(
             background = if (joinCode.length == 6) colors.green else colors.surface2,
             border = null,
         ) {
-            Text(stringResource(R.string.mp_join_online_room), color = Color.White, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(
+                stringResource(R.string.mp_join_online_room),
+                color = Color.White,
+                fontFamily = SpaceGrotesk,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                lineHeight = 18.sp,
+                modifier = Modifier.align(Alignment.Center),
+            )
         }
     }
 }
@@ -770,13 +791,12 @@ fun MultiplayerSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier, botto
     val colors = watermelon
     BackHandler { onDismiss() }
     Box(
-        Modifier.fillMaxSize()
-            .background(Color(0xB80A090C))
-            .let { if (bottomSheet) it.imePadding() else it },
+        Modifier.fillMaxSize().background(Color(0xB80A090C)),
         contentAlignment = if (bottomSheet) Alignment.BottomCenter else Alignment.Center,
     ) {
         Column(
-            modifier.padding(if (bottomSheet) 0.dp else 16.dp).shadow(18.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(colors.surface)
+            (if (bottomSheet) Modifier.imePadding() else Modifier).then(modifier)
+                .padding(if (bottomSheet) 0.dp else 16.dp).shadow(18.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(colors.surface)
                 .border(1.dp, colors.text.copy(alpha = 0.13f), RoundedCornerShape(14.dp)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             content = content,
@@ -858,7 +878,7 @@ private fun GbaOnlineSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f, fill = false)
-                .heightIn(min = 56.dp, max = 200.dp)
+                .heightIn(min = 48.dp, max = 220.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -872,6 +892,13 @@ private fun GbaOnlineSheet(
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 singleLine = true
             )
+            OutlinedTextField(
+                value = joinCode,
+                onValueChange = { if (it.length <= 6) joinCode = it.uppercase() },
+                label = { Text(stringResource(R.string.mp_enter_room_code_label)) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
         }
         Spacer(Modifier.height(4.dp))
         Pressable(
@@ -881,16 +908,19 @@ private fun GbaOnlineSheet(
             background = colors.surface2,
             border = colors.text.copy(alpha = 0.13f),
         ) {
-            Text(stringResource(R.string.mp_host_online_room), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(
+                stringResource(R.string.mp_host_online_room),
+                color = colors.text,
+                fontFamily = SpaceGrotesk,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                lineHeight = 18.sp,
+                modifier = Modifier.align(Alignment.Center),
+            )
         }
         Spacer(Modifier.height(4.dp))
-        OutlinedTextField(
-            value = joinCode,
-            onValueChange = { if (it.length <= 6) joinCode = it.uppercase() },
-            label = { Text(stringResource(R.string.mp_enter_room_code_label)) },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true
-        )
         Pressable(
             onClick = { if (joinCode.length == 6) onJoin(joinCode) },
             enabled = joinCode.length == 6,
@@ -899,7 +929,17 @@ private fun GbaOnlineSheet(
             background = if (joinCode.length == 6) colors.green else colors.surface2,
             border = null,
         ) {
-            Text(stringResource(R.string.mp_join_online_room), color = Color.White, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(
+                stringResource(R.string.mp_join_online_room),
+                color = Color.White,
+                fontFamily = SpaceGrotesk,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                lineHeight = 18.sp,
+                modifier = Modifier.align(Alignment.Center),
+            )
         }
     }
 }

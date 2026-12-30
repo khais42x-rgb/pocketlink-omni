@@ -121,6 +121,7 @@ fun MultiplayerLobby(
     wide: Boolean,
     pad: SharedFlow<Int>,
     actions: MultiplayerActions,
+    gbaGames: List<GbaGameRef> = emptyList(),
     onEdit: () -> Unit,
     onProfile: () -> Unit,
     onClosed: () -> Unit,
@@ -150,6 +151,7 @@ fun MultiplayerLobby(
     val duplicate = seats.any { !it.local && it.status != 4 && it.profile.nickname.equals(profile.nickname, ignoreCase = true) }
     var dialog by remember { mutableStateOf(LobbyDialog.NONE) }
     var guestSelectedRom by remember { mutableStateOf<Rom?>(null) }
+    var guestSelectedGba by remember { mutableStateOf<GbaGameRef?>(null) }
     var localRom by remember { mutableStateOf<Rom?>(null) }
     var toast by remember { mutableStateOf<LobbyToast?>(null) }
     var lastToast by remember { mutableStateOf<LobbyToast?>(null) }
@@ -339,6 +341,7 @@ fun MultiplayerLobby(
                             onClick = onEdit,
                             onPickGame = { dialog = LobbyDialog.PICK_GAME },
                             modifier = Modifier.weight(1f).fillMaxHeight(),
+                            gbaTitle = guestSelectedGba?.title,
                         )
                     } else {
                         val (subtitle, good) = when {
@@ -357,7 +360,7 @@ fun MultiplayerLobby(
                                 val selectedRom = guestSelectedRom ?: localRom
                                 if (selectedRom != null) {
                                     openGuest(info)
-                                } else {
+                                } else if (guestSelectedGba == null) {
                                     dialog = LobbyDialog.PICK_GAME
                                 }
                             },
@@ -365,6 +368,7 @@ fun MultiplayerLobby(
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                             action = stringResource(R.string.mp_launch_game),
                             focus = primary,
+                            gbaTitle = guestSelectedGba?.title,
                         )
                     }
                 }
@@ -435,6 +439,7 @@ fun MultiplayerLobby(
             LobbyDialog.PICK_GAME -> GamePickerOverlay(
                 roms = roms,
                 onSelect = { selected: Rom ->
+                    guestSelectedGba = null
                     guestSelectedRom = selected
                     localRom = selected
                     dialog = LobbyDialog.NONE
@@ -447,7 +452,14 @@ fun MultiplayerLobby(
                         }
                     }
                 },
-                onDismiss = { dialog = LobbyDialog.NONE }
+                onDismiss = { dialog = LobbyDialog.NONE },
+                gbaGames = gbaGames,
+                onSelectGba = { g ->
+                    guestSelectedGba = g
+                    guestSelectedRom = null
+                    localRom = null
+                    dialog = LobbyDialog.NONE
+                },
             )
             LobbyDialog.NONE -> Unit
         }
@@ -663,12 +675,14 @@ private fun GameCard(
     modifier: Modifier,
     action: String? = null,
     focus: FocusRequester? = null,
+    gbaTitle: String? = null,
 ) {
     val colors = watermelon
     val chat = info?.play == MultiplayerRoom.Play.CHAT
     val title = when {
         chat -> stringResource(R.string.mp_play_chat)
         rom != null -> rom.config.customName ?: rom.name
+        gbaTitle != null -> gbaTitle
         info?.game != null -> info.game.title
         else -> stringResource(R.string.mp_game_pick)
     }
