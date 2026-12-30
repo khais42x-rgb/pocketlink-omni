@@ -11,6 +11,7 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.PathEffect
@@ -507,7 +508,7 @@ private fun SeatsPanel(
                         Icon(if (rosterExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null, tint = colors.text2, modifier = Modifier.size(20.dp))
                     }
                 }
-                if (rosterExpanded) RosterList(seats, Modifier.fillMaxWidth().heightIn(max = 150.dp))
+                if (rosterExpanded) RosterList(seats, Modifier.fillMaxWidth().heightIn(max = 120.dp))
             }
         }
     }
@@ -516,7 +517,7 @@ private fun SeatsPanel(
 @Composable
 private fun RadarSeats(seats: List<MultiplayerViewModel.Seat>, columns: Int, waiting: Boolean, free: Boolean, modifier: Modifier) {
     val colors = watermelon
-    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+    BoxWithConstraints(modifier.clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
         val radar = rememberInfiniteTransition(label = "radar")
         val wave by radar.animateFloat(0f, 1f, infiniteRepeatable(tween(3200, easing = LinearEasing), RepeatMode.Restart), label = "wave")
         Canvas(Modifier.matchParentSize()) {
@@ -526,11 +527,29 @@ private fun RadarSeats(seats: List<MultiplayerViewModel.Seat>, columns: Int, wai
                 drawCircle(colors.green.copy(alpha = (if (waiting) 0.5f else 0.18f) * (1f - phase)), minR + phase * (maxR - minR), style = Stroke(2.dp.toPx()))
             }
         }
+        val hostSeat = seats.firstOrNull { it.host } ?: seats.firstOrNull { it.local } ?: seats.firstOrNull()
+        val orbitSeats = if (hostSeat == null) emptyList() else seats.filter { it.key != hostSeat.key }
         val ring = if (maxHeight < 170.dp) 72.dp else 84.dp
+        val orbitRing = if (maxHeight < 170.dp) 60.dp else 68.dp
         val slot = (maxWidth - 16.dp) / columns
-        Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            seats.take(columns).forEach { seat -> SeatView(seat, ring, Modifier.width(slot)) }
-            if (free) FreeSeat(ring, Modifier.width(slot))
+        val orbitR = (minOf(maxWidth, maxHeight) / 2 - 78.dp).coerceAtLeast(44.dp)
+        if (hostSeat != null) {
+            Box(Modifier.align(Alignment.Center)) { SeatView(hostSeat, ring, Modifier.width(slot)) }
+        }
+        val orbitTotal = minOf(orbitSeats.size + if (free) 1 else 0, 7)
+        for (i in 0 until orbitTotal) {
+            val angle = (-90.0 + i * 360.0 / maxOf(orbitTotal, 1)) * (Math.PI / 180.0)
+            val ox = orbitR * kotlin.math.cos(angle).toFloat()
+            val oy = orbitR * kotlin.math.sin(angle).toFloat()
+            Box(
+                Modifier.align(Alignment.Center)
+                    .offset(x = ox - slot / 2, y = oy - (orbitRing / 2 + 6.dp))
+                    .width(slot),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                if (i < orbitSeats.size) SeatView(orbitSeats[i], orbitRing, Modifier.width(slot))
+                else FreeSeat(orbitRing, Modifier.width(slot))
+            }
         }
     }
 }
@@ -843,7 +862,7 @@ internal fun GamePickerOverlay(
             Text(stringResource(R.string.mp_pick_guest_game), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 21.sp,
                 letterSpacing = (-0.3).sp, modifier = Modifier.weight(1f))
         }
-        val isEmpty = roms.isEmpty() && (onSelectGba == null || gbaGames.isEmpty())
+        val isEmpty = roms.isEmpty() && gbaGames.isEmpty()
         if (isEmpty) {
             Text(
                 stringResource(R.string.mp_no_games),
