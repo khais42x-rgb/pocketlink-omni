@@ -165,7 +165,7 @@ fun Pressable(
             .background(background)
             .let { base ->
                 when {
-                    ring != null -> base.border(if (focused) 3.dp else 2.dp, ring, shape)
+                    ring != null -> base.border(2.dp, ring, shape)
                     border != null -> base.border(1.dp, if (dashed) colors.text3 else border, shape)
                     else -> base
                 }
@@ -331,7 +331,7 @@ fun MultiplayerFooter(centered: Boolean = false, content: @Composable RowScope.(
     Row(
         Modifier.fillMaxWidth().height(56.dp).padding(start = 18.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = if (centered) Arrangement.spacedBy(22.dp, Alignment.CenterHorizontally) else Arrangement.spacedBy(18.dp),
+        horizontalArrangement = if (centered) Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally) else Arrangement.spacedBy(18.dp),
         content = content,
     )
 }

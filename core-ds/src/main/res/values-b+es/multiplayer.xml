@@ -248,4 +248,5 @@
     <string name="mp_wfc_mode_unconfirmed">WFC · modo local sin confirmar</string>
     <string name="mp_mode_unconfirmed">Modo sin confirmar</string>
     <string name="mp_selection_changed">El cartucho seleccionado cambió. Elige un juego de la lista.</string>
+    <string name="mp_copy_code">Copiar código</string>
 </resources>

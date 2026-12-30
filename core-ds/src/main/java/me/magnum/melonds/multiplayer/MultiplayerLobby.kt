@@ -28,6 +28,14 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.material.DropdownMenu
+import androidx.compose.material.DropdownMenuItem
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.draw.drawBehind
@@ -118,6 +126,7 @@ fun MultiplayerLobby(
 ) {
     val colors = watermelon
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val room by viewModel.room.collectAsState()
@@ -607,14 +616,25 @@ private fun GameCard(
         Column(Modifier.weight(1f).clickable(interactionSource = interaction, indication = null, enabled = interactive, onClick = onPickGame), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, color = colors.text, fontFamily = SpaceGrotesk, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
-            Mono((if (good) "✓ " else "") + subtitle.uppercase(), color = if (good) colors.goodText else colors.text2, spacing = 0.5.sp)
+            Mono((if (good) "✓ " else "") + subtitle.uppercase(), color = if (good) colors.goodText else colors.text2, spacing = 0.5.sp, lines = 1)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Pressable(
                 onClick = onPickGame,
-                modifier = Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(colors.surface2).border(1.dp, colors.text.copy(alpha = 0.2f), RoundedCornerShape(18.dp)).padding(horizontal = 10.dp),
+                modifier = Modifier.height(40.dp).widthIn(min = 96.dp).clip(RoundedCornerShape(20.dp)).background(colors.surface2).border(1.dp, colors.text.copy(alpha = 0.2f), RoundedCornerShape(20.dp)).padding(horizontal = 14.dp),
             ) {
-                Text(stringResource(R.string.mp_change_game_btn), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text(
+                    stringResource(R.string.mp_change_game_btn),
+                    color = colors.text,
+                    fontFamily = SpaceGrotesk,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
+                    lineHeight = 16.sp,
+                    modifier = Modifier.align(Alignment.Center),
+                )
             }
             if (action != null) {
                 Pressable(
@@ -736,35 +756,57 @@ internal fun GamePickerOverlay(
             Text(stringResource(R.string.mp_pick_guest_game), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 21.sp,
                 letterSpacing = (-0.3).sp, modifier = Modifier.weight(1f))
         }
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(3),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-        ) {
-            items(roms, key = { it.uri.toString() }) { item ->
-                val name = romDisplayName(item)
-                Pressable(
-                    onClick = { onSelect(item) },
-                    modifier = Modifier.fillMaxWidth().aspectRatio(DsBoxArtAspectRatio),
-                    label = name,
-                ) {
-                    GameArt(item, name, Modifier.fillMaxSize(), initials = 20.sp)
-                }
-            }
-            if (onSelectGba != null) {
-                items(gbaGames, key = { "gba-" + it.uri }) { item ->
-                    Pressable(onClick = { onSelectGba(item) },
-                        modifier = Modifier.fillMaxWidth().aspectRatio(DsBoxArtAspectRatio),
-                        label = item.title) {
-                        Column(Modifier.fillMaxSize().padding(8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center) {
-                            Icon(painterResource(R.drawable.ic_pokeball), contentDescription = null,
-                                tint = colors.text2, modifier = Modifier.size(40.dp))
+        val isEmpty = roms.isEmpty() && (onSelectGba == null || gbaGames.isEmpty())
+        if (isEmpty) {
+            Text(
+                stringResource(R.string.mp_no_games),
+                color = colors.text2,
+                fontSize = 15.sp,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp).padding(vertical = 24.dp),
+            )
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 320.dp),
+            ) {
+                items(roms, key = { it.uri.toString() }) { item ->
+                    val name = romDisplayName(item)
+                    Pressable(
+                        onClick = { onSelect(item) },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = name,
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(6.dp)) {
+                            Box(Modifier.fillMaxWidth().aspectRatio(DsBoxArtAspectRatio).clip(RoundedCornerShape(8.dp))) {
+                                GameArt(item, name, Modifier.fillMaxSize(), initials = 20.sp)
+                            }
                             Spacer(Modifier.height(4.dp))
-                            Text(item.title, color = colors.text, fontSize = 11.sp,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(name, color = colors.text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+                if (onSelectGba != null) {
+                    items(gbaGames, key = { "gba-" + it.uri }) { item ->
+                        val name = item.title
+                        Pressable(
+                            onClick = { onSelectGba(item) },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = name,
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(6.dp)) {
+                                Box(Modifier.fillMaxWidth().aspectRatio(DsBoxArtAspectRatio).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        painterResource(R.drawable.ic_pokeball),
+                                        contentDescription = null,
+                                        tint = colors.text2,
+                                        modifier = Modifier.size(40.dp),
+                                    )
+                                }
+                                Spacer(Modifier.height(4.dp))
+                                Text(name, color = colors.text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
                         }
                     }
                 }

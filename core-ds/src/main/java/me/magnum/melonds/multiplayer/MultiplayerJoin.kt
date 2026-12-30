@@ -157,7 +157,7 @@ fun MultiplayerJoin(
                     Pressable(
                         onClick = { code = if (code.length < 4) code + char else char.toString() },
                         modifier = Modifier.height(44.dp).let { if (char == '2') it.focusRequester(keyFocus) else it },
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(10.dp),
                         background = tileColor(colors, false, false),
                         border = null,
                     ) {
