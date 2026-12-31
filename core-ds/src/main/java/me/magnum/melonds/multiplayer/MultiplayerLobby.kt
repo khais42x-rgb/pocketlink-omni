@@ -123,6 +123,7 @@ fun MultiplayerLobby(
     pad: SharedFlow<Int>,
     actions: MultiplayerActions,
     gbaGames: List<GbaGameRef> = emptyList(),
+    dsGames: List<Rom> = emptyList(),
     onEdit: () -> Unit,
     onProfile: () -> Unit,
     onClosed: () -> Unit,
@@ -438,7 +439,7 @@ fun MultiplayerLobby(
                 onDismiss = { dialog = LobbyDialog.NONE }
             )
             LobbyDialog.PICK_GAME -> GamePickerOverlay(
-                roms = roms,
+                roms = (roms + dsGames).distinctBy { it.uri.toString() },
                 onSelect = { selected: Rom ->
                     guestSelectedGba = null
                     guestSelectedRom = selected
@@ -535,7 +536,7 @@ private fun RadarSeats(seats: List<MultiplayerViewModel.Seat>, columns: Int, wai
         val slot = (maxWidth - 16.dp) / columns
         val orbitR = minOf(maxWidth / 2 - slot / 2, maxHeight / 2 - (orbitRing / 2 + 58.dp)).coerceAtLeast(44.dp)
         if (hostSeat != null) {
-            Box(Modifier.align(Alignment.Center).offset(y = -26.dp)) { SeatView(hostSeat, ring, Modifier.width(slot)) }
+            Box(Modifier.align(Alignment.Center).offset(y = 26.dp)) { SeatView(hostSeat, ring, Modifier.width(slot)) }
         }
         val orbitTotal = minOf(orbitSeats.size + if (free) 1 else 0, 7)
         for (i in 0 until orbitTotal) {
@@ -548,7 +549,7 @@ private fun RadarSeats(seats: List<MultiplayerViewModel.Seat>, columns: Int, wai
                     .width(slot),
                 contentAlignment = Alignment.Center,
             ) {
-                Box(Modifier.offset(y = -26.dp)) {
+                Box(Modifier.offset(y = 26.dp)) {
                     if (i < orbitSeats.size) SeatView(orbitSeats[i], orbitRing, Modifier.width(slot))
                     else FreeSeat(orbitRing, Modifier.width(slot))
                 }
@@ -725,7 +726,7 @@ private fun GameCard(
         Column(Modifier.weight(1f).clickable(interactionSource = interaction, indication = null, enabled = interactive, onClick = onPickGame), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, color = colors.text, fontFamily = SpaceGrotesk, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
-            Mono((if (good) "✓ " else "") + subtitle.uppercase(), color = if (good) colors.goodText else colors.text2, spacing = 0.5.sp, lines = 2)
+            Mono((if (good) "✓ " else "") + subtitle.uppercase(), color = if (good) colors.goodText else colors.text2, size = 9.5.sp, spacing = 0.5.sp, lines = 3)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Pressable(

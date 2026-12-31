@@ -116,6 +116,7 @@ fun MultiplayerScreen(
     localCreate: Boolean = false,
     preselectGba: GbaGameRef? = null,
     gbaGames: List<GbaGameRef> = emptyList(),
+    dsGames: List<Rom> = emptyList(),
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val room by viewModel.room.collectAsState()
@@ -248,6 +249,7 @@ fun MultiplayerScreen(
                 initialRomUri = initialRomUri,
                 gbaSelected = gbaSelected,
                 gbaGames = gbaGames,
+                dsGames = dsGames,
                 gbaRooms = visibleGbaRooms,
                 onGbaSelected = { gbaSelected = it },
                 onCreateGba = { hostGba(randomGbaCode()) },
@@ -312,6 +314,7 @@ fun MultiplayerScreen(
                 pad = pad,
                 actions = actions,
                 gbaGames = gbaGames,
+                dsGames = dsGames,
                 onEdit = { go(MultiplayerPage.EDIT) },
                 onProfile = { go(MultiplayerPage.PROFILE) },
                 onClosed = { page = MultiplayerPage.HUB },
@@ -450,6 +453,7 @@ fun MultiplayerHub(
     initialRomUri: String? = null,
     gbaSelected: GbaGameRef? = null,
     gbaGames: List<GbaGameRef> = emptyList(),
+    dsGames: List<Rom> = emptyList(),
     gbaRooms: List<GbaRoom> = emptyList(),
     onGbaSelected: (GbaGameRef?) -> Unit = {},
     onCreateGba: () -> Unit = {},
@@ -613,7 +617,7 @@ fun MultiplayerHub(
 
     if (showPickerSheet) {
         GamePickerOverlay(
-            roms = library,
+            roms = (library + dsGames).distinctBy { it.uri.toString() },
             onSelect = { selected ->
                 onGbaSelected(null)
                 hubSelectedRom = selected
@@ -790,11 +794,11 @@ fun MultiplayerSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier, botto
     val colors = watermelon
     BackHandler { onDismiss() }
     Box(
-        Modifier.fillMaxSize().background(Color(0xB80A090C)),
+        Modifier.fillMaxSize().background(Color(0xB80A090C)).imePadding(),
         contentAlignment = if (bottomSheet) Alignment.BottomCenter else Alignment.Center,
     ) {
         Column(
-            (if (bottomSheet) Modifier.imePadding() else Modifier).then(modifier)
+            Modifier.then(modifier)
                 .padding(if (bottomSheet) 0.dp else 16.dp).shadow(18.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(colors.surface)
                 .border(1.dp, colors.text.copy(alpha = 0.13f), RoundedCornerShape(14.dp)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

@@ -1576,6 +1576,7 @@ private fun folderLabel(folder: String): String {
 
 private fun dsMultiplayerIntent(context: Context, entry: RomEntry, games: List<RomEntry>): Intent {
     val gba = games.filter { it.core == CoreId.GBA }
+    val ds = games.filter { it.core == CoreId.DS }
     fun patchOf(e: RomEntry): String {
         val n = e.patchName?.lowercase() ?: return ""
         return if (n.endsWith(".ips") || n.endsWith(".ups")) e.patch?.toString().orEmpty() else ""
@@ -1592,4 +1593,7 @@ private fun dsMultiplayerIntent(context: Context, entry: RomEntry, games: List<R
         .putStringArrayListExtra("gba_names", ArrayList(gba.map { it.name }))
         .putStringArrayListExtra("gba_inners", ArrayList(gba.map { it.innerExtension.orEmpty() }))
         .putStringArrayListExtra("gba_patches", ArrayList(gba.map { patchOf(it) }))
+        .putStringArrayListExtra("ds_titles", ArrayList(ds.map { it.title }))
+        .putStringArrayListExtra("ds_uris", ArrayList(ds.map { it.uri.toString() }))
+        .putStringArrayListExtra("ds_names", ArrayList(ds.map { it.name }))
 }

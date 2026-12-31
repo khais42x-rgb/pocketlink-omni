@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import me.magnum.melonds.domain.model.ConsoleType
 import me.magnum.melonds.domain.model.DSiProfile
 import me.magnum.melonds.domain.model.rom.Rom
+import me.magnum.melonds.domain.model.rom.config.RomConfig
+import android.net.Uri
 import me.magnum.melonds.ui.common.ExternalInfoDisplayController
 import me.magnum.melonds.ui.common.rom.EmulatorLaunchValidatorDelegate
 import me.magnum.melonds.ui.emulator.EmulatorActivity
@@ -94,6 +96,15 @@ class MultiplayerActivity : AppCompatActivity() {
                 gbaInners.getOrElse(i) { "" }.takeIf { it.isNotBlank() },
                 gbaPatches.getOrElse(i) { "" }.takeIf { it.isNotBlank() })
         }
+        val dsTitles = intent.getStringArrayListExtra(EXTRA_DS_TITLES).orEmpty()
+        val dsUris = intent.getStringArrayListExtra(EXTRA_DS_URIS).orEmpty()
+        val dsNames = intent.getStringArrayListExtra(EXTRA_DS_NAMES).orEmpty()
+        val dsGames = dsTitles.indices.mapNotNull { i ->
+            val u = dsUris.getOrElse(i) { "" }; if (u.isBlank()) null else Rom(
+                name = dsTitles[i], developerName = "", fileName = dsNames.getOrElse(i) { dsTitles[i] },
+                uri = Uri.parse(u), parentTreeUri = null, config = RomConfig(),
+                isDsiWareTitle = false, retroAchievementsHash = "")
+        }
         setContent {
             MelonTheme {
                 MultiplayerScreen(
@@ -105,6 +116,7 @@ class MultiplayerActivity : AppCompatActivity() {
                     localCreate = localCreate,
                     preselectGba = preselectGba,
                     gbaGames = gbaGames,
+                    dsGames = dsGames,
                 )
             }
         }
@@ -135,6 +147,9 @@ class MultiplayerActivity : AppCompatActivity() {
         const val EXTRA_GBA_NAMES = "gba_names"
         const val EXTRA_GBA_INNERS = "gba_inners"
         const val EXTRA_GBA_PATCHES = "gba_patches"
+        const val EXTRA_DS_TITLES = "ds_titles"
+        const val EXTRA_DS_URIS = "ds_uris"
+        const val EXTRA_DS_NAMES = "ds_names"
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {

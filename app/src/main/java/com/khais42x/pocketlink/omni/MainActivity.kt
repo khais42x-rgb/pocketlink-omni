@@ -107,6 +107,7 @@ class MainActivity : ComponentActivity() {
                     },
                     onOpenMultiplayer = {
                         val gba = viewModel.games.filter { it.core == CoreId.GBA }
+                        val ds = viewModel.games.filter { it.core == CoreId.DS }
                         fun patchOf(e: RomEntry): String {
                             val n = e.patchName?.lowercase() ?: return ""
                             return if (n.endsWith(".ips") || n.endsWith(".ups")) e.patch?.toString().orEmpty() else ""
@@ -117,6 +118,9 @@ class MainActivity : ComponentActivity() {
                             .putStringArrayListExtra("gba_names", ArrayList(gba.map { it.name }))
                             .putStringArrayListExtra("gba_inners", ArrayList(gba.map { it.innerExtension.orEmpty() }))
                             .putStringArrayListExtra("gba_patches", ArrayList(gba.map { patchOf(it) }))
+                            .putStringArrayListExtra("ds_titles", ArrayList(ds.map { it.title }))
+                            .putStringArrayListExtra("ds_uris", ArrayList(ds.map { it.uri.toString() }))
+                            .putStringArrayListExtra("ds_names", ArrayList(ds.map { it.name }))
                         startActivity(intent)
                     },
                     onPickCover = { game ->
