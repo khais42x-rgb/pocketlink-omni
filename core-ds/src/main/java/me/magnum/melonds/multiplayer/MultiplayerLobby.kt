@@ -3,6 +3,14 @@ package me.magnum.melonds.multiplayer
 import android.content.Context
 import android.widget.Toast
 import android.view.KeyEvent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.painterResource
 import kotlin.math.min
 import androidx.compose.foundation.clickable
@@ -867,7 +875,7 @@ internal fun GamePickerOverlay(
     val colors = watermelon
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    MultiplayerSheet(onDismiss, Modifier.widthIn(max = 580.dp).heightIn(max = 480.dp)) {
+    MultiplayerSheet(onDismiss, Modifier.widthIn(max = 580.dp).heightIn(max = 560.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 8.dp)) {
             Text(stringResource(R.string.mp_pick_guest_game), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 21.sp,
                 letterSpacing = (-0.3).sp, modifier = Modifier.weight(1f))
@@ -884,9 +892,9 @@ internal fun GamePickerOverlay(
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val total = roms.size + if (onSelectGba != null) gbaGames.size else 0
                 val tileWidth = (maxWidth - 20.dp) / 3
-                val tileHeight = tileWidth / DsBoxArtAspectRatio + 32.dp
+                val tileHeight = tileWidth / DsBoxArtAspectRatio + 36.dp
                 val rows = ((total + 2) / 3).coerceAtLeast(1)
-                val gridHeight = minOf(tileHeight * rows + 10.dp * (rows - 1), 320.dp)
+                val gridHeight = minOf(tileHeight * rows + 10.dp * (rows - 1), 400.dp)
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(3),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -912,6 +920,11 @@ internal fun GamePickerOverlay(
                     if (onSelectGba != null) {
                         items(gbaGames, key = { "gba-" + it.uri }) { item ->
                             val name = item.title
+                            val coverBitmap by produceState<Bitmap?>(null, item.coverPath) {
+                                value = item.coverPath?.let { path ->
+                                    withContext(Dispatchers.IO) { runCatching { BitmapFactory.decodeFile(path) }.getOrNull() }
+                                }
+                            }
                             Pressable(
                                 onClick = { onSelectGba(item) },
                                 modifier = Modifier.fillMaxWidth(),
@@ -919,12 +932,14 @@ internal fun GamePickerOverlay(
                             ) {
                                 Column(Modifier.fillMaxWidth().padding(6.dp)) {
                                     Box(Modifier.fillMaxWidth().aspectRatio(DsBoxArtAspectRatio).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            painterResource(R.drawable.ic_pokeball),
-                                            contentDescription = null,
-                                            tint = colors.text2,
-                                            modifier = Modifier.size(40.dp),
-                                        )
+                                        val bmp = coverBitmap
+                                        if (bmp != null) {
+                                            Image(bitmap = bmp.asImageBitmap(), contentDescription = name,
+                                                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                        } else {
+                                            Icon(painterResource(R.drawable.ic_pokeball), contentDescription = null,
+                                                tint = colors.text2, modifier = Modifier.size(40.dp))
+                                        }
                                     }
                                     Spacer(Modifier.height(4.dp))
                                     Text(name, color = colors.text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

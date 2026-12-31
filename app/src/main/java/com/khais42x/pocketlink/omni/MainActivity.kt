@@ -112,12 +112,17 @@ class MainActivity : ComponentActivity() {
                             val n = e.patchName?.lowercase() ?: return ""
                             return if (n.endsWith(".ips") || n.endsWith(".ups")) e.patch?.toString().orEmpty() else ""
                         }
+                        fun coverPathOf(e: RomEntry): String {
+                            val f = app.library.coverFile(GameIdResolver.resolve(e.name, e.innerExtension).gameId)
+                            return if (f.exists()) f.absolutePath else ""
+                        }
                         val intent = Intent(this, MultiplayerActivity::class.java)
                             .putStringArrayListExtra("gba_titles", ArrayList(gba.map { it.title }))
                             .putStringArrayListExtra("gba_uris", ArrayList(gba.map { it.uri.toString() }))
                             .putStringArrayListExtra("gba_names", ArrayList(gba.map { it.name }))
                             .putStringArrayListExtra("gba_inners", ArrayList(gba.map { it.innerExtension.orEmpty() }))
                             .putStringArrayListExtra("gba_patches", ArrayList(gba.map { patchOf(it) }))
+                            .putStringArrayListExtra("gba_covers", ArrayList(gba.map { coverPathOf(it) }))
                             .putStringArrayListExtra("ds_titles", ArrayList(ds.map { it.title }))
                             .putStringArrayListExtra("ds_uris", ArrayList(ds.map { it.uri.toString() }))
                             .putStringArrayListExtra("ds_names", ArrayList(ds.map { it.name }))

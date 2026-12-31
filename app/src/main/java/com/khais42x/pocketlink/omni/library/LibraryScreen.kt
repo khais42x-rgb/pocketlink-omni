@@ -1581,6 +1581,10 @@ private fun dsMultiplayerIntent(context: Context, entry: RomEntry, games: List<R
         val n = e.patchName?.lowercase() ?: return ""
         return if (n.endsWith(".ips") || n.endsWith(".ups")) e.patch?.toString().orEmpty() else ""
     }
+    fun coverPathOf(e: RomEntry): String {
+        val f = context.app.library.coverFile(GameIdResolver.resolve(e.name, e.innerExtension).gameId)
+        return if (f.exists()) f.absolutePath else ""
+    }
     return Intent(context, me.magnum.melonds.multiplayer.MultiplayerActivity::class.java)
         .putExtra("rom_uri", entry.uri.toString())
         .putExtra("core", entry.core.name)
@@ -1593,6 +1597,7 @@ private fun dsMultiplayerIntent(context: Context, entry: RomEntry, games: List<R
         .putStringArrayListExtra("gba_names", ArrayList(gba.map { it.name }))
         .putStringArrayListExtra("gba_inners", ArrayList(gba.map { it.innerExtension.orEmpty() }))
         .putStringArrayListExtra("gba_patches", ArrayList(gba.map { patchOf(it) }))
+        .putStringArrayListExtra("gba_covers", ArrayList(gba.map { coverPathOf(it) }))
         .putStringArrayListExtra("ds_titles", ArrayList(ds.map { it.title }))
         .putStringArrayListExtra("ds_uris", ArrayList(ds.map { it.uri.toString() }))
         .putStringArrayListExtra("ds_names", ArrayList(ds.map { it.name }))

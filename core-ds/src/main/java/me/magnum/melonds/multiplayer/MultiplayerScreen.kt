@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.material.OutlinedTextField
+import androidx.compose.material.TextFieldDefaults
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.ui.platform.LocalContext
@@ -708,14 +709,22 @@ private fun OnlineRoomSheet(
                 },
                 label = { Text(stringResource(R.string.mp_relay_server_label)) },
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
-                singleLine = true
+                singleLine = true,
+                colors = TextFieldDefaults.outlinedTextFieldColors(
+                    textColor = colors.text,
+                    cursorColor = colors.red,
+                ),
             )
             OutlinedTextField(
                 value = joinCode,
                 onValueChange = { if (it.length <= 6) joinCode = it.uppercase() },
                 label = { Text(stringResource(R.string.mp_enter_room_code_label)) },
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true
+                singleLine = true,
+                colors = TextFieldDefaults.outlinedTextFieldColors(
+                    textColor = colors.text,
+                    cursorColor = colors.red,
+                ),
             )
         }
         Spacer(Modifier.height(4.dp))
@@ -892,14 +901,22 @@ private fun GbaOnlineSheet(
                 },
                 label = { Text(stringResource(R.string.mp_relay_server_label)) },
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
-                singleLine = true
+                singleLine = true,
+                colors = TextFieldDefaults.outlinedTextFieldColors(
+                    textColor = colors.text,
+                    cursorColor = colors.red,
+                ),
             )
             OutlinedTextField(
                 value = joinCode,
                 onValueChange = { if (it.length <= 6) joinCode = it.uppercase() },
                 label = { Text(stringResource(R.string.mp_enter_room_code_label)) },
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true
+                singleLine = true,
+                colors = TextFieldDefaults.outlinedTextFieldColors(
+                    textColor = colors.text,
+                    cursorColor = colors.red,
+                ),
             )
         }
         Spacer(Modifier.height(4.dp))

@@ -28,7 +28,7 @@ import me.magnum.melonds.ui.settings.SettingsActivity
 import me.magnum.melonds.ui.theme.MelonTheme
 
 data class GbaGameRef(val title: String, val uri: String, val fileName: String,
-                      val innerExtension: String?, val patchUri: String?)
+                      val innerExtension: String?, val patchUri: String?, val coverPath: String? = null)
 
 @AndroidEntryPoint
 class MultiplayerActivity : AppCompatActivity() {
@@ -90,11 +90,13 @@ class MultiplayerActivity : AppCompatActivity() {
         val gbaNames = intent.getStringArrayListExtra(EXTRA_GBA_NAMES).orEmpty()
         val gbaInners = intent.getStringArrayListExtra(EXTRA_GBA_INNERS).orEmpty()
         val gbaPatches = intent.getStringArrayListExtra(EXTRA_GBA_PATCHES).orEmpty()
+        val gbaCovers = intent.getStringArrayListExtra(EXTRA_GBA_COVERS).orEmpty()
         val gbaGames = gbaTitles.indices.map { i ->
             GbaGameRef(gbaTitles[i], gbaUris.getOrElse(i) { "" },
                 gbaNames.getOrElse(i) { gbaTitles[i] },
                 gbaInners.getOrElse(i) { "" }.takeIf { it.isNotBlank() },
-                gbaPatches.getOrElse(i) { "" }.takeIf { it.isNotBlank() })
+                gbaPatches.getOrElse(i) { "" }.takeIf { it.isNotBlank() },
+                coverPath = gbaCovers.getOrElse(i) { "" }.takeIf { it.isNotBlank() })
         }
         val dsTitles = intent.getStringArrayListExtra(EXTRA_DS_TITLES).orEmpty()
         val dsUris = intent.getStringArrayListExtra(EXTRA_DS_URIS).orEmpty()
@@ -147,6 +149,7 @@ class MultiplayerActivity : AppCompatActivity() {
         const val EXTRA_GBA_NAMES = "gba_names"
         const val EXTRA_GBA_INNERS = "gba_inners"
         const val EXTRA_GBA_PATCHES = "gba_patches"
+        const val EXTRA_GBA_COVERS = "gba_covers"
         const val EXTRA_DS_TITLES = "ds_titles"
         const val EXTRA_DS_URIS = "ds_uris"
         const val EXTRA_DS_NAMES = "ds_names"
