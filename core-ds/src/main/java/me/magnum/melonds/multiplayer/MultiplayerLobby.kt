@@ -962,15 +962,6 @@ internal fun GamePickerOverlay(
                     items(roms, key = { it.uri.toString() }) { item ->
                         val name = romDisplayName(item)
                         val spec = remember(item.uri.toString(), coverRevision) { CoverSpecStore.load(context, item.uri.toString()) }
-                        val resolved = GameIdResolver.resolve(item.name, item.innerExtension)
-                        val agbaApp = remember { context.app }
-                        val coverFile = remember(resolved.gameId, coverRevision) { agbaApp.library.coverFile(resolved.gameId) }
-                        val coverBitmap by produceState<Bitmap?>(null, resolved.gameId, coverRevision) {
-                            value = if (coverFile.exists()) withContext(Dispatchers.IO) { agbaApp.library.loadCover(resolved.gameId, 300) } else null
-                        }
-                        val dsIconBitmap by produceState<Bitmap?>(null, item.uri) {
-                            value = if (item.core == CoreId.DS) withContext(Dispatchers.IO) { DsRomIconExtractor.getRomIcon(context, item.uri) } else null
-                        }
                         Pressable(
                             onClick = { onSelect(item) },
                             modifier = Modifier.fillMaxWidth(),
@@ -978,35 +969,10 @@ internal fun GamePickerOverlay(
                         ) {
                             Column(Modifier.fillMaxWidth().padding(6.dp)) {
                                 Box(Modifier.fillMaxWidth().aspectRatio(DsBoxArtAspectRatio).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-                                    val bmp = coverBitmap
-                                    val dsBmp = dsIconBitmap
-                                    val tplId = when {
-                                        name.contains("Platinum", true) -> "pokeball_platinum"
-                                        name.contains("HeartGold", true) -> "pokeball_heartgold"
-                                        name.contains("SoulSilver", true) -> "pokeball_soulsilver"
-                                        item.core == CoreId.DS -> "pokeball_ds"
-                                        else -> "pixel_pokeball"
-                                    }
-                                    val effectiveSpec = spec ?: CoverSpec(
-                                        templateId = tplId,
-                                        pixels = null,
-                                        palette = builtinPixelTemplate(tplId).palette,
-                                        background = "solid",
-                                        bg1 = 0xFF1E1D24L,
-                                        bg2 = 0xFF38BDF8L,
-                                        offsetX = 0f,
-                                        offsetY = 0f,
-                                        scale = 1f,
-                                        label = null
-                                    )
                                     if (spec != null) {
                                         CoverSpecArt(spec, Modifier.fillMaxSize())
-                                    } else if (bmp != null) {
-                                        Image(bitmap = bmp.asImageBitmap(), contentDescription = name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                                    } else if (dsBmp != null) {
-                                        Image(bitmap = dsBmp.asImageBitmap(), contentDescription = name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = FilterQuality.None)
                                     } else {
-                                        CoverSpecArt(effectiveSpec, Modifier.fillMaxSize())
+                                        WatermelonRomArt(rom = item, boxArtUrl = null, raCoverUrl = null, modifier = Modifier.fillMaxSize(), initialsFontSize = 20.sp)
                                     }
                                     if (showEditIcon && onEditCoverRom != null) {
                                         Box(
@@ -1041,24 +1007,12 @@ internal fun GamePickerOverlay(
                                 Column(Modifier.fillMaxWidth().padding(6.dp)) {
                                     Box(Modifier.fillMaxWidth().aspectRatio(DsBoxArtAspectRatio).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
                                         val bmp = coverBitmap
-                                        val effectiveSpec = spec ?: CoverSpec(
-                                            templateId = "pixel_pokeball",
-                                            pixels = null,
-                                            palette = builtinPixelTemplate("pixel_pokeball").palette,
-                                            background = "solid",
-                                            bg1 = 0xFF1E1D24L,
-                                            bg2 = 0xFF38BDF8L,
-                                            offsetX = 0f,
-                                            offsetY = 0f,
-                                            scale = 1f,
-                                            label = null
-                                        )
                                         if (spec != null) {
                                             CoverSpecArt(spec, Modifier.fillMaxSize())
                                         } else if (bmp != null) {
                                             Image(bitmap = bmp.asImageBitmap(), contentDescription = name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                                         } else {
-                                            CoverSpecArt(effectiveSpec, Modifier.fillMaxSize())
+                                            GameArt(null, name, Modifier.fillMaxSize(), initials = 20.sp)
                                         }
                                         if (showEditIcon && onEditCoverGba != null) {
                                             Box(
