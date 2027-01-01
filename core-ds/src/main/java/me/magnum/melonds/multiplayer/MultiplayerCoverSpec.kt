@@ -730,7 +730,7 @@ fun CoverEditorDialog(
                             border = if (sel) colors.red else null,
                             modifier = Modifier.height(32.dp).padding(horizontal = 6.dp),
                         ) {
-                            Box(Modifier.size(14.dp).clip(CircleShape).background(Color(workingPalette[i] or 0xFF000000L)), modifier = Modifier.align(Alignment.Center))
+                            Box(Modifier.align(Alignment.Center).size(14.dp).clip(CircleShape).background(Color(workingPalette[i] or 0xFF000000L)))
                         }
                     }
                     Text("Tap preview to paint", color = colors.text2, fontSize = 11.sp, modifier = Modifier.padding(start = 8.dp))
