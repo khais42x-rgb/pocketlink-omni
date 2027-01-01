@@ -690,7 +690,7 @@ fun LibraryScreen(
     selectedActionGame?.let { game ->
         val entry = selectedActionEntry
         if (entry != null) {
-            val hasCover = agbaApp.library.coverFile(game.id).exists()
+            val hasCover = agbaApp.library.coverFile(game.id).exists() || CoverSpecStore.load(context, entry.uri.toString()) != null
             val fav = isFavorite(game.id)
             val hasCustomTitle = agbaApp.library.hasCustomTitle(game.id)
             val displayTitle = if (hasCustomTitle) game.title else cleanRomTitle(game.title)
@@ -721,6 +721,11 @@ fun LibraryScreen(
                     favoritesRevision++
                 },
                 onEditCoverSpec = { coverEditEntry = it },
+                onRevertCover = { e, g ->
+                    CoverSpecStore.clear(context, e.uri.toString())
+                    onRemoveCover(g)
+                    coverSpecsRevision++
+                },
             )
         }
     }
@@ -737,9 +742,9 @@ fun LibraryScreen(
             fileName = entry.name,
             patchUri = entry.patch?.toString(),
         )
-        val hasCover = agbaApp.library.coverFile(gameId).exists()
+        val hasCover = agbaApp.library.coverFile(gameId).exists() || CoverSpecStore.load(context, entry.uri.toString()) != null
         val fav = isFavorite(gameId)
-        val hasCustomTitle = agbaApp.library.hasCustomTitle(gameId)
+        val hasCustomTitle = agbaApp.library.hasCustomTitle(game.id)
         val displayTitle = if (hasCustomTitle) cleanRomTitle(agbaApp.library.find(gameId)?.title ?: entry.title) else cleanRomTitle(entry.title)
         val ptMs = playStatsMap[resolved.gameId]?.playTimeMs ?: 0L
         RomActionsMenu(
@@ -765,6 +770,11 @@ fun LibraryScreen(
                 favoritesRevision++
             },
             onEditCoverSpec = { coverEditEntry = it },
+            onRevertCover = { e, g ->
+                CoverSpecStore.clear(context, e.uri.toString())
+                onRemoveCover(g)
+                coverSpecsRevision++
+            },
         )
     }
 
@@ -783,13 +793,25 @@ fun LibraryScreen(
     }
 
     coverEditEntry?.let { entry ->
+        val bannerBmp by produceState<Bitmap?>(null, entry.uri) {
+            value = if (entry.core == CoreId.DS) withContext(Dispatchers.IO) { DsRomIconExtractor.getRomIcon(context, entry.uri) } else null
+        }
+        val bannerTemplate = remember(entry.uri.toString(), bannerBmp) {
+            bannerBmp?.let { templateFromBitmap("ROM Banner", it) }
+        }
         CoverEditorDialog(
             title = entry.title,
             initial = CoverSpecStore.load(context, entry.uri.toString()),
             defaultPresetId = if (entry.core == CoreId.GBA) "pokeball" else "solid_minimal",
+            bannerTemplate = bannerTemplate,
             onDismiss = { coverEditEntry = null },
             onSave = { spec ->
                 CoverSpecStore.save(context, entry.uri.toString(), spec)
+                coverSpecsRevision++
+                coverEditEntry = null
+            },
+            onRevert = {
+                CoverSpecStore.clear(context, entry.uri.toString())
                 coverSpecsRevision++
                 coverEditEntry = null
             }
@@ -818,6 +840,7 @@ private fun RomActionsMenu(
     onRename: (Game) -> Unit,
     onToggleFavorite: (String) -> Unit,
     onEditCoverSpec: (RomEntry) -> Unit,
+    onRevertCover: (RomEntry, Game) -> Unit,
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -1020,7 +1043,16 @@ private fun RomActionsMenu(
                         colors = colors,
                         onClick = {
                             onDismiss()
-                            onRemoveCover(game)
+                            onRevertCover(entry, game)
+                        },
+                    )
+                    RomActionRow(
+                        icon = dev.neofodere.agba.R.drawable.ic_palette,
+                        label = "Revert to Default Cover",
+                        colors = colors,
+                        onClick = {
+                            onDismiss()
+                            onRevertCover(entry, game)
                         },
                     )
                 }

@@ -157,7 +157,7 @@ fun MultiplayerJoin(
                     }
                 }
             }
-            LazyVerticalGrid(GridCells.Fixed(8), horizontalArrangement = Arrangement.spacedBy(6.dp),
+            LazyVerticalGrid(GridCells.Fixed(9), horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(MultiplayerRoom.CODE_ALPHABET.toList()) { char ->
                     Pressable(

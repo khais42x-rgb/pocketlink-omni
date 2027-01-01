@@ -487,6 +487,7 @@ fun MultiplayerLobby(
                 onEditCoverRom = { coverEditRom = it },
                 onEditCoverGba = { coverEditGba = it },
                 coverRevision = effectiveCoverRevision,
+                showEditIcon = false,
             )
             LobbyDialog.NONE -> Unit
         }
@@ -918,6 +919,7 @@ internal fun GamePickerOverlay(
     onEditCoverRom: ((Rom) -> Unit)? = null,
     onEditCoverGba: ((GbaGameRef) -> Unit)? = null,
     coverRevision: Int = 0,
+    showEditIcon: Boolean = true,
 ) {
     val colors = watermelon
     val context = LocalContext.current
@@ -970,7 +972,7 @@ internal fun GamePickerOverlay(
                                     } else {
                                         GameArt(item, name, Modifier.fillMaxSize(), initials = 20.sp)
                                     }
-                                    if (onEditCoverRom != null) {
+                                    if (showEditIcon && onEditCoverRom != null) {
                                         Box(
                                             Modifier.align(Alignment.TopEnd).padding(4.dp).size(30.dp)
                                                 .clip(CircleShape).background(Color.Black.copy(alpha = 0.55f))
@@ -1012,7 +1014,7 @@ internal fun GamePickerOverlay(
                                             Icon(painterResource(R.drawable.ic_pokeball), contentDescription = null,
                                                 tint = colors.text2, modifier = Modifier.size(40.dp))
                                         }
-                                        if (onEditCoverGba != null) {
+                                        if (showEditIcon && onEditCoverGba != null) {
                                             Box(
                                                 Modifier.align(Alignment.TopEnd).padding(4.dp).size(30.dp)
                                                     .clip(CircleShape).background(Color.Black.copy(alpha = 0.55f))

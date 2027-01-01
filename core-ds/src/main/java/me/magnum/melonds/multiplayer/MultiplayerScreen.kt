@@ -662,6 +662,7 @@ fun MultiplayerHub(
             onEditCoverRom = { coverEditRom = it },
             onEditCoverGba = { coverEditGba = it },
             coverRevision = effectiveCoverRevision,
+            showEditIcon = false,
         )
     }
 
@@ -740,8 +741,7 @@ private fun OnlineRoomSheet(
     val focus = remember { FocusRequester() }
 
     fun randomRoomCode(): String {
-        val chars = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
-        return (1..6).map { chars.random() }.joinToString("")
+        return (1..6).map { MultiplayerRoom.CODE_ALPHABET.random() }.joinToString("")
     }
 
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
@@ -918,8 +918,7 @@ private fun launchGba(context: Context, g: GbaGameRef) {
 }
 
 private fun randomGbaCode(): String {
-    val chars = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
-    return (1..6).map { chars.random() }.joinToString("")
+    return (1..6).map { MultiplayerRoom.CODE_ALPHABET.random() }.joinToString("")
 }
 
 @Composable
