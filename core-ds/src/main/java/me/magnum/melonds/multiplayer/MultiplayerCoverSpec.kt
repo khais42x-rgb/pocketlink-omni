@@ -84,6 +84,33 @@ fun builtinPixelTemplate(id: String): PixelTemplate {
     val partNames = mutableMapOf<Int, String>()
 
     when (id) {
+        "pokeball_gba" -> {
+            palette[1] = 0xFF058240L // Emerald green top shell
+            palette[2] = 0xFF1A1A1AL // Dark shell bottom
+            palette[3] = 0xFF2D6A4FL // Band
+            palette[4] = 0xFFFFB703L // Gold ring
+            palette[5] = 0xFFD4A017L // Gold core
+            partNames[1] = "Top Shell"
+            partNames[2] = "Bottom Shell"
+            partNames[3] = "Band"
+            partNames[4] = "Ring"
+            partNames[5] = "Core"
+
+            for (y in 0 until size) {
+                for (x in 0 until size) {
+                    val dx = x - 15.5
+                    val dy = y - 15.5
+                    val dist = hypot(dx, dy)
+                    val idx = y * size + x
+                    if (dist <= 14.0) {
+                        if (y < 15) grid[idx] = 1 else grid[idx] = 2
+                        if (y in 14..17) grid[idx] = 3
+                    }
+                    if (dist <= 4.2) grid[idx] = 4
+                    if (dist <= 3.2) grid[idx] = 5
+                }
+            }
+        }
         "pokeball_ds" -> {
             partNames[1] = "Top Shell"
             partNames[2] = "Bottom Shell"
@@ -264,6 +291,7 @@ fun builtinPixelTemplate(id: String): PixelTemplate {
         }
     }
     return PixelTemplate(id, when(id) {
+        "pokeball_gba" -> "GBA Emerald"
         "pokeball_ds" -> "DS Poké Ball"
         "pokeball_platinum" -> "Platinum Ball"
         "pokeball_heartgold" -> "HeartGold Ball"
@@ -540,6 +568,7 @@ fun CoverEditorDialog(
     }
     val allTemplates = remember {
         val list = mutableStateListOf(
+            builtinPixelTemplate("pokeball_gba"),
             builtinPixelTemplate("pokeball_ds"),
             builtinPixelTemplate("pokeball_platinum"),
             builtinPixelTemplate("pokeball_heartgold"),

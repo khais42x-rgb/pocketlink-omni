@@ -972,7 +972,7 @@ internal fun GamePickerOverlay(
                                     if (spec != null) {
                                         CoverSpecArt(spec, Modifier.fillMaxSize())
                                     } else {
-                                        WatermelonRomArt(rom = item, boxArtUrl = null, raCoverUrl = null, modifier = Modifier.fillMaxSize(), initialsFontSize = 20.sp)
+                                        GameArt(item, name, Modifier.fillMaxSize(), initials = 20.sp)
                                     }
                                     if (showEditIcon && onEditCoverRom != null) {
                                         Box(

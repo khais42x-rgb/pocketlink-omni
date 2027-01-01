@@ -691,7 +691,7 @@ fun LibraryScreen(
     selectedActionGame?.let { game ->
         val entry = selectedActionEntry
         if (entry != null) {
-            val hasCover = agbaApp.library.coverFile(game.id).exists() || CoverSpecStore.load(context, entry.uri.toString()) != null
+            val hasCover = agbaApp.library.coverFile(game.id).exists()
             val fav = isFavorite(game.id)
             val hasCustomTitle = agbaApp.library.hasCustomTitle(game.id)
             val displayTitle = if (hasCustomTitle) game.title else cleanRomTitle(game.title)
@@ -721,12 +721,6 @@ fun LibraryScreen(
                     onToggleFavorite(it)
                     favoritesRevision++
                 },
-                onEditCoverSpec = { coverEditEntry = it },
-                onRevertCover = { e, g ->
-                    CoverSpecStore.clear(context, e.uri.toString())
-                    onRemoveCover(g)
-                    coverSpecsRevision++
-                },
             )
         }
     }
@@ -743,9 +737,9 @@ fun LibraryScreen(
             fileName = entry.name,
             patchUri = entry.patch?.toString(),
         )
-        val hasCover = agbaApp.library.coverFile(gameId).exists() || CoverSpecStore.load(context, entry.uri.toString()) != null
+        val hasCover = agbaApp.library.coverFile(gameId).exists()
         val fav = isFavorite(gameId)
-        val hasCustomTitle = agbaApp.library.hasCustomTitle(game.id)
+        val hasCustomTitle = agbaApp.library.hasCustomTitle(gameId)
         val displayTitle = if (hasCustomTitle) cleanRomTitle(agbaApp.library.find(gameId)?.title ?: entry.title) else cleanRomTitle(entry.title)
         val ptMs = playStatsMap[resolved.gameId]?.playTimeMs ?: 0L
         RomActionsMenu(
@@ -1040,13 +1034,16 @@ private fun RomActionsMenu(
                 if (hasCover) {
                     RomActionRow(
                         icon = dev.neofodere.agba.R.drawable.ic_close,
-                        label = "Remove Custom Cover",
+                        label = "Remove Downloaded Cover",
                         colors = colors,
                         onClick = {
                             onDismiss()
-                            onRevertCover(entry, game)
+                            onRemoveCover(game)
                         },
                     )
+                }
+                val specLoaded = CoverSpecStore.load(context, entry.uri.toString())
+                if (specLoaded != null) {
                     RomActionRow(
                         icon = dev.neofodere.agba.R.drawable.ic_palette,
                         label = "Revert to Default Cover",
@@ -1499,6 +1496,20 @@ private fun RomArtThumbnail(entry: RomEntry, game: Game?, coverRevision: Int, ti
     val customCoverFile = remember(resolved.gameId, coverRevision) { agbaApp.library.coverFile(resolved.gameId) }
     val hasCustomCover = customCoverFile.exists()
 
+    val defaultTplId = if (entry.core == CoreId.DS) "pokeball_ds" else "pixel_cartridge"
+    val defaultSpec = me.magnum.melonds.multiplayer.CoverSpec(
+        templateId = defaultTplId,
+        pixels = null,
+        palette = me.magnum.melonds.multiplayer.builtinPixelTemplate(defaultTplId).palette,
+        background = "solid",
+        bg1 = 0xFF1E1D24L,
+        bg2 = 0xFF38BDF8L,
+        offsetX = 0f,
+        offsetY = 0f,
+        scale = 1f,
+        label = null
+    )
+
     val spec = remember(entry.uri.toString(), coverRevision) { CoverSpecStore.load(context, entry.uri.toString()) }
     if (spec != null) {
         CoverSpecArt(spec, Modifier.fillMaxSize())
@@ -1515,7 +1526,7 @@ private fun RomArtThumbnail(entry: RomEntry, game: Game?, coverRevision: Int, ti
                 contentScale = ContentScale.Crop,
             )
         } else {
-            ConsoleCover(Platform.GBA)
+            CoverSpecArt(defaultSpec, Modifier.fillMaxSize())
         }
     } else if (entry.core == CoreId.DS) {
         val dsIconBitmap by produceState<Bitmap?>(null, entry.uri) {
@@ -1531,7 +1542,7 @@ private fun RomArtThumbnail(entry: RomEntry, game: Game?, coverRevision: Int, ti
                 filterQuality = FilterQuality.None,
             )
         } else {
-            CorePlaceholderBadge("DS", watermelon.surface2, watermelon.green)
+            CoverSpecArt(defaultSpec, Modifier.fillMaxSize())
         }
     } else if (game != null) {
         val coverBitmap by produceState<Bitmap?>(null, game.id, coverRevision) {
@@ -1546,12 +1557,10 @@ private fun RomArtThumbnail(entry: RomEntry, game: Game?, coverRevision: Int, ti
                 contentScale = ContentScale.Crop,
             )
         } else {
-            ConsoleCover(game.platform)
+            CoverSpecArt(defaultSpec, Modifier.fillMaxSize())
         }
-    } else if (entry.core == CoreId.GC) {
-        CorePlaceholderBadge("GC", watermelon.surface2, watermelon.red)
     } else {
-        ConsoleCover(Platform.GBA)
+        CoverSpecArt(defaultSpec, Modifier.fillMaxSize())
     }
 }
 
