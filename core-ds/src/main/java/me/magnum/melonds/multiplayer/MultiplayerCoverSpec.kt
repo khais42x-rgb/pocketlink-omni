@@ -106,6 +106,87 @@ fun builtinPixelTemplate(id: String): PixelTemplate {
                 }
             }
         }
+        "pokeball_platinum" -> {
+            palette[1] = 0xFF5B6770L
+            palette[2] = 0xFFD2D7DFL
+            palette[3] = 0xFF1B263BL
+            palette[4] = 0xFF38BDF8L
+            palette[5] = 0xFF8D99AEL
+            partNames[1] = "Top Shell"
+            partNames[2] = "Bottom Shell"
+            partNames[3] = "Band"
+            partNames[4] = "Ring"
+            partNames[5] = "Core"
+
+            for (y in 0 until size) {
+                for (x in 0 until size) {
+                    val dx = x - 15.5
+                    val dy = y - 15.5
+                    val dist = hypot(dx, dy)
+                    val idx = y * size + x
+                    if (dist <= 14.0) {
+                        if (y < 15) grid[idx] = 1 else grid[idx] = 2
+                        if (y in 14..17) grid[idx] = 3
+                    }
+                    if (dist <= 4.2) grid[idx] = 4
+                    if (dist <= 3.2) grid[idx] = 5
+                }
+            }
+        }
+        "pokeball_heartgold" -> {
+            palette[1] = 0xFFD4AF37L
+            palette[2] = 0xFFFFF3B0L
+            palette[3] = 0xFF3B2F2FL
+            palette[4] = 0xFFFFB703L
+            palette[5] = 0xFFFB8500L
+            partNames[1] = "Top Shell"
+            partNames[2] = "Bottom Shell"
+            partNames[3] = "Band"
+            partNames[4] = "Ring"
+            partNames[5] = "Core"
+
+            for (y in 0 until size) {
+                for (x in 0 until size) {
+                    val dx = x - 15.5
+                    val dy = y - 15.5
+                    val dist = hypot(dx, dy)
+                    val idx = y * size + x
+                    if (dist <= 14.0) {
+                        if (y < 15) grid[idx] = 1 else grid[idx] = 2
+                        if (y in 14..17) grid[idx] = 3
+                    }
+                    if (dist <= 4.2) grid[idx] = 4
+                    if (dist <= 3.2) grid[idx] = 5
+                }
+            }
+        }
+        "pokeball_soulsilver" -> {
+            palette[1] = 0xFF8D99AEL
+            palette[2] = 0xFFEDF2F4L
+            palette[3] = 0xFF2B2D42L
+            palette[4] = 0xFF48CAE4L
+            palette[5] = 0xFF0077B6L
+            partNames[1] = "Top Shell"
+            partNames[2] = "Bottom Shell"
+            partNames[3] = "Band"
+            partNames[4] = "Ring"
+            partNames[5] = "Core"
+
+            for (y in 0 until size) {
+                for (x in 0 until size) {
+                    val dx = x - 15.5
+                    val dy = y - 15.5
+                    val dist = hypot(dx, dy)
+                    val idx = y * size + x
+                    if (dist <= 14.0) {
+                        if (y < 15) grid[idx] = 1 else grid[idx] = 2
+                        if (y in 14..17) grid[idx] = 3
+                    }
+                    if (dist <= 4.2) grid[idx] = 4
+                    if (dist <= 3.2) grid[idx] = 5
+                }
+            }
+        }
         "pixel_pokeball" -> {
             partNames[1] = "Top Shell"
             partNames[2] = "Bottom Shell"
@@ -184,6 +265,9 @@ fun builtinPixelTemplate(id: String): PixelTemplate {
     }
     return PixelTemplate(id, when(id) {
         "pokeball_ds" -> "DS Poké Ball"
+        "pokeball_platinum" -> "Platinum Ball"
+        "pokeball_heartgold" -> "HeartGold Ball"
+        "pokeball_soulsilver" -> "SoulSilver Ball"
         "pixel_pokeball" -> "Poké Ball"
         "pixel_ring" -> "Crest / Star"
         "pixel_cartridge" -> "Cartridge"
@@ -457,6 +541,9 @@ fun CoverEditorDialog(
     val allTemplates = remember {
         val list = mutableStateListOf(
             builtinPixelTemplate("pokeball_ds"),
+            builtinPixelTemplate("pokeball_platinum"),
+            builtinPixelTemplate("pokeball_heartgold"),
+            builtinPixelTemplate("pokeball_soulsilver"),
             builtinPixelTemplate("pixel_pokeball"),
             builtinPixelTemplate("pixel_ring"),
             builtinPixelTemplate("pixel_cartridge")
@@ -866,7 +953,7 @@ fun CoverEditorDialog(
                 border = colors.text.copy(alpha = 0.13f),
                 modifier = Modifier.weight(1f).height(44.dp),
             ) {
-                Text(stringResource(R.string.cancel), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.align(Alignment.Center))
+                Text(stringResource(R.string.mp_cancel), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.align(Alignment.Center))
             }
         }
     }

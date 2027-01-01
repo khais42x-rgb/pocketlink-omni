@@ -335,6 +335,7 @@ fun MultiplayerLobby(
                 SeatsPanel(seats, info?.maximum ?: 16, if (wide) 5 else 4, Modifier.fillMaxWidth().weight(1f), wide = wide, waiting = connected < 2 && !inGame)
                 Row(Modifier.height(74.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (host) {
+                        @Suppress("DEPRECATION")
                         val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
                         val displayCode = activeOnlineCode ?: info?.code.orEmpty()
                         CodeCard(
@@ -827,6 +828,7 @@ private fun DiagnosticsOverlay(
     val focus = remember { FocusRequester() }
     val reportText = remember { MultiplayerDiagnostics.generateReport(context, romName) }
     val scrollState = rememberScrollState()
+    @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
 
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
@@ -960,17 +962,35 @@ internal fun GamePickerOverlay(
                     items(roms, key = { it.uri.toString() }) { item ->
                         val name = romDisplayName(item)
                         val spec = remember(item.uri.toString(), coverRevision) { CoverSpecStore.load(context, item.uri.toString()) }
+                        val resolved = GameIdResolver.resolve(item.name, item.innerExtension)
+                        val agbaApp = remember { context.app }
+                        val coverFile = remember(resolved.gameId, coverRevision) { agbaApp.library.coverFile(resolved.gameId) }
+                        val coverBitmap by produceState<Bitmap?>(null, resolved.gameId, coverRevision) {
+                            value = if (coverFile.exists()) withContext(Dispatchers.IO) { agbaApp.library.loadCover(resolved.gameId, 300) } else null
+                        }
+                        val dsIconBitmap by produceState<Bitmap?>(null, item.uri) {
+                            value = if (item.core == CoreId.DS) withContext(Dispatchers.IO) { DsRomIconExtractor.getRomIcon(context, item.uri) } else null
+                        }
                         Pressable(
                             onClick = { onSelect(item) },
                             modifier = Modifier.fillMaxWidth(),
                             label = name,
                         ) {
                             Column(Modifier.fillMaxWidth().padding(6.dp)) {
-                                Box(Modifier.fillMaxWidth().aspectRatio(DsBoxArtAspectRatio).clip(RoundedCornerShape(8.dp))) {
+                                Box(Modifier.fillMaxWidth().aspectRatio(DsBoxArtAspectRatio).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                                    val bmp = coverBitmap
+                                    val dsBmp = dsIconBitmap
+                                    val tplId = when {
+                                        name.contains("Platinum", true) -> "pokeball_platinum"
+                                        name.contains("HeartGold", true) -> "pokeball_heartgold"
+                                        name.contains("SoulSilver", true) -> "pokeball_soulsilver"
+                                        item.core == CoreId.DS -> "pokeball_ds"
+                                        else -> "pixel_pokeball"
+                                    }
                                     val effectiveSpec = spec ?: CoverSpec(
-                                        templateId = "pokeball_ds",
+                                        templateId = tplId,
                                         pixels = null,
-                                        palette = builtinPixelTemplate("pokeball_ds").palette,
+                                        palette = builtinPixelTemplate(tplId).palette,
                                         background = "solid",
                                         bg1 = 0xFF1E1D24L,
                                         bg2 = 0xFF38BDF8L,
@@ -979,7 +999,15 @@ internal fun GamePickerOverlay(
                                         scale = 1f,
                                         label = null
                                     )
-                                    CoverSpecArt(effectiveSpec, Modifier.fillMaxSize())
+                                    if (spec != null) {
+                                        CoverSpecArt(spec, Modifier.fillMaxSize())
+                                    } else if (bmp != null) {
+                                        Image(bitmap = bmp.asImageBitmap(), contentDescription = name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                    } else if (dsBmp != null) {
+                                        Image(bitmap = dsBmp.asImageBitmap(), contentDescription = name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = FilterQuality.None)
+                                    } else {
+                                        CoverSpecArt(effectiveSpec, Modifier.fillMaxSize())
+                                    }
                                     if (showEditIcon && onEditCoverRom != null) {
                                         Box(
                                             Modifier.align(Alignment.TopEnd).padding(4.dp).size(30.dp)
@@ -1012,19 +1040,26 @@ internal fun GamePickerOverlay(
                             ) {
                                 Column(Modifier.fillMaxWidth().padding(6.dp)) {
                                     Box(Modifier.fillMaxWidth().aspectRatio(DsBoxArtAspectRatio).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-                                    val effectiveSpec = spec ?: CoverSpec(
-                                        templateId = "pokeball_ds",
-                                        pixels = null,
-                                        palette = builtinPixelTemplate("pokeball_ds").palette,
-                                        background = "solid",
-                                        bg1 = 0xFF1E1D24L,
-                                        bg2 = 0xFF38BDF8L,
-                                        offsetX = 0f,
-                                        offsetY = 0f,
-                                        scale = 1f,
-                                        label = null
-                                    )
-                                    CoverSpecArt(effectiveSpec, Modifier.fillMaxSize())
+                                        val bmp = coverBitmap
+                                        val effectiveSpec = spec ?: CoverSpec(
+                                            templateId = "pixel_pokeball",
+                                            pixels = null,
+                                            palette = builtinPixelTemplate("pixel_pokeball").palette,
+                                            background = "solid",
+                                            bg1 = 0xFF1E1D24L,
+                                            bg2 = 0xFF38BDF8L,
+                                            offsetX = 0f,
+                                            offsetY = 0f,
+                                            scale = 1f,
+                                            label = null
+                                        )
+                                        if (spec != null) {
+                                            CoverSpecArt(spec, Modifier.fillMaxSize())
+                                        } else if (bmp != null) {
+                                            Image(bitmap = bmp.asImageBitmap(), contentDescription = name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                        } else {
+                                            CoverSpecArt(effectiveSpec, Modifier.fillMaxSize())
+                                        }
                                         if (showEditIcon && onEditCoverGba != null) {
                                             Box(
                                                 Modifier.align(Alignment.TopEnd).padding(4.dp).size(30.dp)
