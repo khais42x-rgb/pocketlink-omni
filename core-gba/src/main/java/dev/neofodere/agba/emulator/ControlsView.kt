@@ -622,14 +622,14 @@ class ControlsView(
 
     private fun drawUtility(canvas: Canvas, control: Control, cx: Float, cy: Float, radius: Float) {
         if (control == Control.MENU) {
-            // DS overlay pause button: gradient dome with down triangle
-            // (button_pause.xml), pinned bottom-center in the DS overlay.
             val d = pauseButtonDrawable
             if (d != null) {
-                val w = radius * 2f
+                val w = radius * 2.8f
                 val h = w * 28f / 48f
-                d.setBounds((cx - w / 2f).toInt(), (cy - h / 2f).toInt(), (cx + w / 2f).toInt(), (cy + h / 2f).toInt())
-                d.alpha = fill.alpha
+                val bottomInset = 8f * density
+                val drawCy = cy.coerceIn(h / 2f + bottomInset, (height - bottomInset - h / 2f).coerceAtLeast(h / 2f + bottomInset))
+                d.setBounds((cx - w / 2f).toInt(), (drawCy - h / 2f).toInt(), (cx + w / 2f).toInt(), (drawCy + h / 2f).toInt())
+                d.alpha = (0.85f * opacity * 255).toInt().coerceIn(0, 255)
                 d.draw(canvas)
                 return
             }

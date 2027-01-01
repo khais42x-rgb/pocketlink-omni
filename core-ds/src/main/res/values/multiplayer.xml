@@ -250,4 +250,5 @@
     <string name="mp_mode_unconfirmed">Mode unconfirmed</string>
     <string name="mp_selection_changed">The selected cartridge changed. Choose a game from the list.</string>
     <string name="mp_copy_code">Copy code</string>
+    <string name="mp_no_game_selected">No game selected</string>
 </resources>

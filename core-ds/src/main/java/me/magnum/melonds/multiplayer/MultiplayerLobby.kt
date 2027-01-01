@@ -41,6 +41,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.material.DropdownMenu
 import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
@@ -132,6 +133,9 @@ fun MultiplayerLobby(
     actions: MultiplayerActions,
     gbaGames: List<GbaGameRef> = emptyList(),
     dsGames: List<Rom> = emptyList(),
+    gbaHostGame: GbaGameRef? = null,
+    onLaunchGbaHost: (GbaGameRef) -> Unit = {},
+    coverRevision: Int = 0,
     onEdit: () -> Unit,
     onProfile: () -> Unit,
     onClosed: () -> Unit,
@@ -163,6 +167,10 @@ fun MultiplayerLobby(
     var guestSelectedRom by remember { mutableStateOf<Rom?>(null) }
     var guestSelectedGba by remember { mutableStateOf<GbaGameRef?>(null) }
     var localRom by remember { mutableStateOf<Rom?>(null) }
+    var coverEditRom by remember { mutableStateOf<Rom?>(null) }
+    var coverEditGba by remember { mutableStateOf<GbaGameRef?>(null) }
+    var pickerCoverRevision by remember { mutableStateOf(0) }
+    val effectiveCoverRevision = coverRevision + pickerCoverRevision
     var toast by remember { mutableStateOf<LobbyToast?>(null) }
     var lastToast by remember { mutableStateOf<LobbyToast?>(null) }
     if (toast != null && toast != lastToast) lastToast = toast
@@ -240,8 +248,13 @@ fun MultiplayerLobby(
     }
 
     val isOnlineSession = activeOnlineCode != null
-    val canStart = host && connected >= 2 && !inGame && (isOnlineSession || info?.play == MultiplayerRoom.Play.CHAT || info?.game != null || localRom != null)
+    val canStart = host && !inGame && (gbaHostGame != null || (connected >= 2 && (isOnlineSession || info?.play == MultiplayerRoom.Play.CHAT || info?.game != null || localRom != null)))
     fun start() {
+        val g = gbaHostGame
+        if (host && g != null) {
+            onLaunchGbaHost(g)
+            return
+        }
         if (!canStart) return
         viewModel.start()
         openHost()
@@ -385,9 +398,6 @@ fun MultiplayerLobby(
             }
             if (host) {
                 MultiplayerFooter {
-                    Hint("X", stringResource(R.string.mp_hint_game))
-                    Hint("Y", stringResource(R.string.mp_hint_details))
-                    Hint("B", stringResource(R.string.mp_hint_close))
                     Grow()
                     PillButton(
                         text = if (canStart) stringResource(R.string.mp_start, connected) else stringResource(R.string.mp_waiting),
@@ -399,8 +409,6 @@ fun MultiplayerLobby(
                 }
             } else {
                 MultiplayerFooter {
-                    Hint("A", stringResource(R.string.mp_hint_open))
-                    Hint("B", stringResource(R.string.mp_hint_leave))
                     Grow()
                     Mono(stringResource(R.string.mp_pause_warning).uppercase(), size = 11.sp, spacing = 0.5.sp)
                 }
@@ -470,8 +478,43 @@ fun MultiplayerLobby(
                     localRom = null
                     dialog = LobbyDialog.NONE
                 },
+                onSelectNone = {
+                    guestSelectedGba = null
+                    guestSelectedRom = null
+                    localRom = null
+                    dialog = LobbyDialog.NONE
+                },
+                onEditCoverRom = { coverEditRom = it },
+                onEditCoverGba = { coverEditGba = it },
+                coverRevision = effectiveCoverRevision,
             )
             LobbyDialog.NONE -> Unit
+        }
+        coverEditRom?.let { rom ->
+            CoverEditorDialog(
+                title = romDisplayName(rom),
+                initial = CoverSpecStore.load(context, rom.uri.toString()),
+                defaultPresetId = "solid_minimal",
+                onDismiss = { coverEditRom = null },
+                onSave = { spec ->
+                    CoverSpecStore.save(context, rom.uri.toString(), spec)
+                    pickerCoverRevision++
+                    coverEditRom = null
+                }
+            )
+        }
+        coverEditGba?.let { g ->
+            CoverEditorDialog(
+                title = g.title,
+                initial = CoverSpecStore.load(context, g.uri),
+                defaultPresetId = "pokeball",
+                onDismiss = { coverEditGba = null },
+                onSave = { spec ->
+                    CoverSpecStore.save(context, g.uri, spec)
+                    pickerCoverRevision++
+                    coverEditGba = null
+                }
+            )
         }
         if (busy) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(color = colors.red)
@@ -871,14 +914,25 @@ internal fun GamePickerOverlay(
     onDismiss: () -> Unit,
     gbaGames: List<GbaGameRef> = emptyList(),
     onSelectGba: ((GbaGameRef) -> Unit)? = null,
+    onSelectNone: (() -> Unit)? = null,
+    onEditCoverRom: ((Rom) -> Unit)? = null,
+    onEditCoverGba: ((GbaGameRef) -> Unit)? = null,
+    coverRevision: Int = 0,
 ) {
     val colors = watermelon
+    val context = LocalContext.current
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     MultiplayerSheet(onDismiss, Modifier.widthIn(max = 580.dp).heightIn(max = 560.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 8.dp)) {
             Text(stringResource(R.string.mp_pick_guest_game), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 21.sp,
                 letterSpacing = (-0.3).sp, modifier = Modifier.weight(1f))
+        }
+        if (onSelectNone != null) {
+            MenuTile(onSelectNone, Modifier.fillMaxWidth().height(48.dp)) {
+                TileTitle(stringResource(R.string.mp_no_game_selected), Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(8.dp))
         }
         val isEmpty = roms.isEmpty() && gbaGames.isEmpty()
         if (isEmpty) {
@@ -903,6 +957,7 @@ internal fun GamePickerOverlay(
                 ) {
                     items(roms, key = { it.uri.toString() }) { item ->
                         val name = romDisplayName(item)
+                        val spec = remember(item.uri.toString(), coverRevision) { CoverSpecStore.load(context, item.uri.toString()) }
                         Pressable(
                             onClick = { onSelect(item) },
                             modifier = Modifier.fillMaxWidth(),
@@ -910,7 +965,21 @@ internal fun GamePickerOverlay(
                         ) {
                             Column(Modifier.fillMaxWidth().padding(6.dp)) {
                                 Box(Modifier.fillMaxWidth().aspectRatio(DsBoxArtAspectRatio).clip(RoundedCornerShape(8.dp))) {
-                                    GameArt(item, name, Modifier.fillMaxSize(), initials = 20.sp)
+                                    if (spec != null) {
+                                        CoverSpecArt(spec, Modifier.fillMaxSize())
+                                    } else {
+                                        GameArt(item, name, Modifier.fillMaxSize(), initials = 20.sp)
+                                    }
+                                    if (onEditCoverRom != null) {
+                                        Box(
+                                            Modifier.align(Alignment.TopEnd).padding(4.dp).size(30.dp)
+                                                .clip(CircleShape).background(Color.Black.copy(alpha = 0.55f))
+                                                .clickable { onEditCoverRom(item) },
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(Icons.Filled.Edit, contentDescription = "Edit cover", tint = Color.White, modifier = Modifier.size(16.dp))
+                                        }
+                                    }
                                 }
                                 Spacer(Modifier.height(4.dp))
                                 Text(name, color = colors.text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -920,7 +989,8 @@ internal fun GamePickerOverlay(
                     if (onSelectGba != null) {
                         items(gbaGames, key = { "gba-" + it.uri }) { item ->
                             val name = item.title
-                            val coverBitmap by produceState<Bitmap?>(null, item.coverPath) {
+                            val spec = remember(item.uri, coverRevision) { CoverSpecStore.load(context, item.uri) }
+                            val coverBitmap by produceState<Bitmap?>(null, item.coverPath, coverRevision) {
                                 value = item.coverPath?.let { path ->
                                     withContext(Dispatchers.IO) { runCatching { BitmapFactory.decodeFile(path) }.getOrNull() }
                                 }
@@ -933,12 +1003,24 @@ internal fun GamePickerOverlay(
                                 Column(Modifier.fillMaxWidth().padding(6.dp)) {
                                     Box(Modifier.fillMaxWidth().aspectRatio(DsBoxArtAspectRatio).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
                                         val bmp = coverBitmap
-                                        if (bmp != null) {
+                                        if (spec != null) {
+                                            CoverSpecArt(spec, Modifier.fillMaxSize())
+                                        } else if (bmp != null) {
                                             Image(bitmap = bmp.asImageBitmap(), contentDescription = name,
                                                 modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                                         } else {
                                             Icon(painterResource(R.drawable.ic_pokeball), contentDescription = null,
                                                 tint = colors.text2, modifier = Modifier.size(40.dp))
+                                        }
+                                        if (onEditCoverGba != null) {
+                                            Box(
+                                                Modifier.align(Alignment.TopEnd).padding(4.dp).size(30.dp)
+                                                    .clip(CircleShape).background(Color.Black.copy(alpha = 0.55f))
+                                                    .clickable { onEditCoverGba(item) },
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Icon(Icons.Filled.Edit, contentDescription = "Edit cover", tint = Color.White, modifier = Modifier.size(16.dp))
+                                            }
                                         }
                                     }
                                     Spacer(Modifier.height(4.dp))

@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import me.magnum.melonds.ui.romlist.composables.romDisplayName
 import android.view.KeyEvent
 import android.os.Build
 import androidx.compose.foundation.layout.ColumnScope
@@ -149,6 +150,7 @@ fun MultiplayerScreen(
     val gbaContext = LocalContext.current
     var gbaSelected by remember { mutableStateOf(preselectGba) }
     var generatedGbaCode by remember { mutableStateOf<String?>(null) }
+    var pendingGbaHost by remember { mutableStateOf<GbaGameRef?>(null) }
     var gbaRooms by remember { mutableStateOf<List<GbaRoom>>(emptyList()) }
     LaunchedEffect(gbaSelected?.uri) {
         if (gbaSelected == null) { gbaRooms = emptyList(); return@LaunchedEffect }
@@ -254,6 +256,21 @@ fun MultiplayerScreen(
                 gbaRooms = visibleGbaRooms,
                 onGbaSelected = { gbaSelected = it },
                 onCreateGba = { hostGba(randomGbaCode()) },
+                onCreateGbaLobby = {
+                    val g = gbaSelected
+                    if (g != null) {
+                        pendingGbaHost = g
+                        generatedGbaCode = randomGbaCode()
+                        val open = {
+                            viewModel.host(MultiplayerRoom.Play.CROSS_TITLE, null, 8, true) { ok ->
+                                if (ok) go(MultiplayerPage.LOBBY)
+                            }
+                        }
+                        if (viewModel.directSupported && !viewModel.directPermitted()) {
+                            actions.requestPermission { if (viewModel.directPermitted()) open() else viewModel.permissionDenied() }
+                        } else open()
+                    }
+                },
                 onGbaHost = { hostGba(it) },
                 onGbaJoin = { joinGba(it) },
                 onCreate = {
@@ -316,9 +333,17 @@ fun MultiplayerScreen(
                 actions = actions,
                 gbaGames = gbaGames,
                 dsGames = dsGames,
+                gbaHostGame = pendingGbaHost,
+                onLaunchGbaHost = { g ->
+                    val (h, p) = relayHostPort(gbaContext)
+                    if (generatedGbaCode == null) generatedGbaCode = randomGbaCode()
+                    writeGbaLink(gbaContext, h, p, generatedGbaCode!!)
+                    pendingGbaHost = null
+                    launchGba(gbaContext, g)
+                },
                 onEdit = { go(MultiplayerPage.EDIT) },
                 onProfile = { go(MultiplayerPage.PROFILE) },
-                onClosed = { page = MultiplayerPage.HUB },
+                onClosed = { pendingGbaHost = null; page = MultiplayerPage.HUB },
             )
             MultiplayerPage.JOIN -> MultiplayerJoin(
                 viewModel = viewModel,
@@ -458,6 +483,7 @@ fun MultiplayerHub(
     gbaRooms: List<GbaRoom> = emptyList(),
     onGbaSelected: (GbaGameRef?) -> Unit = {},
     onCreateGba: () -> Unit = {},
+    onCreateGbaLobby: () -> Unit = {},
     onGbaHost: (String) -> Unit = {},
     onGbaJoin: (String) -> Unit = {},
     onCreate: () -> Unit,
@@ -478,6 +504,10 @@ fun MultiplayerHub(
     var showPickerSheet by remember { mutableStateOf(false) }
     var showOnlineSheet by remember { mutableStateOf(false) }
     var showGbaSheet by remember { mutableStateOf(false) }
+    var coverEditRom by remember { mutableStateOf<Rom?>(null) }
+    var coverEditGba by remember { mutableStateOf<GbaGameRef?>(null) }
+    var pickerCoverRevision by remember { mutableStateOf(0) }
+    val effectiveCoverRevision = pickerCoverRevision
 
     val nearby = remember(rawNearby, hubSelectedRom, library) {
         if (hubSelectedRom == null) rawNearby else {
@@ -500,16 +530,16 @@ fun MultiplayerHub(
     LaunchedEffect(pad) {
         pad.collect {
             when (it) {
-                KeyEvent.KEYCODE_BUTTON_X -> if (gbaSelected != null && hubSelectedRom == null) onCreateGba() else onCreate()
-                KeyEvent.KEYCODE_BUTTON_Y -> if (gbaSelected != null && hubSelectedRom == null) showGbaSheet = true else onCode()
+                KeyEvent.KEYCODE_BUTTON_X -> { showOnlineSheet = false; showGbaSheet = false; if (gbaSelected != null && hubSelectedRom == null) onCreateGbaLobby() else onCreate() }
+                KeyEvent.KEYCODE_BUTTON_Y -> { showOnlineSheet = false; showGbaSheet = false; onCode() }
                 KeyEvent.KEYCODE_BUTTON_SELECT -> onProfile()
             }
         }
     }
 
-    val createAction = { if (gbaSelected != null && hubSelectedRom == null) onCreateGba() else onCreate() }
-    val codeAction = { if (gbaSelected != null && hubSelectedRom == null) showGbaSheet = true else onCode() }
-    val cloudAction = { if (gbaSelected != null && hubSelectedRom == null) showGbaSheet = true else showOnlineSheet = true }
+    val createAction = { showOnlineSheet = false; showGbaSheet = false; if (gbaSelected != null && hubSelectedRom == null) onCreateGbaLobby() else onCreate() }
+    val codeAction = { showOnlineSheet = false; showGbaSheet = false; onCode() }
+    val cloudAction = { if (gbaSelected != null && hubSelectedRom == null) { showOnlineSheet = false; showGbaSheet = true } else { showGbaSheet = false; showOnlineSheet = true } }
 
     Column(Modifier.fillMaxSize()) {
         MultiplayerHeader(multiplayerTitle(), onBack = null, leading = { WatermelonMark(width = 34.dp) }) {
@@ -579,13 +609,6 @@ fun MultiplayerHub(
                 }
             }
         }
-        MultiplayerFooter(centered = true) {
-            Hint("A", stringResource(R.string.mp_join))
-            Hint("X", stringResource(R.string.mp_hint_create))
-            Hint("Y", stringResource(R.string.mp_code_title))
-            Hint("SELECT", stringResource(R.string.mp_hint_profile))
-            Hint("B", stringResource(R.string.mp_hint_library))
-        }
     }
 
     if (showOnlineSheet) {
@@ -631,6 +654,41 @@ fun MultiplayerHub(
                 onGbaSelected(g)
                 showPickerSheet = false
             },
+            onSelectNone = {
+                hubSelectedRom = null
+                onGbaSelected(null)
+                showPickerSheet = false
+            },
+            onEditCoverRom = { coverEditRom = it },
+            onEditCoverGba = { coverEditGba = it },
+            coverRevision = effectiveCoverRevision,
+        )
+    }
+
+    coverEditRom?.let { rom ->
+        CoverEditorDialog(
+            title = romDisplayName(rom),
+            initial = CoverSpecStore.load(context, rom.uri.toString()),
+            defaultPresetId = "solid_minimal",
+            onDismiss = { coverEditRom = null },
+            onSave = { spec ->
+                CoverSpecStore.save(context, rom.uri.toString(), spec)
+                pickerCoverRevision++
+                coverEditRom = null
+            }
+        )
+    }
+    coverEditGba?.let { g ->
+        CoverEditorDialog(
+            title = g.title,
+            initial = CoverSpecStore.load(context, g.uri),
+            defaultPresetId = "pokeball",
+            onDismiss = { coverEditGba = null },
+            onSave = { spec ->
+                CoverSpecStore.save(context, g.uri, spec)
+                pickerCoverRevision++
+                coverEditGba = null
+            }
         )
     }
 }

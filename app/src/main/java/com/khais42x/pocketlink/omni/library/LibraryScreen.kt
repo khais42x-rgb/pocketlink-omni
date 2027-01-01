@@ -4,6 +4,9 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import me.magnum.melonds.multiplayer.CoverEditorDialog
+import me.magnum.melonds.multiplayer.CoverSpecArt
+import me.magnum.melonds.multiplayer.CoverSpecStore
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -179,7 +182,9 @@ fun LibraryScreen(
     var selectedNonGbaEntry by remember { mutableStateOf<RomEntry?>(null) }
     var renameGameTarget by remember { mutableStateOf<Game?>(null) }
     var showMultiplayerDialog by remember { mutableStateOf(false) }
-    val effectiveCoverRevision = coverRevision + viewModel.coversRevision
+    var coverSpecsRevision by remember { mutableStateOf(0) }
+    var coverEditEntry by remember { mutableStateOf<RomEntry?>(null) }
+    val effectiveCoverRevision = coverRevision + viewModel.coversRevision + coverSpecsRevision
 
     val agbaApp = remember { context.app }
     val uiPrefs = remember { context.getSharedPreferences("omni_ui", Context.MODE_PRIVATE) }
@@ -715,6 +720,7 @@ fun LibraryScreen(
                     onToggleFavorite(it)
                     favoritesRevision++
                 },
+                onEditCoverSpec = { coverEditEntry = it },
             )
         }
     }
@@ -758,6 +764,7 @@ fun LibraryScreen(
                 onToggleFavorite(it)
                 favoritesRevision++
             },
+            onEditCoverSpec = { coverEditEntry = it },
         )
     }
 
@@ -772,6 +779,20 @@ fun LibraryScreen(
                 renameGameTarget = null
                 onRename(game, newTitle)
             },
+        )
+    }
+
+    coverEditEntry?.let { entry ->
+        CoverEditorDialog(
+            title = entry.title,
+            initial = CoverSpecStore.load(context, entry.uri.toString()),
+            defaultPresetId = if (entry.core == CoreId.GBA) "pokeball" else "solid_minimal",
+            onDismiss = { coverEditEntry = null },
+            onSave = { spec ->
+                CoverSpecStore.save(context, entry.uri.toString(), spec)
+                coverSpecsRevision++
+                coverEditEntry = null
+            }
         )
     }
 }
@@ -796,6 +817,7 @@ private fun RomActionsMenu(
     onExportSave: (Game) -> Unit,
     onRename: (Game) -> Unit,
     onToggleFavorite: (String) -> Unit,
+    onEditCoverSpec: (RomEntry) -> Unit,
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -980,6 +1002,15 @@ private fun RomActionsMenu(
                     onClick = {
                         onDismiss()
                         onPickCover(game)
+                    },
+                )
+                RomActionRow(
+                    icon = dev.neofodere.agba.R.drawable.ic_palette,
+                    label = "Edit Cover Art",
+                    colors = colors,
+                    onClick = {
+                        onDismiss()
+                        onEditCoverSpec(entry)
                     },
                 )
                 if (hasCover) {
@@ -1435,7 +1466,10 @@ private fun RomArtThumbnail(entry: RomEntry, game: Game?, coverRevision: Int, ti
     val customCoverFile = remember(resolved.gameId, coverRevision) { agbaApp.library.coverFile(resolved.gameId) }
     val hasCustomCover = customCoverFile.exists()
 
-    if (hasCustomCover) {
+    val spec = remember(entry.uri.toString(), coverRevision) { CoverSpecStore.load(context, entry.uri.toString()) }
+    if (spec != null) {
+        CoverSpecArt(spec, Modifier.fillMaxSize())
+    } else if (hasCustomCover) {
         val coverBitmap by produceState<Bitmap?>(null, resolved.gameId, coverRevision) {
             value = withContext(Dispatchers.IO) { agbaApp.library.loadCover(resolved.gameId, 300) }
         }

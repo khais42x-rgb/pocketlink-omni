@@ -174,8 +174,6 @@ fun MultiplayerJoin(
             }
         }
         MultiplayerFooter {
-            Hint("A", stringResource(R.string.mp_hint_type))
-            Hint("X", stringResource(R.string.mp_hint_erase))
             Grow()
             PillButton(stringResource(R.string.mp_enter), { enter() }, enabled = found != null, key = "START")
         }
