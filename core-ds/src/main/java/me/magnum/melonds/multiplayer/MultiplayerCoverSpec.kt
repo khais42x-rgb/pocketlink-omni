@@ -37,6 +37,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.magnum.melonds.R
@@ -84,11 +85,11 @@ fun builtinPixelTemplate(id: String): PixelTemplate {
 
     when (id) {
         "pokeball_ds" -> {
-            partNames[1] = "top_shell"
-            partNames[2] = "bottom_shell"
-            partNames[3] = "center_band"
-            partNames[4] = "button_ring"
-            partNames[5] = "button_core"
+            partNames[1] = "Top Shell"
+            partNames[2] = "Bottom Shell"
+            partNames[3] = "Band"
+            partNames[4] = "Ring"
+            partNames[5] = "Core"
 
             for (y in 0 until size) {
                 for (x in 0 until size) {
@@ -106,6 +107,10 @@ fun builtinPixelTemplate(id: String): PixelTemplate {
             }
         }
         "pixel_pokeball" -> {
+            partNames[1] = "Top Shell"
+            partNames[2] = "Bottom Shell"
+            partNames[3] = "Band"
+            partNames[4] = "Button"
             for (y in 0 until size) {
                 for (x in 0 until size) {
                     val dx = x - 15.5
@@ -116,12 +121,14 @@ fun builtinPixelTemplate(id: String): PixelTemplate {
                         if (y < 15) grid[idx] = 1 else grid[idx] = 2
                         if (y in 14..17) grid[idx] = 3
                     }
-                    if (dist <= 4.2) grid[idx] = 3
+                    if (dist <= 4.2) grid[idx] = 4
                     if (dist <= 3.2) grid[idx] = 2
                 }
             }
         }
         "pixel_ring" -> {
+            partNames[1] = "Crest"
+            partNames[2] = "Star"
             for (y in 0 until size) {
                 for (x in 0 until size) {
                     val dx = x - 15.5
@@ -135,6 +142,9 @@ fun builtinPixelTemplate(id: String): PixelTemplate {
             }
         }
         "pixel_cartridge" -> {
+            partNames[1] = "Shell"
+            partNames[2] = "Label"
+            partNames[3] = "Accent"
             for (y in 4 until 28) {
                 for (x in 6 until 26) {
                     val idx = y * size + x
@@ -412,7 +422,7 @@ fun CoverSpecArt(spec: CoverSpec, modifier: Modifier = Modifier) {
                     .padding(horizontal = 8.dp, vertical = 3.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(spec.label!!, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
+                Text(spec.label ?: "", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
             }
         }
     }
@@ -618,9 +628,18 @@ fun CoverEditorDialog(
                             shape = RoundedCornerShape(18.dp),
                             background = if (sel) colors.surface2 else Color.Transparent,
                             border = if (sel) colors.red else colors.text.copy(alpha = 0.2f),
-                            modifier = Modifier.height(36.dp).padding(horizontal = 10.dp),
+                            modifier = Modifier.height(36.dp).padding(horizontal = 8.dp),
                         ) {
-                            Text(t.name, color = if (sel) colors.text else colors.text2, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
+                            Text(
+                                t.name,
+                                color = if (sel) colors.text else colors.text2,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.align(Alignment.Center).padding(horizontal = 4.dp)
+                            )
                         }
                     }
                     Pressable(
@@ -628,9 +647,18 @@ fun CoverEditorDialog(
                         shape = RoundedCornerShape(18.dp),
                         background = colors.surface2,
                         border = colors.text.copy(alpha = 0.2f),
-                        modifier = Modifier.height(36.dp).padding(horizontal = 10.dp),
+                        modifier = Modifier.height(36.dp).padding(horizontal = 8.dp),
                     ) {
-                        Text("+ Add Template", color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
+                        Text(
+                            "+ Add Template",
+                            color = colors.text,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.align(Alignment.Center).padding(horizontal = 4.dp)
+                        )
                     }
                 }
             }
@@ -687,12 +715,18 @@ fun CoverEditorDialog(
                         value = label,
                         onValueChange = { if (it.length <= 8) label = it },
                         label = { Text("Initials / label (optional)") },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
                         singleLine = true,
-                        colors = TextFieldDefaults.outlinedTextFieldColors(textColor = colors.text, cursorColor = colors.red),
+                        colors = TextFieldDefaults.outlinedTextFieldColors(
+                            textColor = colors.text,
+                            cursorColor = colors.red,
+                            focusedLabelColor = colors.red,
+                            unfocusedLabelColor = colors.text2,
+                            placeholderColor = colors.text3
+                        ),
                     )
                     Spacer(Modifier.height(4.dp))
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Scale", color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         Slider(
                             value = scale,
@@ -718,7 +752,7 @@ fun CoverEditorDialog(
                             ) {
                                 Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Box(Modifier.size(12.dp).clip(CircleShape).background(Color(workingPalette[i] or 0xFF000000L)))
-                                    Text(partLabel, color = colors.text, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    Text(partLabel, color = colors.text, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                                 }
                             }
                         }
@@ -751,6 +785,7 @@ fun CoverEditorDialog(
                     }
                     for (i in 1 until workingPalette.size) {
                         val sel = i == selectedSlot
+                        val partLabel = defTplForParts.partNames[i] ?: "Slot $i"
                         Pressable(
                             onClick = { selectedSlot = i },
                             shape = RoundedCornerShape(8.dp),
@@ -758,7 +793,10 @@ fun CoverEditorDialog(
                             border = if (sel) colors.red else null,
                             modifier = Modifier.height(32.dp).padding(horizontal = 6.dp),
                         ) {
-                            Box(Modifier.align(Alignment.Center).size(14.dp).clip(CircleShape).background(Color(workingPalette[i] or 0xFF000000L)))
+                            Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Box(Modifier.size(12.dp).clip(CircleShape).background(Color(workingPalette[i] or 0xFF000000L)))
+                                Text(partLabel, color = colors.text, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                            }
                         }
                     }
                     Text("Tap preview to paint", color = colors.text2, fontSize = 11.sp, modifier = Modifier.padding(start = 8.dp))
