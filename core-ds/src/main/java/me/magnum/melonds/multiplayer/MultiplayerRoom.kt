@@ -43,7 +43,7 @@ import java.util.concurrent.atomic.AtomicInteger
 object MultiplayerRoom {
     const val PORT = 7065
     const val ANNOUNCE_PORT = 7066
-    const val CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+    const val CODE_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
     enum class Play(val id: String) {
         ROM("rom"), CROSS_TITLE("crosstitle"), DOWNLOAD("download"), CHAT("chat");

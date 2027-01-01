@@ -91,8 +91,8 @@ fun builtinPixelTemplate(id: String): PixelTemplate {
                     val idx = y * size + x
                     if (dist <= 14.0) {
                         if (y < 15) grid[idx] = 1 else grid[idx] = 2
+                        if (y in 14..17) grid[idx] = 3
                     }
-                    if (y in 14..17) grid[idx] = 3
                     if (dist <= 4.2) grid[idx] = 3
                     if (dist <= 3.2) grid[idx] = 2
                 }
@@ -172,7 +172,10 @@ object TemplateStore {
                 for (i in 0 until pxArray.length()) px.add(pxArray.getInt(i))
                 val palArray = obj.getJSONArray("palette")
                 val pal = mutableListOf<Long>()
-                for (i in 0 until palArray.length()) pal.add(palArray.getString(i).toLong(16))
+                for (i in 0 until palArray.length()) {
+                    val s = palArray.getString(i)
+                    pal.add(s.removePrefix("#").toLong(16))
+                }
                 PixelTemplate(id, name, px, pal)
             }.getOrNull()
         }
@@ -418,13 +421,13 @@ fun CoverEditorDialog(
         mutableStateOf(initial?.templateId ?: bannerTemplate?.id ?: mappedDefaultTplId)
     }
     val allTemplates = remember {
-        val list = mutableListOf(
+        val list = mutableStateListOf(
             builtinPixelTemplate("pixel_pokeball"),
             builtinPixelTemplate("pixel_ring"),
             builtinPixelTemplate("pixel_cartridge")
         )
-        if (bannerTemplate != null) list.add(bannerTemplate)
-        list.addAll(TemplateStore.loadAll(context))
+        if (bannerTemplate != null && list.none { it.id == bannerTemplate.id }) list.add(bannerTemplate)
+        list.addAll(TemplateStore.loadAll(context).filter { existing -> list.none { it.id == existing.id } })
         list
     }
     val currentTpl = allTemplates.find { it.id == currentTemplateId } ?: builtinPixelTemplate(mappedDefaultTplId)
@@ -480,6 +483,7 @@ fun CoverEditorDialog(
                 if (bmp != null) {
                     val tpl = templateFromBitmap("Imported", bmp)
                     TemplateStore.save(context, tpl)
+                    if (allTemplates.none { it.id == tpl.id }) allTemplates.add(tpl)
                     currentTemplateId = tpl.id
                     workingPixels.clear()
                     val p = tpl.pixels.toMutableList()
@@ -651,12 +655,31 @@ fun CoverEditorDialog(
                             )
                         }
                     }
+                    Spacer(Modifier.height(4.dp))
+                    OutlinedTextField(
+                        value = label,
+                        onValueChange = { if (it.length <= 8) label = it },
+                        label = { Text("Initials / label (optional)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        colors = TextFieldDefaults.outlinedTextFieldColors(textColor = colors.text, cursorColor = colors.red),
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Scale", color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Slider(
+                            value = scale,
+                            onValueChange = { scale = it },
+                            valueRange = 0.5f..2f,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
             "Colors" -> {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        for (i in 1 until minOf(workingPalette.size, 10)) {
+                        for (i in 1 until workingPalette.size) {
                             val sel = i == selectedSlot
                             Pressable(
                                 onClick = { selectedSlot = i },
@@ -698,7 +721,7 @@ fun CoverEditorDialog(
                     ) {
                         Text("Eraser", color = colors.text, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
                     }
-                    for (i in 1 until minOf(workingPalette.size, 10)) {
+                    for (i in 1 until workingPalette.size) {
                         val sel = i == selectedSlot
                         Pressable(
                             onClick = { selectedSlot = i },
@@ -723,6 +746,7 @@ fun CoverEditorDialog(
                     if (pixelsEdited && currentTemplateId.startsWith("pixel_")) {
                         val newTpl = PixelTemplate("user_" + System.currentTimeMillis(), "Custom", workingPixels.toList(), workingPalette.toList())
                         TemplateStore.save(context, newTpl)
+                        if (allTemplates.none { it.id == newTpl.id }) allTemplates.add(newTpl)
                         finalTplId = newTpl.id
                     }
                     onSave(CoverSpec(
