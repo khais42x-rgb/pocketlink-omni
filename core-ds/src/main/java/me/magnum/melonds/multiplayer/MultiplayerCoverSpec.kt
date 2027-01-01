@@ -49,7 +49,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.hypot
 
-data class PixelTemplate(val id: String, val name: String, val pixels: List<Int>, val palette: List<Long>)
+data class PixelTemplate(val id: String, val name: String, val pixels: List<Int>, val palette: List<Long>, val partNames: Map<Int, String> = emptyMap())
 
 data class CoverSpec(
     val templateId: String,
@@ -79,9 +79,32 @@ fun coverPreset(id: String): CoverPreset = CoverPresets.find { it.id == id } ?: 
 fun builtinPixelTemplate(id: String): PixelTemplate {
     val size = 32
     val grid = MutableList(size * size) { 0 }
-    val palette = mutableListOf(0L, 0xFFE3352BL, 0xFFF6F5F3L, 0xFF23222BL, 0xFF343240L, 0xFF38BDF8L, 0xFFD4A017L, 0xFF1E1D24L, 0xFF4CAF50L, 0xFFFF9800L, 0xFF9C27B0L, 0xFF00BCD4L, 0xFF795548L, 0xFF607D8BL, 0xFFFFEB3BL)
+    val palette = mutableListOf(0L, 0xFFEE1515L, 0xFFF0F0F0L, 0xFF222222L, 0xFFFFFFFFL, 0xFF333333L, 0xFFD4A017L, 0xFF1E1D24L, 0xFF4CAF50L, 0xFFFF9800L, 0xFF9C27B0L, 0xFF00BCD4L, 0xFF795548L, 0xFF607D8BL, 0xFFFFEB3BL)
+    val partNames = mutableMapOf<Int, String>()
 
     when (id) {
+        "pokeball_ds" -> {
+            partNames[1] = "top_shell"
+            partNames[2] = "bottom_shell"
+            partNames[3] = "center_band"
+            partNames[4] = "button_ring"
+            partNames[5] = "button_core"
+
+            for (y in 0 until size) {
+                for (x in 0 until size) {
+                    val dx = x - 15.5
+                    val dy = y - 15.5
+                    val dist = hypot(dx, dy)
+                    val idx = y * size + x
+                    if (dist <= 14.0) {
+                        if (y < 15) grid[idx] = 1 else grid[idx] = 2
+                        if (y in 14..17) grid[idx] = 3
+                    }
+                    if (dist <= 4.2) grid[idx] = 4
+                    if (dist <= 3.2) grid[idx] = 5
+                }
+            }
+        }
         "pixel_pokeball" -> {
             for (y in 0 until size) {
                 for (x in 0 until size) {
@@ -150,11 +173,12 @@ fun builtinPixelTemplate(id: String): PixelTemplate {
         }
     }
     return PixelTemplate(id, when(id) {
+        "pokeball_ds" -> "DS Poké Ball"
         "pixel_pokeball" -> "Poké Ball"
         "pixel_ring" -> "Crest / Star"
         "pixel_cartridge" -> "Cartridge"
         else -> "Solid Minimal"
-    }, grid, palette)
+    }, grid, palette, partNames)
 }
 
 object TemplateStore {
@@ -255,7 +279,7 @@ object CoverSpecStore {
                 val (tplId, slotMap) = when (preset) {
                     "cartridge" -> "pixel_cartridge" to mapOf("shell" to 1, "label" to 2, "accent" to 3)
                     "crest_star", "solid_minimal" -> "pixel_ring" to mapOf("crest" to 1, "star" to 2, "ring" to 1, "dot" to 2)
-                    else -> "pixel_pokeball" to mapOf("top" to 1, "bottom" to 2, "band" to 3, "button" to 4)
+                    else -> "pokeball_ds" to mapOf("top" to 1, "bottom" to 2, "band" to 3, "button" to 4)
                 }
                 val tpl = builtinPixelTemplate(tplId)
                 val newPalette = tpl.palette.toMutableList()
@@ -414,7 +438,7 @@ fun CoverEditorDialog(
     val mappedDefaultTplId = when (defaultPresetId) {
         "cartridge" -> "pixel_cartridge"
         "crest_star", "solid_minimal" -> "pixel_ring"
-        else -> "pixel_pokeball"
+        else -> "pokeball_ds"
     }
 
     var currentTemplateId by remember(initial) {
@@ -422,6 +446,7 @@ fun CoverEditorDialog(
     }
     val allTemplates = remember {
         val list = mutableStateListOf(
+            builtinPixelTemplate("pokeball_ds"),
             builtinPixelTemplate("pixel_pokeball"),
             builtinPixelTemplate("pixel_ring"),
             builtinPixelTemplate("pixel_cartridge")
@@ -455,6 +480,8 @@ fun CoverEditorDialog(
     var selectedSlot by remember { mutableStateOf(1) }
     var bgTarget by remember { mutableStateOf(1) }
     var pixelsEdited by remember { mutableStateOf(false) }
+
+    val defTplForParts = builtinPixelTemplate(currentTemplateId)
 
     var previewWidthPx by remember { mutableStateOf(1f) }
     var previewHeightPx by remember { mutableStateOf(1f) }
@@ -681,6 +708,7 @@ fun CoverEditorDialog(
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         for (i in 1 until workingPalette.size) {
                             val sel = i == selectedSlot
+                            val partLabel = defTplForParts.partNames[i] ?: "Slot $i"
                             Pressable(
                                 onClick = { selectedSlot = i },
                                 shape = RoundedCornerShape(8.dp),
@@ -690,7 +718,7 @@ fun CoverEditorDialog(
                             ) {
                                 Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Box(Modifier.size(12.dp).clip(CircleShape).background(Color(workingPalette[i] or 0xFF000000L)))
-                                    Text("Slot $i", color = colors.text, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    Text(partLabel, color = colors.text, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -771,27 +799,16 @@ fun CoverEditorDialog(
             }
             Pressable(
                 onClick = {
-                    currentTemplateId = mappedDefaultTplId
-                    val defTpl = builtinPixelTemplate(mappedDefaultTplId)
-                    workingPixels.clear()
-                    workingPixels.addAll(defTpl.pixels)
+                    val defTpl = builtinPixelTemplate(currentTemplateId)
                     workingPalette.clear()
                     workingPalette.addAll(defTpl.palette)
-                    backgroundType = "solid"
-                    bg1 = 0xFF1E1D24L
-                    bg2 = 0xFF38BDF8L
-                    offsetX = 0f
-                    offsetY = 0f
-                    scale = 1f
-                    label = ""
-                    pixelsEdited = false
                 },
                 shape = RoundedCornerShape(24.dp),
                 background = colors.surface2,
                 border = colors.text.copy(alpha = 0.13f),
                 modifier = Modifier.weight(1f).height(44.dp),
             ) {
-                Text("Reset", color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.align(Alignment.Center))
+                Text("Reset Parts", color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.align(Alignment.Center))
             }
             if (onRevert != null && initial != null) {
                 Pressable(

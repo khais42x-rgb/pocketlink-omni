@@ -7,6 +7,7 @@ import android.net.Uri
 import me.magnum.melonds.multiplayer.CoverEditorDialog
 import me.magnum.melonds.multiplayer.CoverSpecArt
 import me.magnum.melonds.multiplayer.CoverSpecStore
+import me.magnum.melonds.multiplayer.templateFromBitmap
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background

@@ -746,7 +746,7 @@ private fun OnlineRoomSheet(
 
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 
-    MultiplayerSheet(onDismiss, Modifier.widthIn(max = 560.dp).heightIn(max = 560.dp), bottomSheet = true) {
+    MultiplayerSheet(onDismiss, Modifier.widthIn(max = 560.dp).heightIn(max = 560.dp), bottomSheet = true, imePadding = false) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.height(32.dp)) {
             Text(stringResource(R.string.mp_online_room_title), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             AppBadge(stringResource(R.string.mp_tag_relay))
@@ -857,11 +857,11 @@ private fun RoomCard(room: MultiplayerViewModel.Nearby, rom: Rom?, onJoin: (Mult
 }
 
 @Composable
-fun MultiplayerSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier, bottomSheet: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+fun MultiplayerSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier, bottomSheet: Boolean = false, imePadding: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     val colors = watermelon
     BackHandler { onDismiss() }
     Box(
-        Modifier.fillMaxSize().background(Color(0xB80A090C)).imePadding(),
+        Modifier.fillMaxSize().background(Color(0xB80A090C)).let { if (imePadding) it.imePadding() else it },
         contentAlignment = if (bottomSheet) Alignment.BottomCenter else Alignment.Center,
     ) {
         Column(

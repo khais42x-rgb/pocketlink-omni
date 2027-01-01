@@ -967,11 +967,19 @@ internal fun GamePickerOverlay(
                         ) {
                             Column(Modifier.fillMaxWidth().padding(6.dp)) {
                                 Box(Modifier.fillMaxWidth().aspectRatio(DsBoxArtAspectRatio).clip(RoundedCornerShape(8.dp))) {
-                                    if (spec != null) {
-                                        CoverSpecArt(spec, Modifier.fillMaxSize())
-                                    } else {
-                                        GameArt(item, name, Modifier.fillMaxSize(), initials = 20.sp)
-                                    }
+                                    val effectiveSpec = spec ?: CoverSpec(
+                                        templateId = "pokeball_ds",
+                                        pixels = null,
+                                        palette = builtinPixelTemplate("pokeball_ds").palette,
+                                        background = "solid",
+                                        bg1 = 0xFF1E1D24L,
+                                        bg2 = 0xFF38BDF8L,
+                                        offsetX = 0f,
+                                        offsetY = 0f,
+                                        scale = 1f,
+                                        label = null
+                                    )
+                                    CoverSpecArt(effectiveSpec, Modifier.fillMaxSize())
                                     if (showEditIcon && onEditCoverRom != null) {
                                         Box(
                                             Modifier.align(Alignment.TopEnd).padding(4.dp).size(30.dp)
@@ -1004,16 +1012,19 @@ internal fun GamePickerOverlay(
                             ) {
                                 Column(Modifier.fillMaxWidth().padding(6.dp)) {
                                     Box(Modifier.fillMaxWidth().aspectRatio(DsBoxArtAspectRatio).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-                                        val bmp = coverBitmap
-                                        if (spec != null) {
-                                            CoverSpecArt(spec, Modifier.fillMaxSize())
-                                        } else if (bmp != null) {
-                                            Image(bitmap = bmp.asImageBitmap(), contentDescription = name,
-                                                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                                        } else {
-                                            Icon(painterResource(R.drawable.ic_pokeball), contentDescription = null,
-                                                tint = colors.text2, modifier = Modifier.size(40.dp))
-                                        }
+                                    val effectiveSpec = spec ?: CoverSpec(
+                                        templateId = "pokeball_ds",
+                                        pixels = null,
+                                        palette = builtinPixelTemplate("pokeball_ds").palette,
+                                        background = "solid",
+                                        bg1 = 0xFF1E1D24L,
+                                        bg2 = 0xFF38BDF8L,
+                                        offsetX = 0f,
+                                        offsetY = 0f,
+                                        scale = 1f,
+                                        label = null
+                                    )
+                                    CoverSpecArt(effectiveSpec, Modifier.fillMaxSize())
                                         if (showEditIcon && onEditCoverGba != null) {
                                             Box(
                                                 Modifier.align(Alignment.TopEnd).padding(4.dp).size(30.dp)
